@@ -23,6 +23,7 @@
 		mailOpenIcon,
 		mailClosedIcon,
 	} from "$lib/utils/notificationHelpers";
+	import { tooltip } from "$lib/actions/tooltip";
 	import { getArchiveIcon } from "$lib/utils/archiveIcons";
 	import { inboxIconPath, inboxSlashPath } from "$lib/utils/inboxIcons";
 	import { getMuteIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
@@ -606,7 +607,7 @@
 			isTagDropdownOpen
 				? 'opacity-100'
 				: $hoverActionsEnabled
-					? 'opacity-0 group-hover:opacity-100'
+					? 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
 					: 'invisible opacity-0 pointer-events-none'}"
 		>
 			<div class="{buttonGroupBg} rounded-full p-0.5 flex items-center gap-0.5 shadow-lg">
@@ -617,8 +618,8 @@
 						href={subjectLink}
 						target="_blank"
 						rel="noopener noreferrer"
-						title={openSubjectLabel}
 						aria-label={openSubjectLabel}
+						use:tooltip={openSubjectLabel}
 						on:click|stopPropagation
 					>
 						<svg
@@ -645,7 +646,9 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={handleMuteAction}
 					aria-label={muteLabel}
-					title={muteLabel}
+					use:tooltip={isMuted
+						? "Unmute — Show future updates again"
+						: "Mute — Hide this thread and future updates"}
 				>
 					<svg
 						class="h-5 w-5 {isMuted ? '' : muteIconColorClass}"
@@ -665,7 +668,9 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={() => void pageController.actions.archive(notification)}
 					aria-label={archiveLabel}
-					title={archiveLabel}
+					use:tooltip={isArchived
+						? "Unarchive — Remove from archive"
+						: "Archive — Dismiss until the next update"}
 				>
 					<svg
 						class="h-5 w-5"
@@ -688,7 +693,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={() => void pageController.actions.unfilter(notification)}
 						aria-label="Move to inbox"
-						title="Move to inbox"
+						use:tooltip={"Move to inbox"}
 					>
 						<svg
 							class="h-5 w-5"
@@ -711,7 +716,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={handleTagClick}
 						aria-label="Manage tags"
-						title="Manage tags"
+						use:tooltip={"Manage tags"}
 					>
 						{#if notification.tags && notification.tags.length > 0}
 							<!-- Filled icon when tags are assigned -->
@@ -748,7 +753,7 @@
 							? void pageController.actions.unstar(notification)
 							: void pageController.actions.star(notification)}
 					aria-label={notification.starred ? "Unstar" : "Star"}
-					title={notification.starred ? "Unstar" : "Star"}
+					use:tooltip={notification.starred ? "Unstar" : "Star"}
 				>
 					<svg
 						class="h-5 w-5"
@@ -770,7 +775,7 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={() => void pageController.actions.markRead(notification)}
 					aria-label={markReadLabel}
-					title={markReadLabel}
+					use:tooltip={markReadLabel}
 				>
 					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 						<path
@@ -791,7 +796,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={handleSnoozeClick}
 						aria-label="Snooze"
-						title="Snooze"
+						use:tooltip={"Snooze"}
 					>
 						<svg
 							class="h-5 w-5"

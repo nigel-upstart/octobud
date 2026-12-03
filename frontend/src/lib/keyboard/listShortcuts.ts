@@ -20,6 +20,7 @@
  */
 
 import { executeCommand, type CommandContext } from "./commandRegistry";
+import { dismissOpenTooltip } from "$lib/actions/tooltip";
 import { undoStore } from "$lib/stores/undoStore";
 
 function isFormFieldActive(active: Element | null): boolean {
@@ -65,6 +66,11 @@ export function registerListShortcuts(context: CommandContext): () => void {
 
 	const handleKeydown = (event: KeyboardEvent) => {
 		const active = document.activeElement;
+
+		if (event.key === "Escape" && dismissOpenTooltip()) {
+			consumeEvent(event);
+			return;
+		}
 
 		if (event.metaKey || event.ctrlKey) {
 			const lowerKey = event.key.toLowerCase();

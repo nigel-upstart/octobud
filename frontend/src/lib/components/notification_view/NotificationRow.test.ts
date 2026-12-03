@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { writable } from "svelte/store";
 import { describe, expect, it } from "vitest";
 import type { Notification } from "$lib/api/types";
@@ -53,6 +53,35 @@ function renderRow(overrides: Partial<Notification>) {
 	});
 	return screen.getByRole("button", { name: "Open details for Improve status indicators" });
 }
+
+describe("NotificationRow action tooltips", () => {
+	it("explains Mute on hover and hides after the pointer leaves", async () => {
+		renderRow({});
+		const mute = screen.getByRole("button", { name: "Mute" });
+		await fireEvent.pointerEnter(mute);
+		const tooltip = await screen.findByRole("tooltip");
+		expect(tooltip).toHaveTextContent("Mute — Hide this thread and future updates");
+		expect(mute).toHaveAccessibleDescription("Mute — Hide this thread and future updates");
+		await fireEvent.pointerLeave(mute);
+		await fireEvent.pointerEnter(tooltip);
+		expect(tooltip).toBeInTheDocument();
+		await fireEvent.pointerLeave(tooltip);
+		await waitFor(() => expect(tooltip).not.toBeInTheDocument());
+		expect(mute).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("shows Archive on keyboard focus and dismisses it with Escape without moving focus", async () => {
+		renderRow({});
+		const archive = screen.getByRole("button", { name: "Archive" });
+		archive.focus();
+		expect(await screen.findByRole("tooltip")).toHaveTextContent(
+			"Archive — Dismiss until the next update"
+		);
+		await fireEvent.keyDown(archive, { key: "Escape" });
+		expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+		expect(archive).toHaveFocus();
+	});
+});
 
 describe("NotificationRow PR status", () => {
 	it("shows a draft label with a tooltip and includes it in the row's accessible description", () => {
