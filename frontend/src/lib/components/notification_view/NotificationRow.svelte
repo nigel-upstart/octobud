@@ -328,7 +328,12 @@
 		: null;
 </script>
 
-<div class="group/row relative flex items-start gap-1">
+<div
+	class="group/row relative flex items-start gap-1"
+	data-pr-notification={notification.subjectType === "pull_request"
+		? notification.githubId
+		: undefined}
+>
 	<!-- Status Bar / Checkbox Area -->
 	{#if selectionEnabled}
 		<div

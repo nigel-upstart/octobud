@@ -59,6 +59,7 @@ export interface FetchNotificationsParams {
 	filters?: Partial<NotificationFilters>;
 	/** Restrict results to these repository IDs (the list's repository filter). */
 	repositoryIds?: number[];
+	signal?: AbortSignal;
 }
 
 const normalizeSubjectType = (subjectType: string): string => {
@@ -247,7 +248,7 @@ export async function fetchNotifications(
 	params: FetchNotificationsParams = {},
 	fetchImpl?: typeof fetch
 ): Promise<NotificationPage> {
-	const { page = 1, pageSize = PAGE_SIZE, filters = {}, repositoryIds = [] } = params;
+	const { page = 1, pageSize = PAGE_SIZE, filters = {}, repositoryIds = [], signal } = params;
 
 	const searchParams = new URLSearchParams();
 	searchParams.set("page", String(page));
@@ -269,7 +270,7 @@ export async function fetchNotifications(
 	}
 
 	const url = `/api/notifications?${searchParams.toString()}`;
-	const response = await fetchWithAuth(url, {}, fetchImpl);
+	const response = await fetchWithAuth(url, signal ? { signal } : {}, fetchImpl);
 	if (!response.ok) {
 		// Try to extract error message + code from response
 		let errorMessage = `Failed to load notifications (${response.status})`;

@@ -1188,6 +1188,21 @@ func (mr *MockStoreMockRecorder) UpdateNotificationSubject(ctx, userID, arg any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNotificationSubject", reflect.TypeOf((*MockStore)(nil).UpdateNotificationSubject), ctx, userID, arg)
 }
 
+// UpdatePullRequestLifecycle mocks base method.
+func (m *MockStore) UpdatePullRequestLifecycle(ctx context.Context, previous *db.Notification, state string, merged, draft bool) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdatePullRequestLifecycle", ctx, previous, state, merged, draft)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdatePullRequestLifecycle indicates an expected call of UpdatePullRequestLifecycle.
+func (mr *MockStoreMockRecorder) UpdatePullRequestLifecycle(ctx, previous, state, merged, draft any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdatePullRequestLifecycle", reflect.TypeOf((*MockStore)(nil).UpdatePullRequestLifecycle), ctx, previous, state, merged, draft)
+}
+
 // UpdateRule mocks base method.
 func (m *MockStore) UpdateRule(ctx context.Context, userID string, arg db.UpdateRuleParams) (db.Rule, error) {
 	m.ctrl.T.Helper()

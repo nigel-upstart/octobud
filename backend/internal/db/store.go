@@ -232,6 +232,9 @@ type Store interface {
 		arg UpdateNotificationSubjectParams,
 	) error
 
+	// UpdatePullRequestLifecycle updates only PR status fields if the previous snapshot is still current.
+	UpdatePullRequestLifecycle(ctx context.Context, previous *Notification, state string, merged, draft bool) (bool, error)
+
 	// Notification metadata (junction table) methods
 	ReplaceNotificationMetadata(
 		ctx context.Context,

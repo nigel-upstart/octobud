@@ -49,6 +49,7 @@ type Client interface {
 		unreadOnly bool,
 	) ([]types.NotificationThread, error)
 	FetchSubjectRaw(ctx context.Context, subjectURL string) (json.RawMessage, error)
+	FetchPullRequestLifecycles(ctx context.Context, refs []types.PullRequestRef) (map[types.PullRequestRef]types.PullRequestLifecycle, error)
 	// FetchTimeline retrieves timeline events for an issue or pull request using REST API.
 	// Returns the events on the requested page, plus the last page number parsed from
 	// the Link response header (1 if no Link header / single page).

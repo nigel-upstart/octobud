@@ -121,6 +121,21 @@ func (mr *MockClientMockRecorder) FetchPullRequestComments(ctx, owner, repo, num
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FetchPullRequestComments", reflect.TypeOf((*MockClient)(nil).FetchPullRequestComments), ctx, owner, repo, number, perPage, page)
 }
 
+// FetchPullRequestLifecycles mocks base method.
+func (m *MockClient) FetchPullRequestLifecycles(ctx context.Context, refs []types.PullRequestRef) (map[types.PullRequestRef]types.PullRequestLifecycle, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FetchPullRequestLifecycles", ctx, refs)
+	ret0, _ := ret[0].(map[types.PullRequestRef]types.PullRequestLifecycle)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FetchPullRequestLifecycles indicates an expected call of FetchPullRequestLifecycles.
+func (mr *MockClientMockRecorder) FetchPullRequestLifecycles(ctx, refs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FetchPullRequestLifecycles", reflect.TypeOf((*MockClient)(nil).FetchPullRequestLifecycles), ctx, refs)
+}
+
 // FetchPullRequestReviews mocks base method.
 func (m *MockClient) FetchPullRequestReviews(ctx context.Context, owner, repo string, number, perPage, page int) ([]types.PullRequestReview, error) {
 	m.ctrl.T.Helper()

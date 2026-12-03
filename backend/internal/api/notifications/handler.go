@@ -42,6 +42,7 @@ type Handler struct {
 	syncService   sync.SyncOperations
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
+	prLifecycle   pullRequestLifecycleRefresh
 }
 
 // New creates a new notifications handler
@@ -77,6 +78,7 @@ func (h *Handler) Register(r chi.Router) {
 		r.Get("/", h.handleListNotifications)
 		r.Get("/poll", h.handlePollNotifications) // Poll endpoint for service worker polling
 		r.Get("/repositories", h.handleListRepositoryCounts)
+		r.Post("/pull-request-lifecycle", h.handleRefreshPullRequestLifecycles)
 		r.Get("/{githubID}", h.handleGetNotification)
 		r.Get("/{githubID}/timeline", h.handleGetNotificationTimeline)
 		r.Get("/{githubID}/review-comments", h.handleGetReviewComments)

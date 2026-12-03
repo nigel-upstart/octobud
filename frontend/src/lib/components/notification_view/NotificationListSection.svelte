@@ -14,6 +14,7 @@
 	// You should have received a copy of the GNU Affero General Public License
 	// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+	import { refreshVisiblePullRequests } from "$lib/actions/visiblePullRequests";
 	import NotificationRow from "./NotificationRow.svelte";
 	import RepositoryFilterBar from "./RepositoryFilterBar.svelte";
 	import { getContext } from "svelte";
@@ -39,6 +40,10 @@
 
 	const pageController = getContext<NotificationPageController>("notificationPageController");
 	const { hasRepositoryFilter } = pageController.derived;
+
+	function reloadAfterLifecycleChange(signal: AbortSignal): Promise<void> {
+		return pageController.actions.refresh({ background: true, signal });
+	}
 
 	// Scroll position management
 	let scrollContainer: HTMLDivElement | null = null;
@@ -96,6 +101,7 @@
 
 	<div
 		bind:this={scrollContainer}
+		use:refreshVisiblePullRequests={{ items, onChanged: reloadAfterLifecycleChange }}
 		class="flex-1 overflow-y-auto pr-3"
 		style="scrollbar-gutter: stable; overflow-anchor: none;"
 	>
