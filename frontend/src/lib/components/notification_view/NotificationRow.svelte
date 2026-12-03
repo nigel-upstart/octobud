@@ -131,6 +131,11 @@
 		notification.subjectTitle,
 		notification.reason
 	);
+	$: prStatus = iconConfig.pullRequestStatus;
+	$: prStatusId = prStatus ? `notification-pr-status-${notification.id}` : undefined;
+	$: prStatusDescription = prStatus
+		? `Pull request: ${prStatus.label}. Check status unavailable in Octobud.`
+		: undefined;
 	$: statusBarColor = getStatusBarColor(notification.isRead);
 	$: reasonLabel = normalizeReason(notification.reason);
 
@@ -411,6 +416,7 @@
 		role="button"
 		tabindex="0"
 		aria-label={`Open details for ${notification.subjectTitle}`}
+		aria-describedby={prStatusId}
 		on:mousedown={handleMouseDown}
 		on:click={openDetails}
 		on:keydown={handleCardKeyDown}
@@ -418,9 +424,9 @@
 		<div class="min-w-0 flex-1 text-left space-y-1.5">
 			<!-- Top Row: Icon + Title -->
 			<div class="flex items-start gap-2">
-				<div class="flex-shrink-0 mt-0.5">
+				<div class="flex-shrink-0 mt-0.5" title={prStatusDescription}>
 					<svg
-						class="w-4 h-4 {iconConfig.colorClass} {iconOpacity}"
+						class="w-4 h-4 {iconConfig.colorClass} {prStatus ? '' : iconOpacity}"
 						viewBox="0 0 16 16"
 						fill="currentColor"
 						aria-hidden="true"
@@ -488,6 +494,16 @@
 						class={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${isUnread ? "bg-gray-200/80 text-gray-700 dark:bg-gray-800/80 dark:text-gray-400" : "bg-gray-300/60 text-gray-700 dark:bg-gray-800/50 dark:text-gray-500"}`}
 					>
 						#{notification.subjectNumber}
+					</span>
+				{/if}
+				{#if prStatus}
+					<span
+						id={prStatusId}
+						class="rounded-md bg-gray-200/60 px-1.5 py-0.5 text-[11px] font-medium dark:bg-gray-800 {prStatus.colorClass}"
+						title={prStatusDescription}
+					>
+						<span aria-hidden="true">{prStatus.label}</span>
+						<span class="sr-only">{prStatusDescription}</span>
 					</span>
 				{/if}
 				{#if notification?.authorLogin}
