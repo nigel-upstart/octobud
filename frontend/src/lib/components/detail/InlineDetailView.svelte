@@ -223,13 +223,15 @@
 				detail.notification.subjectType,
 				detail.notification.subjectRaw,
 				detail.notification.subjectState,
-				detail.notification.subjectMerged
+				detail.notification.subjectMerged,
+				detail.notification.subjectDraft
 			)
 		: getNotificationChip(
 				notification.subjectType,
 				notification.subjectRaw,
 				notification.subjectState,
-				notification.subjectMerged
+				notification.subjectMerged,
+				notification.subjectDraft
 			);
 
 	// Parse subject metadata
