@@ -18,6 +18,7 @@ package parse
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Error definitions
@@ -241,8 +242,10 @@ func (p *Parser) parseTerm() (*Term, error) {
 	var values []string
 
 	for {
-		// Values can be TokenFreeText or TokenValue (quoted strings)
-		if p.current.Type != TokenFreeText && p.current.Type != TokenValue {
+		// Comparison values are only accepted unquoted for updated:.
+		isUpdatedComparison := p.current.Type == TokenComparisonValue &&
+			strings.EqualFold(field, "updated")
+		if p.current.Type != TokenFreeText && p.current.Type != TokenValue && !isUpdatedComparison {
 			return nil, errors.Join(
 				ErrExpectedValue,
 				fmt.Errorf("at position %d, got %s", p.current.Pos, p.current.Type),

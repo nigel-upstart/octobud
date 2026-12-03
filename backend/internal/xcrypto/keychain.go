@@ -33,6 +33,36 @@ type Keychain interface {
 	TokenExists(service, account string) (bool, error)
 }
 
+// WithKeychainService directs a keychain client to a separate service namespace.
+// An empty override preserves the default service supplied by the caller.
+func WithKeychainService(keychain Keychain, service string) Keychain {
+	if keychain == nil || service == "" {
+		return keychain
+	}
+	return &keychainWithService{keychain: keychain, service: service}
+}
+
+type keychainWithService struct {
+	keychain Keychain
+	service  string
+}
+
+func (k *keychainWithService) StoreToken(_, account, token string) error {
+	return k.keychain.StoreToken(k.service, account, token)
+}
+
+func (k *keychainWithService) GetToken(_, account string) (string, error) {
+	return k.keychain.GetToken(k.service, account)
+}
+
+func (k *keychainWithService) DeleteToken(_, account string) error {
+	return k.keychain.DeleteToken(k.service, account)
+}
+
+func (k *keychainWithService) TokenExists(_, account string) (bool, error) {
+	return k.keychain.TokenExists(k.service, account)
+}
+
 // GetKeychainAccount returns the keychain account name for a GitHub username.
 // This namespaces tokens by username to support future multi-account profiles.
 func GetKeychainAccount(username string) string {

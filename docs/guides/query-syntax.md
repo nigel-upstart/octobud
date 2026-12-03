@@ -2,7 +2,7 @@
 
 Octobud uses a query language to filter notifications. You can use queries in views, rules, and the search bar.
 
-**Note:** All search values use **contains matching** (not exact). For example, `repo:traefik` matches `traefik/traefik` or `traefik/other`.
+**Note:** Text filters such as `repo:` use **contains matching** (not exact). For example, `repo:traefik` matches `traefik/traefik` or `traefik/other`.
 
 ## Basic Syntax
 
@@ -153,6 +153,27 @@ Combine all operators for sophisticated filtering:
 | `state_reason:completed` | Issues closed as completed |
 | `state_reason:not_planned` | Issues closed as not planned |
 
+### Relative Update Time (`updated:`)
+
+Compare the age of the notification's last GitHub update. Use a positive whole number followed by `m` (minutes), `h` (hours), or `d` (24-hour days).
+
+| Filter | Description |
+|--------|-------------|
+| `updated:>30m` | Updated more than 30 minutes ago |
+| `updated:<30m` | Updated less than 30 minutes ago |
+| `updated:>2h` | Updated more than two hours ago |
+| `updated:>7d` | Updated more than seven days ago |
+
+The comparisons are strict. A notification exactly at the cutoff, or with no GitHub update timestamp, matches neither comparison. Local actions such as snoozing or archiving don't change the update timestamp.
+
+For a 30-minute cooling-off period, save this as a view for open issues and ready-for-review pull requests:
+
+```
+in:inbox state:open (type:Issue OR (type:PullRequest draft:false)) updated:>30m
+```
+
+The cutoff is recalculated whenever the query runs. Octobud checks the first page of a visible relative-time view about every 30 seconds, even without new GitHub activity. The view doesn't change notification state. In an automation rule, crossing the time threshold doesn't trigger the rule on its own.
+
 ### Label Filters
 
 | Filter | Description |
@@ -298,5 +319,5 @@ NOT (author:bot OR author:dependabot)
 3. **Try Negation** - Sometimes it's easier to exclude what you don't want
 4. **Combine with Rules** - Use queries in rules to auto-organize notifications
 5. **Review Filtered** - Periodically check `in:filtered` to ensure rules aren't hiding important notifications
-6. **Contains Matching** - All search values use contains matching, not exact matching
+6. **Contains Matching** - Text filters such as `title:` and `repo:` use contains matching, not exact matching
 

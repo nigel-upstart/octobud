@@ -22,7 +22,7 @@
 	import BulkTagDropdown from "$lib/components/shared/BulkTagDropdown.svelte";
 	import { mailOpenIcon, mailClosedIcon } from "$lib/utils/notificationHelpers";
 	import { archiveIconPaths, unarchiveIconPath } from "$lib/utils/archiveIcons";
-	import { bellOffIconPath, bellOnIconPath } from "$lib/utils/muteIcons";
+	import { bellOnIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 	import type {
 		SnoozeDropdownComponent,
 		TagDropdownComponent,
@@ -263,7 +263,7 @@
 				title="Mute (M)"
 			>
 				<svg
-					class="h-5 w-5"
+					class="h-5 w-5 {muteIconColorClass}"
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
@@ -272,7 +272,7 @@
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d={bellOffIconPath} />
+					<path d={muteIconPath} />
 				</svg>
 			</button>
 			<button

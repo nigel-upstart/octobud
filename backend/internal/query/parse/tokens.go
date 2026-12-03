@@ -22,17 +22,18 @@ type TokenType int
 
 // TokenType constants
 const (
-	TokenEOF      TokenType = iota
-	TokenLParen             // (
-	TokenRParen             // )
-	TokenAnd                // AND
-	TokenOr                 // OR
-	TokenNot                // NOT or -
-	TokenColon              // :
-	TokenComma              // ,
-	TokenField              // field name
-	TokenValue              // field value
-	TokenFreeText           // free text word
+	TokenEOF             TokenType = iota
+	TokenLParen                    // (
+	TokenRParen                    // )
+	TokenAnd                       // AND
+	TokenOr                        // OR
+	TokenNot                       // NOT or -
+	TokenColon                     // :
+	TokenComma                     // ,
+	TokenField                     // field name
+	TokenValue                     // field value
+	TokenFreeText                  // free text word
+	TokenComparisonValue           // relative comparison, e.g. >30m
 )
 
 // Token represents a lexical token
@@ -67,6 +68,8 @@ func (t TokenType) String() string {
 		return "VALUE"
 	case TokenFreeText:
 		return "FREETEXT"
+	case TokenComparisonValue:
+		return "COMPARISON_VALUE"
 	default:
 		return fmt.Sprintf("UNKNOWN(%d)", t)
 	}

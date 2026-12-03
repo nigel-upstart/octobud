@@ -15,11 +15,18 @@
 
 import { writable, get, type Writable } from "svelte/store";
 import { browser } from "$app/environment";
+import {
+	DEFAULT_SNOOZE_PRESETS,
+	isSnoozePreset,
+	parseSnoozePresets,
+	type SnoozePreset,
+} from "$lib/utils/snoozePresets";
 
 const NOTIFICATIONS_ENABLED_KEY = "octobud:notifications:enabled";
 const FAVICON_BADGE_ENABLED_KEY = "octobud:notifications:faviconBadge";
 const TIMELINE_AUTO_SCROLL_KEY = "octobud:timeline:autoScroll";
 const HOVER_ACTIONS_ENABLED_KEY = "octobud:notifications:hoverActions";
+const SNOOZE_PRESETS_KEY = "octobud:notifications:snoozePresets";
 
 /**
  * Notification Settings Store
@@ -52,6 +59,9 @@ export function createNotificationSettingsStore() {
 	const faviconBadgeEnabled = writable<boolean>(storedFaviconBadgeEnabled);
 	const timelineAutoScroll = writable<boolean>(storedTimelineAutoScroll);
 	const hoverActionsEnabled = writable<boolean>(storedHoverActionsEnabled);
+	const snoozePresets = writable<SnoozePreset[]>(
+		parseSnoozePresets(browser ? localStorage.getItem(SNOOZE_PRESETS_KEY) : null)
+	);
 
 	// Persist to localStorage and notify service worker
 	if (browser) {
@@ -77,6 +87,9 @@ export function createNotificationSettingsStore() {
 		hoverActionsEnabled.subscribe((value) => {
 			localStorage.setItem(HOVER_ACTIONS_ENABLED_KEY, value.toString());
 		});
+		snoozePresets.subscribe((value) => {
+			localStorage.setItem(SNOOZE_PRESETS_KEY, JSON.stringify(value));
+		});
 	}
 
 	return {
@@ -84,6 +97,7 @@ export function createNotificationSettingsStore() {
 		faviconBadgeEnabled: faviconBadgeEnabled as Writable<boolean>,
 		timelineAutoScroll: timelineAutoScroll as Writable<boolean>,
 		hoverActionsEnabled: hoverActionsEnabled as Writable<boolean>,
+		snoozePresets: { subscribe: snoozePresets.subscribe },
 		syncFromStorage: () => {
 			if (typeof window === "undefined") return;
 			const newEnabled = localStorage.getItem(NOTIFICATIONS_ENABLED_KEY) !== "false";
@@ -96,6 +110,26 @@ export function createNotificationSettingsStore() {
 			if (newHoverActions !== get(hoverActionsEnabled)) {
 				hoverActionsEnabled.set(newHoverActions);
 			}
+			const storedPresets = parseSnoozePresets(localStorage.getItem(SNOOZE_PRESETS_KEY));
+			if (get(snoozePresets).some((preset, index) => preset !== storedPresets[index])) {
+				snoozePresets.set(storedPresets);
+			}
+		},
+		setSnoozePreset: (slot: number, value: string) => {
+			if (!isSnoozePreset(value)) return;
+			snoozePresets.update((presets) => {
+				const previous = presets[slot];
+				if (!previous || previous === value) return presets;
+
+				const next = [...presets];
+				const existingSlot = presets.indexOf(value);
+				if (existingSlot !== -1) next[existingSlot] = previous;
+				next[slot] = value;
+				return next;
+			});
+		},
+		resetSnoozePresets: () => {
+			snoozePresets.set([...DEFAULT_SNOOZE_PRESETS]);
 		},
 		setEnabled: (enabled: boolean) => {
 			notificationsEnabled.set(enabled);

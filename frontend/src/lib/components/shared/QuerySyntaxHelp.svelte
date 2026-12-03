@@ -25,8 +25,7 @@
 			<div class="rounded-lg bg-gray-100/50 dark:bg-gray-800/50 px-3 py-2">
 				<code class="text-indigo-600 dark:text-indigo-300">field:value</code>
 				<p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
-					Basic filter syntax. Match notifications where the field contains the value (not exact
-					match).
+					Basic filter syntax. Text fields match by contains, not exact equality.
 				</p>
 				<p class="mt-1 text-xs text-gray-600 dark:text-gray-500">
 					Example: <code class="text-indigo-600 dark:text-indigo-300">repo:traefik</code>
@@ -214,6 +213,20 @@
 						<td class="px-3 py-2 text-gray-700 dark:text-gray-500">
 							<code class="text-indigo-600 dark:text-indigo-300">open</code>,
 							<code class="text-indigo-600 dark:text-indigo-300">closed</code>
+						</td>
+					</tr>
+					<tr class="bg-gray-50/30 dark:bg-gray-800/30">
+						<td class="px-3 py-2"
+							><code class="text-indigo-600 dark:text-indigo-300">updated:</code></td
+						>
+						<td class="px-3 py-2 text-gray-600 dark:text-gray-400">
+							Time since the GitHub notification was updated (m, h, d)
+						</td>
+						<td class="px-3 py-2 text-gray-700 dark:text-gray-500">
+							<code class="text-indigo-600 dark:text-indigo-300">updated:&gt;30m</code>
+							(older than 30 minutes),
+							<code class="text-indigo-600 dark:text-indigo-300">updated:&lt;2h</code>
+							(newer than two hours)
 						</td>
 					</tr>
 					<tr class="bg-gray-50/30 dark:bg-gray-800/30">

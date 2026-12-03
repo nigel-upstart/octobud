@@ -167,8 +167,12 @@ func listNotificationsFromQuery(
 
 	joins, where, args := buildQueryClauses(userID, query)
 
-	// Add ORDER BY
-	orderBy := " ORDER BY n.effective_sort_date DESC, n.imported_at DESC"
+	// Active snoozes go behind the rest of the feed, most recently snoozed last.
+	// When the deadline passes, effective_sort_date (the wake time) ranks the item again.
+	const activelySnoozed = "n.snoozed_until > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')"
+	orderBy := " ORDER BY CASE WHEN " + activelySnoozed + " THEN 1 ELSE 0 END," +
+		" CASE WHEN " + activelySnoozed + " THEN n.snoozed_at END ASC," +
+		" n.effective_sort_date DESC, n.imported_at DESC, n.id DESC"
 
 	// Add LIMIT and OFFSET
 	limitOffset := fmt.Sprintf(" LIMIT %d OFFSET %d", query.Limit, query.Offset)

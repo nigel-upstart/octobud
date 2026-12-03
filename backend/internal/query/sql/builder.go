@@ -53,6 +53,7 @@ type Builder struct {
 	joins      map[string]bool
 	args       []interface{}
 	argCounter int
+	now        time.Time
 }
 
 // NewBuilder creates a new SQL builder
@@ -79,6 +80,7 @@ func (b *Builder) Build(node parse.Node) (db.NotificationQuery, error) {
 		}, nil
 	}
 
+	b.now = time.Now()
 	whereExpr, err := b.visitNode(node)
 	if err != nil {
 		return db.NotificationQuery{}, err
@@ -181,6 +183,8 @@ func (b *Builder) visitTerm(node *parse.Term) (string, error) {
 		return b.handleTitleField(node.Values)
 	case "state":
 		return b.handleStateField(node.Values)
+	case "updated":
+		return b.handleUpdatedField(node.Values)
 	case "merged":
 		return b.handleMergedField(node.Values)
 	case "draft":
@@ -375,6 +379,28 @@ func (b *Builder) handleStateField(values []string) (string, error) {
 
 	if len(conditions) == 1 {
 		return conditions[0], nil
+	}
+	return "(" + strings.Join(conditions, " OR ") + ")", nil
+}
+
+func (b *Builder) handleUpdatedField(values []string) (string, error) {
+	conditions := make([]string, 0, len(values))
+	for _, value := range values {
+		filter, err := parse.ParseUpdatedFilter(value)
+		if err != nil {
+			return "", err
+		}
+		// Larger age means an earlier timestamp, and vice versa.
+		op := ">"
+		if filter.Older {
+			op = "<"
+		}
+		cutoff := b.addArg(filter.Cutoff(b.now).Unix())
+		// Normalize stored timestamps and treat a missing update time as false, even under NOT.
+		conditions = append(
+			conditions,
+			fmt.Sprintf("COALESCE(unixepoch(n.github_updated_at) %s %s, 0)", op, cutoff),
+		)
 	}
 	return "(" + strings.Join(conditions, " OR ") + ")", nil
 }
@@ -601,6 +627,3 @@ func (b *Builder) requireRepoJoin() {
 func (b *Builder) requirePRJoin() {
 	b.joins["LEFT JOIN pull_requests pr ON pr.id = n.pull_request_id"] = true
 }
-
-// For use in checking "now" for snoozed queries
-var _ = time.Now

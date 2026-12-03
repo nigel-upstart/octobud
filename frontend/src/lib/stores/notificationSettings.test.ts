@@ -22,6 +22,8 @@ import {
 	getNotificationSettingsStore,
 } from "./notificationSettings";
 
+vi.mock("$app/environment", () => ({ browser: true }));
+
 describe("NotificationSettings Store", () => {
 	beforeEach(() => {
 		// Clear localStorage before each test
@@ -124,6 +126,27 @@ describe("NotificationSettings Store", () => {
 			store.toggleFaviconBadge();
 
 			expect(get(store.faviconBadgeEnabled)).toBe(true);
+		});
+	});
+
+	describe("snooze shortcuts", () => {
+		it("saves shortcuts across store instances and resets to defaults", () => {
+			const settings = createNotificationSettingsStore();
+			expect(get(settings.snoozePresets)).toEqual(["1h", "4h", "tomorrow"]);
+
+			settings.setSnoozePreset(0, "30m");
+			const reloaded = createNotificationSettingsStore();
+			expect(get(reloaded.snoozePresets)).toEqual(["30m", "4h", "tomorrow"]);
+
+			settings.resetSnoozePresets();
+			reloaded.syncFromStorage();
+			expect(get(reloaded.snoozePresets)).toEqual(["1h", "4h", "tomorrow"]);
+		});
+
+		it("swaps shortcuts instead of duplicating a preset", () => {
+			const settings = createNotificationSettingsStore();
+			settings.setSnoozePreset(0, "4h");
+			expect(get(settings.snoozePresets)).toEqual(["4h", "1h", "tomorrow"]);
 		});
 	});
 

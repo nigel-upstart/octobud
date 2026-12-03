@@ -17,7 +17,7 @@
 	import { getContext } from "svelte";
 	import type { Notification } from "$lib/api/types";
 	import { getArchiveIcon } from "$lib/utils/archiveIcons";
-	import { getMuteIcon } from "$lib/utils/muteIcons";
+	import { getMuteIconPath, muteIconColorClass } from "$lib/utils/muteIcons";
 	import { mailOpenIcon, mailClosedIcon } from "$lib/utils/notificationHelpers";
 	import { resolveNotificationHtmlUrl } from "$lib/utils/githubUrls";
 	import type { NotificationPageController } from "$lib/state/types";
@@ -60,7 +60,7 @@
 	$: archiveLabel = isArchived ? "Unarchive" : "Archive";
 	$: archiveIcon = getArchiveIcon(isArchived);
 	$: muteLabel = isMuted ? "Unmute" : "Mute";
-	$: muteIcon = getMuteIcon(isMuted);
+	$: muteActionIconPath = getMuteIconPath(isMuted);
 
 	// Navigation state
 	$: displayIndex = currentIndex !== null ? currentIndex + 1 : 0;
@@ -216,16 +216,16 @@
 				title={`${muteLabel} (M)`}
 			>
 				<svg
-					class="h-5 w-5"
+					class="h-5 w-5 {isMuted ? '' : muteIconColorClass}"
 					viewBox="0 0 24 24"
-					fill={muteIcon.useStroke ? "none" : "currentColor"}
-					stroke={muteIcon.useStroke ? "currentColor" : "none"}
-					stroke-width={muteIcon.useStroke ? "2" : undefined}
-					stroke-linecap={muteIcon.useStroke ? "round" : undefined}
-					stroke-linejoin={muteIcon.useStroke ? "round" : undefined}
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d={muteIcon.path} />
+					<path d={muteActionIconPath} />
 				</svg>
 			</button>
 			<button

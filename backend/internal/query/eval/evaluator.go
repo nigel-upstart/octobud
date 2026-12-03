@@ -42,6 +42,10 @@ func NewEvaluator(ast parse.Node) *Evaluator {
 // - Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 // - Query without in: operator (non-empty) → Apply muted-only default (exclude muted unless explicitly requested)
 func (e *Evaluator) Matches(notif *db.Notification, repo *db.Repository) bool {
+	return e.matchesAt(notif, repo, time.Now())
+}
+
+func (e *Evaluator) matchesAt(notif *db.Notification, repo *db.Repository, now time.Time) bool {
 	// 1. Empty query → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 	if e.ast == nil {
 		return e.matchesInboxDefaults(notif)
@@ -50,7 +54,7 @@ func (e *Evaluator) Matches(notif *db.Notification, repo *db.Repository) bool {
 	// 2. Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 	// This includes in:inbox, in:archive, in:snoozed, in:filtered, in:anywhere, etc.
 	if parse.HasInOperator(e.ast) {
-		return e.evaluateNode(notif, repo, e.ast)
+		return e.evaluateNode(notif, repo, e.ast, now)
 	}
 
 	// 3. Query without in: operator (non-empty) → Apply muted-only default
@@ -60,7 +64,7 @@ func (e *Evaluator) Matches(notif *db.Notification, repo *db.Repository) bool {
 	}
 
 	// Evaluate the query AST
-	return e.evaluateNode(notif, repo, e.ast)
+	return e.evaluateNode(notif, repo, e.ast, now)
 }
 
 // matchesInboxDefaults checks if notification passes inbox default filters
@@ -85,11 +89,12 @@ func (e *Evaluator) evaluateNode(
 	notif *db.Notification,
 	repo *db.Repository,
 	node parse.Node,
+	now time.Time,
 ) bool {
 	switch n := node.(type) {
 	case *parse.BinaryExpr:
-		left := e.evaluateNode(notif, repo, n.Left)
-		right := e.evaluateNode(notif, repo, n.Right)
+		left := e.evaluateNode(notif, repo, n.Left, now)
+		right := e.evaluateNode(notif, repo, n.Right, now)
 		switch n.Op {
 		case "AND":
 			return left && right
@@ -100,13 +105,13 @@ func (e *Evaluator) evaluateNode(
 		}
 
 	case *parse.NotExpr:
-		return !e.evaluateNode(notif, repo, n.Expr)
+		return !e.evaluateNode(notif, repo, n.Expr, now)
 
 	case *parse.ParenExpr:
-		return e.evaluateNode(notif, repo, n.Expr)
+		return e.evaluateNode(notif, repo, n.Expr, now)
 
 	case *parse.Term:
-		result := e.evaluateTerm(notif, repo, n)
+		result := e.evaluateTerm(notif, repo, n, now)
 		if n.Negated {
 			return !result
 		}
@@ -124,10 +129,12 @@ func (e *Evaluator) evaluateTerm(
 	notif *db.Notification,
 	repo *db.Repository,
 	term *parse.Term,
+	now time.Time,
 ) bool {
 	// Check if ANY value matches (OR logic within a term)
+	field := strings.ToLower(strings.TrimSpace(term.Field))
 	for _, value := range term.Values {
-		if e.evaluateFieldValue(notif, repo, term.Field, value) {
+		if e.evaluateFieldValue(notif, repo, field, value, now) {
 			return true
 		}
 	}
@@ -138,6 +145,7 @@ func (e *Evaluator) evaluateFieldValue(
 	notif *db.Notification,
 	repo *db.Repository,
 	field, value string,
+	now time.Time,
 ) bool {
 	switch field {
 	case "is":
@@ -163,10 +171,30 @@ func (e *Evaluator) evaluateFieldValue(
 		return strings.Contains(strings.ToLower(notif.SubjectTitle), strings.ToLower(value))
 	case "type":
 		return strings.EqualFold(notif.SubjectType, value)
+	case "updated":
+		return matchesUpdated(notif, value, now)
 	// Add other fields as needed (participant, label, etc.)
 	default:
 		return true // Unknown fields don't filter
 	}
+}
+
+func matchesUpdated(notif *db.Notification, value string, now time.Time) bool {
+	if !notif.GithubUpdatedAt.Valid || notif.GithubUpdatedAt.Time.IsZero() {
+		return false
+	}
+
+	filter, err := parse.ParseUpdatedFilter(value)
+	if err != nil {
+		return false
+	}
+
+	updated := notif.GithubUpdatedAt.Time.Truncate(time.Second)
+	cutoff := filter.Cutoff(now)
+	if filter.Older {
+		return updated.Before(cutoff)
+	}
+	return updated.After(cutoff)
 }
 
 func (e *Evaluator) evaluateIsCondition(notif *db.Notification, value string) bool {

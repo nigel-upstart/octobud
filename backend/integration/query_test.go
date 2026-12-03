@@ -27,7 +27,59 @@ import (
 	"github.com/octobud-hq/octobud/backend/integration/client"
 	"github.com/octobud-hq/octobud/backend/integration/fixtures"
 	"github.com/octobud-hq/octobud/backend/integration/testserver"
+	"github.com/octobud-hq/octobud/backend/internal/db"
 )
+
+func TestQuery_RelativeUpdated(t *testing.T) {
+	RunWithBackends(t, func(t *testing.T, ts *testserver.TestServer, c *client.Client) {
+		ctx := context.Background()
+		userID := ts.UserID
+		repo := fixtures.NewRepository().Build(t, ctx, ts.Store, userID)
+		now := time.Now()
+
+		recent := fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-5*time.Minute)).
+			Build(t, ctx, ts.Store, userID)
+		older := fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-45*time.Minute)).
+			Build(t, ctx, ts.Store, userID)
+		oldest := fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-8*24*time.Hour)).
+			Build(t, ctx, ts.Store, userID)
+		fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-time.Hour)).
+			WithSnoozedUntil(now.Add(time.Hour)).
+			Build(t, ctx, ts.Store, userID)
+		missing, err := ts.Store.UpsertNotification(ctx, userID, db.UpsertNotificationParams{
+			GithubID:     "missing-update",
+			RepositoryID: repo.ID,
+			SubjectType:  "Issue",
+			SubjectTitle: "No GitHub update timestamp",
+		})
+		require.NoError(t, err)
+
+		for _, tc := range []struct {
+			query string
+			want  []string
+		}{
+			{"in:inbox updated:>30m", []string{older.GithubID, oldest.GithubID}},
+			{"in:inbox updated:<30m", []string{recent.GithubID}},
+			{"in:inbox (updated:>30m AND updated:<1h)", []string{older.GithubID}},
+			{"in:inbox updated:<30m,>7d", []string{recent.GithubID, oldest.GithubID}},
+			{"in:inbox -updated:<30m", []string{older.GithubID, oldest.GithubID, missing.GithubID}},
+		} {
+			t.Run(tc.query, func(t *testing.T) {
+				result := c.ListNotifications(t, tc.query, 1, 100)
+				require.Equal(t, int64(len(tc.want)), result.Total)
+				ids := make([]string, 0, len(result.Notifications))
+				for _, n := range result.Notifications {
+					ids = append(ids, n.GithubID)
+				}
+				require.ElementsMatch(t, tc.want, ids)
+			})
+		}
+	})
+}
 
 func TestQuery_InInbox(t *testing.T) {
 	RunWithBackends(t, func(t *testing.T, ts *testserver.TestServer, c *client.Client) {

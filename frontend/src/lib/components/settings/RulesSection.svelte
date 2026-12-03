@@ -26,7 +26,7 @@
 	import { onMount } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import { archiveIconPaths } from "$lib/utils/archiveIcons";
-	import { bellOffIconPath } from "$lib/utils/muteIcons";
+	import { muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 	import { mailOpenIcon } from "$lib/utils/notificationHelpers";
 	import { useDragAndDropReorder } from "$lib/composables/useDragAndDropReorder";
 	import { tokenizeForSyntax, type SyntaxToken } from "$lib/utils/querySyntaxTokenizer";
@@ -413,7 +413,7 @@
 												</svg>
 											{:else if chip.iconType === "mute"}
 												<svg
-													class="w-3 h-3"
+													class="w-3 h-3 {muteIconColorClass}"
 													viewBox="0 0 24 24"
 													fill="none"
 													stroke="currentColor"
@@ -421,7 +421,7 @@
 													stroke-linecap="round"
 													stroke-linejoin="round"
 												>
-													<path d={bellOffIconPath} />
+													<path d={muteIconPath} />
 												</svg>
 											{/if}
 										</span>
@@ -644,7 +644,7 @@
 														</svg>
 													{:else if chip.iconType === "mute"}
 														<svg
-															class="w-3.5 h-3.5"
+															class="w-3.5 h-3.5 {muteIconColorClass}"
 															viewBox="0 0 24 24"
 															fill="none"
 															stroke="currentColor"
@@ -652,7 +652,7 @@
 															stroke-linecap="round"
 															stroke-linejoin="round"
 														>
-															<path d={bellOffIconPath} />
+															<path d={muteIconPath} />
 														</svg>
 													{:else if chip.iconType === "tag"}
 														<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">

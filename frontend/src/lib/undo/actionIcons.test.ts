@@ -14,6 +14,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { describe, it, expect } from "vitest";
+import { getArchiveIcon } from "$lib/utils/archiveIcons";
+import { getMuteIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 import { getActionIconConfig, getActionLabel } from "./actionIcons";
 import type { UndoableActionType } from "./types";
 
@@ -58,9 +60,22 @@ describe("actionIcons", () => {
 			expect(unarchiveConfig.useStroke).toBe(false);
 		});
 
-		it("returns stroke-based icons for mute/unmute", () => {
-			expect(getActionIconConfig("mute").useStroke).toBe(true);
-			expect(getActionIconConfig("unmute").useStroke).toBe(true);
+		it("keeps the red prohibition icon distinct from the archive and unmute icons", () => {
+			const mute = getActionIconConfig("mute");
+			const unmute = getActionIconConfig("unmute");
+			const archive = getActionIconConfig("archive");
+
+			expect(mute).toMatchObject({
+				paths: [muteIconPath],
+				useStroke: true,
+				colorClass: muteIconColorClass,
+			});
+			expect(getMuteIconPath(false)).toBe(muteIconPath);
+			expect(unmute).toMatchObject({ paths: [getMuteIconPath(true)], useStroke: true });
+			expect(unmute.paths).not.toEqual(mute.paths);
+			expect(archive.paths).toEqual(getArchiveIcon(false).paths);
+			expect(archive.paths).not.toEqual(mute.paths);
+			expect(archive.colorClass).toBeUndefined();
 		});
 
 		it("returns stroke-based icons for star/unstar", () => {

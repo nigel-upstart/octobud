@@ -25,7 +25,7 @@
 	} from "$lib/utils/notificationHelpers";
 	import { getArchiveIcon } from "$lib/utils/archiveIcons";
 	import { inboxIconPath, inboxSlashPath } from "$lib/utils/inboxIcons";
-	import { getMuteIcon } from "$lib/utils/muteIcons";
+	import { getMuteIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 	import { resolveNotificationHtmlUrl } from "$lib/utils/githubUrls";
 	import SnoozeDropdown from "$lib/components/shared/SnoozeDropdown.svelte";
 	import TagDropdown from "$lib/components/shared/TagDropdown.svelte";
@@ -161,7 +161,7 @@
 	$: isMuted = notification.muted;
 	$: muteLabel = isMuted ? "Unmute" : "Mute";
 	$: archiveIcon = getArchiveIcon(isArchived);
-	$: muteIcon = getMuteIcon(isMuted);
+	$: muteActionIconPath = getMuteIconPath(isMuted);
 	$: subjectLink = resolveNotificationHtmlUrl(notification);
 	$: openSubjectLabel = subjectLink
 		? `Open ${iconConfig.label.toLowerCase()}`
@@ -567,16 +567,16 @@
 					{#if isMuted}
 						<span title="Muted">
 							<svg
-								class="h-4 w-4 text-violet-400"
+								class="h-4 w-4 {muteIconColorClass}"
 								viewBox="0 0 24 24"
-								fill={muteIcon.useStroke ? "none" : "currentColor"}
-								stroke={muteIcon.useStroke ? "currentColor" : "none"}
-								stroke-width={muteIcon.useStroke ? "2" : undefined}
-								stroke-linecap={muteIcon.useStroke ? "round" : undefined}
-								stroke-linejoin={muteIcon.useStroke ? "round" : undefined}
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d={muteIcon.path} />
+								<path d={muteIconPath} />
 							</svg>
 						</span>
 					{/if}
@@ -632,16 +632,16 @@
 					title={muteLabel}
 				>
 					<svg
-						class="h-5 w-5"
+						class="h-5 w-5 {isMuted ? '' : muteIconColorClass}"
 						viewBox="0 0 24 24"
-						fill={muteIcon.useStroke ? "none" : "currentColor"}
-						stroke={muteIcon.useStroke ? "currentColor" : "none"}
-						stroke-width={muteIcon.useStroke ? "2" : undefined}
-						stroke-linecap={muteIcon.useStroke ? "round" : undefined}
-						stroke-linejoin={muteIcon.useStroke ? "round" : undefined}
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d={muteIcon.path} />
+						<path d={muteActionIconPath} />
 					</svg>
 				</button>
 				<button

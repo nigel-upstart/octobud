@@ -25,6 +25,50 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
+func TestEvaluator_RelativeUpdated(t *testing.T) {
+	now := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
+	cutoff := now.Add(-30 * time.Minute)
+	older := NewEvaluator(&parse.Term{Field: "UPDATED", Values: []string{">30m"}})
+	newer := NewEvaluator(&parse.Term{Field: "updated", Values: []string{"<30m"}})
+	negated := NewEvaluator(&parse.NotExpr{
+		Expr: &parse.Term{Field: "updated", Values: []string{"<30m"}},
+	})
+
+	for _, tc := range []struct {
+		name  string
+		stamp time.Time
+		older bool
+		newer bool
+	}{
+		{"before cutoff", cutoff.Add(-time.Second), true, false},
+		{"at cutoff", cutoff, false, false},
+		{"after cutoff", cutoff.Add(time.Second), false, true},
+		{"missing", time.Time{}, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			notif := &db.Notification{
+				GithubUpdatedAt: sql.NullTime{Time: tc.stamp, Valid: !tc.stamp.IsZero()},
+				ImportedAt:      now,
+				SnoozedUntil:    sql.NullTime{Time: now.Add(time.Hour), Valid: true},
+			}
+			if got := older.matchesAt(notif, nil, now); got != tc.older {
+				t.Errorf("updated:>30m = %v, want %v", got, tc.older)
+			}
+			if got := newer.matchesAt(notif, nil, now); got != tc.newer {
+				t.Errorf("updated:<30m = %v, want %v", got, tc.newer)
+			}
+			if got := negated.matchesAt(notif, nil, now); got == tc.newer {
+				t.Errorf("-updated:<30m = %v, want %v", got, !tc.newer)
+			}
+		})
+	}
+
+	notif := &db.Notification{GithubUpdatedAt: sql.NullTime{Time: cutoff, Valid: true}}
+	if !older.matchesAt(notif, nil, now.Add(time.Second)) {
+		t.Error("a notification should age into the same evaluator after crossing the cutoff")
+	}
+}
+
 func TestNewEvaluator(t *testing.T) {
 	// Test with nil AST
 	eval := NewEvaluator(nil)

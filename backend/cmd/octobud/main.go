@@ -72,10 +72,11 @@ const indexHTML = "index.html"
 
 // appConfig holds the parsed command-line configuration.
 type appConfig struct {
-	port        int
-	dataDir     string
-	noOpen      bool
-	frontendURL string // URL to open in browser (defaults to http://localhost:<port>)
+	port            int
+	dataDir         string
+	noOpen          bool
+	frontendURL     string // URL to open in browser (defaults to http://localhost:<port>)
+	keychainService string
 }
 
 func main() {
@@ -87,6 +88,11 @@ func main() {
 		"frontend-url",
 		"",
 		"Frontend URL for tray/browser (default: http://localhost:<port>)",
+	)
+	keychainService := flag.String(
+		"keychain-service",
+		"",
+		"Override the macOS Keychain service name (default: io.octobud)",
 	)
 	showVersion := flag.Bool("version", false, "Show version and exit")
 	flag.Parse()
@@ -133,10 +139,11 @@ func main() {
 	}
 
 	cfg := appConfig{
-		port:        *port,
-		dataDir:     *dataDir,
-		noOpen:      *noOpen,
-		frontendURL: fURL,
+		port:            *port,
+		dataDir:         *dataDir,
+		noOpen:          *noOpen,
+		frontendURL:     fURL,
+		keychainService: *keychainService,
 	}
 
 	// Create a logger for tray operations that writes to both console and logfile
@@ -224,7 +231,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	//   - Non-macOS: fallback that returns errors (tokens stored in SQLite instead)
 	// Both platforms also get an encryptor for SQLite fallback/legacy support
 	var encryptor *xcrypto.Encryptor
-	var keychain = xcrypto.NewKeychain()
+	keychain := xcrypto.WithKeychainService(xcrypto.NewKeychain(), cfg.keychainService)
 	encryptionKey, err := xcrypto.LoadOrGenerateKey(cfg.dataDir)
 	if err != nil {
 		log.Fatalf("Failed to load/generate encryption key: %v", err)
