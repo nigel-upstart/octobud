@@ -17,7 +17,6 @@ package handlers_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"testing"
 
@@ -112,7 +111,7 @@ func TestCleanupNotificationsHandler_Handle_NoUserConfigured(t *testing.T) {
 	handler := handlers.NewCleanupNotificationsHandler(mockStore, logger)
 
 	// No user in DB
-	mockStore.EXPECT().GetUser(gomock.Any()).Return(db.User{}, sql.ErrNoRows)
+	mockStore.EXPECT().GetUser(gomock.Any()).Return(db.User{}, db.ErrNotFound)
 
 	result, err := handler.Handle(context.Background(), "test-user-id")
 	require.NoError(t, err)

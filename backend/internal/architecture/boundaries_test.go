@@ -82,7 +82,6 @@ var allowed = map[string]string{
 	"internal/core/update -> net/http":          "composition-root",
 	"internal/jobs -> database/sql":             "jobs-adapter",
 	"internal/jobs -> internal/db/sqlite":       "jobs-adapter",
-	"internal/jobs/handlers -> database/sql":    "domain-types",
 	"internal/tray -> internal/api/navigation":  "composition-root",
 }
 

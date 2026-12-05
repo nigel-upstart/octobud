@@ -17,7 +17,6 @@ package sync
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -380,7 +379,7 @@ func TestRefreshSubjectData_NotificationNotFound(t *testing.T) {
 
 	mockNotification.EXPECT().
 		GetByGithubID(gomock.Any(), "test-user-id", "nonexistent").
-		Return(db.Notification{}, sql.ErrNoRows)
+		Return(db.Notification{}, db.ErrNotFound)
 
 	service := setupSyncService(
 		ctrl,
@@ -395,7 +394,7 @@ func TestRefreshSubjectData_NotificationNotFound(t *testing.T) {
 	_, err := service.RefreshSubjectData(context.Background(), "test-user-id", "nonexistent")
 
 	require.Error(t, err)
-	require.Equal(t, sql.ErrNoRows, err)
+	require.Equal(t, db.ErrNotFound, err)
 }
 
 // TestProcessNotification_RetriableSubjectFetchError tests that retriable errors cause ProcessNotification to fail
@@ -1178,7 +1177,7 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState := syncstatemocks.NewMockSyncStateService(ctrl)
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
-					Return(models.SyncState{}, sql.ErrNoRows)
+					Return(models.SyncState{}, db.ErrNotFound)
 				return mockSyncState
 			},
 			expectedResult: false,

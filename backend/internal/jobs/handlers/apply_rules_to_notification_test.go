@@ -17,7 +17,6 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -86,11 +85,11 @@ func TestApplyRulesToNotificationHandler_NotificationNotFound(t *testing.T) {
 	// Mock notification not found
 	mockStore.EXPECT().
 		GetNotificationByGithubID(gomock.Any(), "test-user-id", "notif-123").
-		Return(db.Notification{}, sql.ErrNoRows)
+		Return(db.Notification{}, db.ErrNotFound)
 
 	err = handler.Handle(context.Background(), "test-user-id", payloadBytes)
 	require.Error(t, err)
-	require.Equal(t, sql.ErrNoRows, err)
+	require.Equal(t, db.ErrNotFound, err)
 }
 
 func TestApplyRulesToNotificationHandler_InvalidPayload(t *testing.T) {

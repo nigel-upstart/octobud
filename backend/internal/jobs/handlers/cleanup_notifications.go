@@ -17,7 +17,6 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"time"
@@ -66,7 +65,7 @@ func (h *CleanupNotificationsHandler) Handle(
 	// Get user to check retention settings
 	user, err := h.store.GetUser(ctx)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			result.Skipped = true
 			result.SkipReason = "no user configured"
 			return result, nil
@@ -298,7 +297,7 @@ func (h *CleanupNotificationsHandler) GetRetentionSettings(
 	_ = userID
 	user, err := h.store.GetUser(ctx)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.DefaultRetentionSettings(), nil
 		}
 		return nil, err

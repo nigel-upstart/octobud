@@ -48,7 +48,7 @@ func setupMockStore(ctrl *gomock.Controller) *dbmocks.MockStore {
 	}, nil).AnyTimes()
 	// ProcessNotification handler may call GetNotificationByGithubID
 	mockStore.EXPECT().GetNotificationByGithubID(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(db.Notification{}, sql.ErrNoRows).AnyTimes()
+		Return(db.Notification{}, db.ErrNotFound).AnyTimes()
 	return mockStore
 }
 

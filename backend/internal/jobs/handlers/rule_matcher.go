@@ -17,7 +17,6 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -203,7 +202,7 @@ func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is h
 				// Verify tag exists
 				_, err = rm.store.GetTag(ctx, userID, tagID)
 				if err != nil {
-					if errors.Is(err, sql.ErrNoRows) {
+					if errors.Is(err, db.ErrNotFound) {
 						errs = append(errs, fmt.Errorf("tag with ID %s not found", tagID))
 						continue
 					}
@@ -227,7 +226,7 @@ func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is h
 				// Verify tag exists (optional check, but good for error messages)
 				_, err = rm.store.GetTag(ctx, userID, tagID)
 				if err != nil {
-					if !errors.Is(err, sql.ErrNoRows) {
+					if !errors.Is(err, db.ErrNotFound) {
 						errs = append(errs, fmt.Errorf("failed to get tag %s for removal: %w", tagID, err))
 					}
 					continue

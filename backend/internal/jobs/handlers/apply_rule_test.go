@@ -17,7 +17,6 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -158,7 +157,7 @@ func TestApplyRuleHandler_RuleNotFound(t *testing.T) {
 
 	mockStore.EXPECT().
 		GetRule(gomock.Any(), "test-user-id", ruleID).
-		Return(db.Rule{}, sql.ErrNoRows)
+		Return(db.Rule{}, db.ErrNotFound)
 
 	err := handler.Handle(context.Background(), "test-user-id", ruleID)
 	require.Error(t, err)
@@ -185,7 +184,7 @@ func TestApplyRuleHandler_ViewNotFound(t *testing.T) {
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
 	mockStore.EXPECT().
 		GetView(gomock.Any(), "test-user-id", viewID).
-		Return(db.View{}, sql.ErrNoRows)
+		Return(db.View{}, db.ErrNotFound)
 
 	err := handler.Handle(context.Background(), "test-user-id", ruleID)
 	require.Error(t, err)
