@@ -63,6 +63,10 @@ func (c *client) followChanges(ctx context.Context, out chan<- backendEventMsg) 
 			send(out, backendEventMsg{})
 		}
 	}
+	// The stream ended: the backend closed it or reading failed. Either way
+	// watchChanges reconnects after a delay, so the read error needs no other
+	// handling.
+	_ = lines.Err()
 }
 
 func send(out chan<- backendEventMsg, msg backendEventMsg) {
