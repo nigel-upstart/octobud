@@ -112,7 +112,7 @@ func (h *CheckUpdatesHandler) Handle(ctx context.Context) (bool, error) {
 
 	// Update last checked time
 	settings.LastCheckedAt = time.Now().Format(time.RFC3339)
-	if err := h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
+	if err = h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
 		h.logger.Warn("failed to update last checked time", zap.Error(err))
 	}
 

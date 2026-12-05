@@ -209,17 +209,17 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 		// If we have a username, try to load from keychain
 		if user.GithubUsername.Valid && user.GithubUsername.String != "" {
 			account := keychainAccount(user.GithubUsername.String)
-			token, err := m.keychain.GetToken(keychainService, account)
-			if err == nil && token != "" {
+			token, keychainErr := m.keychain.GetToken(keychainService, account)
+			if keychainErr == nil && token != "" {
 				// Validate the token
-				userID, username, err := m.validateAndGetUser(ctx, token)
-				if err != nil {
+				userID, username, validateErr := m.validateAndGetUser(ctx, token)
+				if validateErr != nil {
 					// Token is invalid - log warning but don't delete immediately to avoid second keychain prompt.
 					// The invalid token will be automatically overwritten on next SetToken() call.
-					m.logger.Warn("stored token in keychain is invalid", zap.Error(err))
+					m.logger.Warn("stored token in keychain is invalid", zap.Error(validateErr))
 				} else {
 					// Set the token on the GitHub client
-					if err := m.githubClient.SetToken(ctx, token); err != nil {
+					if err = m.githubClient.SetToken(ctx, token); err != nil {
 						return fmt.Errorf("failed to set token on GitHub client: %w", err)
 					}
 					m.currentToken = token
@@ -234,19 +234,19 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 
 	// Fall back to SQLite encryption for non-macOS or if keychain doesn't have token
 	if user.GithubTokenEncrypted.Valid && user.GithubTokenEncrypted.String != "" {
-		token, err := m.encryptor.Decrypt(user.GithubTokenEncrypted.String)
-		if err != nil {
+		token, decryptErr := m.encryptor.Decrypt(user.GithubTokenEncrypted.String)
+		if decryptErr != nil {
 			// Log warning but don't fail
-			m.logger.Warn("failed to decrypt stored token", zap.Error(err))
+			m.logger.Warn("failed to decrypt stored token", zap.Error(decryptErr))
 		} else if token != "" {
 			// Validate the stored token
-			userID, username, err := m.validateAndGetUser(ctx, token)
-			if err != nil {
+			userID, username, validateErr := m.validateAndGetUser(ctx, token)
+			if validateErr != nil {
 				// Token is invalid, clear it
-				m.logger.Warn("stored token is invalid", zap.Error(err))
+				m.logger.Warn("stored token is invalid", zap.Error(validateErr))
 			} else {
 				// Set the token on the GitHub client
-				if err := m.githubClient.SetToken(ctx, token); err != nil {
+				if err = m.githubClient.SetToken(ctx, token); err != nil {
 					return fmt.Errorf("failed to set token on GitHub client: %w", err)
 				}
 				m.currentToken = token
@@ -539,9 +539,9 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 		}
 	} else {
 		// Encrypt and store in SQLite for non-macOS
-		encrypted, err := m.encryptor.Encrypt(token)
-		if err != nil {
-			return "", fmt.Errorf("failed to encrypt token: %w", err)
+		encrypted, encryptErr := m.encryptor.Encrypt(token)
+		if encryptErr != nil {
+			return "", fmt.Errorf("failed to encrypt token: %w", encryptErr)
 		}
 		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
@@ -554,13 +554,13 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 
 	// Update GitHub identity in database
 	if m.authService != nil {
-		if err := m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
+		if err = m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
 			return "", fmt.Errorf("failed to update GitHub identity: %w", err)
 		}
 	}
 
 	// Update GitHub client
-	if err := m.githubClient.SetToken(ctx, token); err != nil {
+	if err = m.githubClient.SetToken(ctx, token); err != nil {
 		return "", fmt.Errorf("failed to set token on GitHub client: %w", err)
 	}
 
@@ -627,9 +627,9 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 		}
 	} else {
 		// Encrypt and store in SQLite for non-macOS
-		encrypted, err := m.encryptor.Encrypt(token)
-		if err != nil {
-			return "", fmt.Errorf("failed to encrypt token: %w", err)
+		encrypted, encryptErr := m.encryptor.Encrypt(token)
+		if encryptErr != nil {
+			return "", fmt.Errorf("failed to encrypt token: %w", encryptErr)
 		}
 		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
@@ -642,13 +642,13 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 
 	// Update GitHub identity in database
 	if m.authService != nil {
-		if err := m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
+		if err = m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
 			return "", fmt.Errorf("failed to update GitHub identity: %w", err)
 		}
 	}
 
 	// Update GitHub client
-	if err := m.githubClient.SetToken(ctx, token); err != nil {
+	if err = m.githubClient.SetToken(ctx, token); err != nil {
 		return "", fmt.Errorf("failed to set token on GitHub client: %w", err)
 	}
 

@@ -69,9 +69,9 @@ func (s *Service) ListTagsWithUnreadCounts(
 		tagResp.RepositoryIDs = repositoryDefaults[models.TagViewKey(tag.ID)]
 
 		// Calculate unread count for this tag
-		unreadCount, err := s.calculateTagUnreadCount(ctx, userID, tag.Slug)
+		unreadCount, countErr := s.calculateTagUnreadCount(ctx, userID, tag.Slug)
 		// If there's an error or unread count is 0, don't include it.
-		if err == nil && unreadCount > 0 {
+		if countErr == nil && unreadCount > 0 {
 			// Only include unreadCount if > 0
 			tagResp.UnreadCount = &unreadCount
 		}

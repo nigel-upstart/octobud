@@ -425,7 +425,7 @@ func (s *Service) ProcessNotification(
 	s.replaceMetadataFromSubject(ctx, notification, subjectPayload, thread.ID)
 
 	// Stamp with current enrichment version so this notification is not re-enriched
-	if err := s.userStore.UpdateNotificationEnrichmentVersion(
+	if err = s.userStore.UpdateNotificationEnrichmentVersion(
 		ctx, notification.ID, CurrentEnrichmentVersion,
 	); err != nil {
 		s.logger.Warn(

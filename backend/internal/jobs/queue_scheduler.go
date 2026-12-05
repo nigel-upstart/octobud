@@ -609,7 +609,7 @@ func (s *QueueScheduler) doSync(ctx context.Context) {
 
 	// Update sync state after successful processing
 	if result != nil {
-		if err := s.syncNotificationsHandler.UpdateSyncState(ctx, result); err != nil {
+		if err = s.syncNotificationsHandler.UpdateSyncState(ctx, result); err != nil {
 			s.logger.Warn("failed to update sync state", zap.Error(err))
 		}
 	}

@@ -389,7 +389,7 @@ func ExtractSubjectInfo(subjectURL string, subjectRaw json.RawMessage) (*types.S
 		var raw map[string]interface{}
 		if err := json.Unmarshal(subjectRaw, &raw); err == nil {
 			if num, ok := raw["number"].(float64); ok {
-				if htmlURL, ok := raw["html_url"].(string); ok {
+				if htmlURL, hasURL := raw["html_url"].(string); hasURL {
 					// Parse HTML URL: https://github.com/{owner}/{repo}/{type}/{number}
 					parts := strings.Split(strings.TrimPrefix(htmlURL, "https://github.com/"), "/")
 					if len(parts) >= 4 {

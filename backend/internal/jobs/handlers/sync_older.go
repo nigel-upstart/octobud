@@ -118,15 +118,15 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 			}
 			continue
 		}
-		threadData, err := json.Marshal(thread)
-		if err != nil {
+		threadData, marshalErr := json.Marshal(thread)
+		if marshalErr != nil {
 			h.logger.Warn("failed to marshal notification thread",
 				zap.String("threadID", thread.ID),
-				zap.Error(err))
+				zap.Error(marshalErr))
 			continue
 		}
 
-		if err := h.enqueuer.EnqueueProcessNotification(ctx, args.UserID, threadData); err != nil {
+		if err = h.enqueuer.EnqueueProcessNotification(ctx, args.UserID, threadData); err != nil {
 			h.logger.Warn("failed to enqueue notification processing",
 				zap.String("threadID", thread.ID),
 				zap.Error(err))
@@ -148,7 +148,7 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 		h.logger.Info("updating oldest notification synced timestamp",
 			zap.Time("oldestNotification", oldestNotification))
 
-		if err := h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
+		if err = h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
 			ctx,
 			args.UserID,
 			time.Time{}, // Don't update latest_notification_at

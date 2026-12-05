@@ -61,8 +61,8 @@ func (rm *RuleMatcher) MatchAndApplyRules(
 
 	// Check each rule
 	for _, rule := range rules {
-		matched, err := rm.checkRuleMatch(ctx, userID, notification, rule)
-		if err != nil {
+		matched, matchErr := rm.checkRuleMatch(ctx, userID, notification, rule)
+		if matchErr != nil {
 			// Skip rules that fail to match - don't fail the entire job
 			continue
 		}
@@ -73,12 +73,12 @@ func (rm *RuleMatcher) MatchAndApplyRules(
 			// Parse and apply actions
 			var actions models.RuleActions
 			if len(rule.Actions) > 0 {
-				if err := json.Unmarshal(rule.Actions, &actions); err != nil {
+				if err = json.Unmarshal(rule.Actions, &actions); err != nil {
 					continue
 				}
 			}
 
-			if err := rm.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
+			if err = rm.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
 				// Continue processing other rules even if one fails
 				continue
 			}

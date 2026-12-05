@@ -98,7 +98,7 @@ func (h *SyncNotificationsHandler) Handle(ctx context.Context, userID string) (*
 		h.logger.Info("initial sync found 0 notifications, marking as complete")
 		now := time.Now().UTC()
 		var zeroTime time.Time
-		if err := h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
+		if err = h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
 			ctx, userID, zeroTime, &now, nil,
 		); err != nil {
 			h.logger.Warn(
@@ -137,12 +137,12 @@ func (h *SyncNotificationsHandler) Handle(ctx context.Context, userID string) (*
 	prepared := make([]preparedJob, 0, len(threads))
 
 	for _, thread := range threads {
-		threadData, err := json.Marshal(thread)
-		if err != nil {
+		threadData, marshalErr := json.Marshal(thread)
+		if marshalErr != nil {
 			h.logger.Error("failed to marshal notification thread - aborting batch",
 				zap.String("threadID", thread.ID),
-				zap.Error(err))
-			return nil, err
+				zap.Error(marshalErr))
+			return nil, marshalErr
 		}
 		prepared = append(prepared, preparedJob{thread: thread, data: threadData})
 	}
@@ -157,7 +157,7 @@ func (h *SyncNotificationsHandler) Handle(ctx context.Context, userID string) (*
 			zap.String("type", job.thread.Subject.Type),
 			zap.String("title", job.thread.Subject.Title))
 
-		if err := h.enqueuer.EnqueueProcessNotification(ctx, userID, job.data); err != nil {
+		if err = h.enqueuer.EnqueueProcessNotification(ctx, userID, job.data); err != nil {
 			// If any enqueue fails, don't update sync state - we'll retry next sync
 			// Processing is idempotent, so re-enqueueing the same notification is safe
 			h.logger.Error("failed to enqueue notification - aborting batch to prevent data loss",

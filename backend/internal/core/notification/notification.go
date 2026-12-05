@@ -95,11 +95,11 @@ func (s *Service) ListNotifications(
 	// Build responses for each notification
 	responses := make([]models.Notification, 0, len(result.Notifications))
 	for _, notification := range result.Notifications {
-		item, err := s.BuildResponse(ctx, userID, notification, repoMap, evaluator)
-		if err != nil {
+		item, buildErr := s.BuildResponse(ctx, userID, notification, repoMap, evaluator)
+		if buildErr != nil {
 			return models.ListDetailsResult{}, errors.Join(
 				ErrFailedToBuildNotificationResponse,
-				err,
+				buildErr,
 			)
 		}
 
@@ -249,12 +249,12 @@ func (s *Service) ListRepositoryCounts(
 			continue
 		}
 		seen[id] = struct{}{}
-		repo, err := s.queries.GetRepositoryByID(ctx, userID, id)
-		if errors.Is(err, db.ErrNotFound) {
+		repo, repoErr := s.queries.GetRepositoryByID(ctx, userID, id)
+		if errors.Is(repoErr, db.ErrNotFound) {
 			continue // unknown or deleted repository: nothing to identify
 		}
-		if err != nil {
-			return nil, errors.Join(ErrFailedToGetRepository, err)
+		if repoErr != nil {
+			return nil, errors.Join(ErrFailedToGetRepository, repoErr)
 		}
 		repoResponse := repo.ToModel()
 		repoResponse.Raw = nil

@@ -93,7 +93,7 @@ func (s *Service) BuildResponse(
 	}
 
 	// Fetch metadata (labels, assignees, reviewers, team reviewers)
-	if err := s.enrichResponseMetadata(ctx, notification.ID, &item); err != nil {
+	if err = s.enrichResponseMetadata(ctx, notification.ID, &item); err != nil {
 		return models.Notification{}, err
 	}
 

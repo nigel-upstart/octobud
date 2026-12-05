@@ -177,7 +177,7 @@ func (s *LifecycleService) Refresh(
 		if !ok {
 			continue
 		}
-		if cached, ok := storedLifecycle(&n); ok {
+		if cached, stored := storedLifecycle(&n); stored {
 			result.Statuses[id] = cached
 		}
 		key := lifecycleKey{userID: userID, githubID: id}
@@ -230,14 +230,14 @@ func (s *LifecycleService) Refresh(
 			cached.Checks = fresh.Checks
 			cached.Comments = fresh.Comments
 			if !complete || cached != fresh {
-				updated, err := s.store.UpdatePullRequestLifecycle(
+				updated, updateErr := s.store.UpdatePullRequestLifecycle(
 					ctx,
 					previous,
 					fresh.State,
 					fresh.Merged,
 					fresh.Draft,
 				)
-				if err != nil || !updated {
+				if updateErr != nil || !updated {
 					// A newer subject refresh may have won the race.
 					delete(result.Statuses, previous.GithubID)
 					continue

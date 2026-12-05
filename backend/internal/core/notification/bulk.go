@@ -161,9 +161,9 @@ func (s *Service) executeBulkUpdateByQuery(
 		return s.queries.BulkUnstarNotificationsByQuery(ctx, userID, dbQuery)
 	case models.BulkOpUnfilter:
 		// Special case: unfilter needs to fetch notifications first, then call the ID-based method
-		result, err := s.queries.ListNotificationsFromQuery(ctx, userID, dbQuery)
-		if err != nil {
-			return 0, errors.Join(ErrFailedToListNotifications, err)
+		result, listErr := s.queries.ListNotificationsFromQuery(ctx, userID, dbQuery)
+		if listErr != nil {
+			return 0, errors.Join(ErrFailedToListNotifications, listErr)
 		}
 		if len(result.Notifications) == 0 {
 			return 0, nil
@@ -180,9 +180,9 @@ func (s *Service) executeBulkUpdateByQuery(
 			models.BulkUpdateParams{},
 		)
 	case models.BulkOpSnooze:
-		t, err := time.Parse(time.RFC3339, params.SnoozedUntil)
-		if err != nil {
-			return 0, errors.Join(ErrInvalidSnoozedUntilFormat, err)
+		t, parseErr := time.Parse(time.RFC3339, params.SnoozedUntil)
+		if parseErr != nil {
+			return 0, errors.Join(ErrInvalidSnoozedUntilFormat, parseErr)
 		}
 		return s.queries.BulkSnoozeNotificationsByQuery(
 			ctx,

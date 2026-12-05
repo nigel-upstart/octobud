@@ -58,7 +58,7 @@ func (s *Service) EnrichNotificationBatch(
 
 	var processed int64
 	for _, row := range rows {
-		if err := s.enrichNotification(ctx, row); err != nil {
+		if err = s.enrichNotification(ctx, row); err != nil {
 			s.logger.Warn(
 				"enrichment failed for notification, skipping",
 				zap.String("githubID", row.GithubID),

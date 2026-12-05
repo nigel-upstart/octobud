@@ -241,7 +241,6 @@ func fetchRESTTimelineEvents(
 		if p == 1 {
 			events = firstPageEvents
 		} else {
-			var err error
 			events, _, err = client.FetchTimeline(
 				ctx, subjectInfo.Owner, subjectInfo.Repo, subjectInfo.Number,
 				restMaxPerPage, p,

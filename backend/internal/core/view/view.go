@@ -308,7 +308,7 @@ func (s *Service) CreateView(
 	resp := view.ToModel()
 	resp.UnreadCount = unreadCount
 	if ids := models.NormalizeRepositoryIDs(repositoryIDs); ids != nil {
-		if err := s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
+		if err = s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
 			return models.View{}, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 		}
 		resp.RepositoryIDs = ids
@@ -400,11 +400,11 @@ func (s *Service) UpdateView(
 	// nil leaves the stored default untouched; an empty (non-nil) slice clears it.
 	if repositoryIDs != nil {
 		ids := models.NormalizeRepositoryIDs(repositoryIDs)
-		if err := s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
+		if err = s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
 			return models.View{}, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 		}
 		resp.RepositoryIDs = ids
-	} else if ids, err := s.queries.GetViewRepositoryDefault(ctx, userID, view.ID); err == nil {
+	} else if ids, lookupErr := s.queries.GetViewRepositoryDefault(ctx, userID, view.ID); lookupErr == nil {
 		resp.RepositoryIDs = ids
 	}
 	return resp, nil
@@ -435,7 +435,7 @@ func (s *Service) DeleteView(
 		return linkedRuleCount, nil
 	}
 
-	if _, err := s.queries.DeleteView(ctx, userID, viewID); err != nil {
+	if _, err = s.queries.DeleteView(ctx, userID, viewID); err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			return 0, errors.Join(ErrViewNotFound, err)
 		}

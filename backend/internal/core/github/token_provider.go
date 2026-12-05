@@ -110,7 +110,7 @@ func (p *tokenProvider) GetClientForUser(
 
 	// Create and configure GitHub client
 	client := p.newClient()
-	if err := client.SetToken(ctx, token); err != nil {
+	if err = client.SetToken(ctx, token); err != nil {
 		return nil, fmt.Errorf("failed to configure GitHub client: %w", err)
 	}
 

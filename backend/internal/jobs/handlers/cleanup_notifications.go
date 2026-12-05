@@ -171,7 +171,7 @@ func (h *CleanupNotificationsHandler) Handle(
 
 	// Update lastCleanupAt timestamp
 	settings.LastCleanupAt = time.Now().UTC().Format(time.RFC3339)
-	if err := h.updateRetentionSettings(ctx, settings); err != nil {
+	if err = h.updateRetentionSettings(ctx, settings); err != nil {
 		h.logger.Warn("failed to update lastCleanupAt", zap.Error(err))
 		// Don't fail the operation for this
 	}

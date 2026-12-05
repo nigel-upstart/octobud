@@ -71,9 +71,9 @@ func (h *ApplyRuleHandler) Handle(ctx context.Context, userID, ruleID string) er
 
 	if rule.ViewID.Valid {
 		// Rule is linked to a view - resolve the view's query dynamically
-		view, err := h.store.GetView(ctx, userID, rule.ViewID.String)
-		if err != nil {
-			return fmt.Errorf("failed to get view for rule: %w", err)
+		view, viewErr := h.store.GetView(ctx, userID, rule.ViewID.String)
+		if viewErr != nil {
+			return fmt.Errorf("failed to get view for rule: %w", viewErr)
 		}
 
 		if !view.Query.Valid || view.Query.String == "" {
@@ -103,15 +103,15 @@ func (h *ApplyRuleHandler) Handle(ctx context.Context, userID, ruleID string) er
 	}()
 
 	for {
-		dbQuery, err := query.BuildQuery(fullQueryStr, pageSize, offset)
-		if err != nil {
-			return fmt.Errorf("failed to build query: %w", err)
+		dbQuery, buildErr := query.BuildQuery(fullQueryStr, pageSize, offset)
+		if buildErr != nil {
+			return fmt.Errorf("failed to build query: %w", buildErr)
 		}
 
 		// Execute query to get matching notifications
-		result, err := h.store.ListNotificationsFromQuery(ctx, userID, dbQuery)
-		if err != nil {
-			return fmt.Errorf("failed to execute query: %w", err)
+		result, listErr := h.store.ListNotificationsFromQuery(ctx, userID, dbQuery)
+		if listErr != nil {
+			return fmt.Errorf("failed to execute query: %w", listErr)
 		}
 
 		if len(result.Notifications) == 0 {
@@ -123,12 +123,12 @@ func (h *ApplyRuleHandler) Handle(ctx context.Context, userID, ruleID string) er
 			// Parse and apply actions
 			var actions models.RuleActions
 			if len(rule.Actions) > 0 {
-				if err := json.Unmarshal(rule.Actions, &actions); err != nil {
+				if err = json.Unmarshal(rule.Actions, &actions); err != nil {
 					continue
 				}
 			}
 
-			if err := h.matcher.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
+			if err = h.matcher.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
 				// Continue processing other notifications even if one fails
 				continue
 			}
