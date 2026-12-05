@@ -277,9 +277,7 @@ func TestService_BulkRemoveTag(t *testing.T) {
 		notifications []db.Notification
 		tagID         string
 		setupMock     func(*mocks.MockStore, string, []db.Notification, string)
-		expectErr     bool
 		expectedCount int
-		checkErr      func(*testing.T, error)
 	}{
 		{
 			name: "success removes tag from notifications",
@@ -295,7 +293,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 						Return(nil)
 				}
 			},
-			expectErr:     false,
 			expectedCount: 2,
 		},
 		{
@@ -315,7 +312,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 					RemoveTagAssignment(gomock.Any(), userID, gomock.Any()).
 					Return(nil)
 			},
-			expectErr:     false,
 			expectedCount: 1,
 		},
 		{
@@ -334,7 +330,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 					RemoveTagAssignment(gomock.Any(), userID, gomock.Any()).
 					Return(nil)
 			},
-			expectErr:     false,
 			expectedCount: 2,
 		},
 		{
@@ -344,7 +339,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 			setupMock: func(_ *mocks.MockStore, _ string, _ []db.Notification, _ string) {
 				// No mock expectations
 			},
-			expectErr:     false,
 			expectedCount: 0,
 		},
 	}
@@ -359,17 +353,8 @@ func TestService_BulkRemoveTag(t *testing.T) {
 			service := NewService(mockQuerier)
 
 			ctx := context.Background()
-			count, err := service.BulkRemoveTag(ctx, testUserID, tt.notifications, tt.tagID)
-
-			if tt.expectErr {
-				require.Error(t, err)
-				if tt.checkErr != nil {
-					tt.checkErr(t, err)
-				}
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tt.expectedCount, count)
-			}
+			count := service.removeTag(ctx, testUserID, tt.notifications, tt.tagID)
+			require.Equal(t, tt.expectedCount, count)
 		})
 	}
 }

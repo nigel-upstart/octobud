@@ -192,13 +192,57 @@ func (s *Service) executeBulkUpdateByQuery(
 	}
 }
 
-// BulkAssignTag assigns a tag to multiple notifications
+// bulkTagTargetLimit bounds the notifications a query-targeted tag change
+// reads.
+const bulkTagTargetLimit = 999999
+
+// resolveTargets returns the user's notifications a bulk operation targets:
+// the ones with the given GitHub IDs (skipping missing ones), or those
+// matching the query (an empty query matches everything).
+func (s *Service) resolveTargets(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+) ([]db.Notification, error) {
+	if len(target.IDs) == 0 {
+		return s.ListNotificationsFromQueryString(
+			ctx, userID, target.Query, target.RepositoryIDs, bulkTagTargetLimit,
+		)
+	}
+	notifications := make([]db.Notification, 0, len(target.IDs))
+	for _, githubID := range target.IDs {
+		n, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
+		if err != nil {
+			continue // Missing or unreadable notifications are skipped.
+		}
+		notifications = append(notifications, n)
+	}
+	return notifications, nil
+}
+
+// BulkAssignTag assigns a tag to the targeted notifications and returns how
+// many have it. A failure to list query targets wraps
+// ErrFailedToListNotifications.
 func (s *Service) BulkAssignTag(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+	tagID string,
+) (int, error) {
+	notifications, err := s.resolveTargets(ctx, userID, target)
+	if err != nil {
+		return 0, err
+	}
+	return s.assignTag(ctx, userID, notifications, tagID), nil
+}
+
+// assignTag assigns a tag to notifications, counting those already tagged.
+func (s *Service) assignTag(
 	ctx context.Context,
 	userID string,
 	notifications []db.Notification,
 	tagID string,
-) (int, error) {
+) int {
 	count := 0
 	for _, notification := range notifications {
 		_, err := s.queries.AssignTagToEntity(ctx, userID, db.AssignTagToEntityParams{
@@ -217,16 +261,31 @@ func (s *Service) BulkAssignTag(
 
 		count++
 	}
-	return count, nil
+	return count
 }
 
-// BulkRemoveTag removes a tag from multiple notifications
+// BulkRemoveTag removes a tag from the targeted notifications and returns from
+// how many. A failure to list query targets wraps ErrFailedToListNotifications.
 func (s *Service) BulkRemoveTag(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+	tagID string,
+) (int, error) {
+	notifications, err := s.resolveTargets(ctx, userID, target)
+	if err != nil {
+		return 0, err
+	}
+	return s.removeTag(ctx, userID, notifications, tagID), nil
+}
+
+// removeTag removes a tag from notifications.
+func (s *Service) removeTag(
 	ctx context.Context,
 	userID string,
 	notifications []db.Notification,
 	tagID string,
-) (int, error) {
+) int {
 	count := 0
 	for _, notification := range notifications {
 		err := s.queries.RemoveTagAssignment(ctx, userID, db.RemoveTagAssignmentParams{
@@ -240,7 +299,7 @@ func (s *Service) BulkRemoveTag(
 
 		count++
 	}
-	return count, nil
+	return count
 }
 
 // dedupeAndSort removes duplicates and sorts notification IDs

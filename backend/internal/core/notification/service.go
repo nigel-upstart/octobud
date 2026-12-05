@@ -114,16 +114,18 @@ type NotificationTagger interface {
 
 // BulkOperations defines bulk operations for notifications
 type BulkOperations interface {
+	// BulkAssignTag and BulkRemoveTag change a tag on the user's
+	// notifications with target.IDs, or else matching target.Query.
 	BulkAssignTag(
 		ctx context.Context,
 		userID string,
-		notifications []db.Notification,
+		target models.BulkOperationTarget,
 		tagID string,
 	) (int, error)
 	BulkRemoveTag(
 		ctx context.Context,
 		userID string,
-		notifications []db.Notification,
+		target models.BulkOperationTarget,
 		tagID string,
 	) (int, error)
 	BulkUpdate(
