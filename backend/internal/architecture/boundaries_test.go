@@ -28,7 +28,10 @@ var (
 	drivingAdapters = []string{"internal/api/...", "internal/server", "internal/changes"}
 	// Persistence types: the store port and its sqlc row models.
 	persistence = []string{"internal/db/..."}
-	ioPackages  = []string{"net/http", "database/sql"}
+	// The service builder is part of the composition root: it wires the
+	// application services from ports, and its callers pick the adapters.
+	builder    = []string{"internal/app"}
+	ioPackages = []string{"net/http", "database/sql"}
 )
 
 type rule struct {
@@ -42,7 +45,7 @@ var rules = []rule{
 	{
 		name:   "core-has-no-adapters",
 		from:   concat(domain, application),
-		forbid: concat(drivenAdapters, drivingAdapters, []string{"cmd/..."}, ioPackages),
+		forbid: concat(drivenAdapters, drivingAdapters, builder, []string{"cmd/..."}, ioPackages),
 		why: "domain and application code depend on ports they own; " +
 			"adapters, HTTP and SQL stay outside the hexagon",
 	},
@@ -67,8 +70,15 @@ var rules = []rule{
 	{
 		name:   "driven-adapters-dont-drive",
 		from:   drivenAdapters,
-		forbid: concat(drivingAdapters, application),
+		forbid: concat(drivingAdapters, application, builder),
 		why:    "adapters implement ports and must not call back into handlers or services",
+	},
+	{
+		name:   "builder-takes-adapters",
+		from:   builder,
+		forbid: concat(drivenAdapters, ioPackages),
+		why: "internal/app builds services from ports; cmd/octobud and test harnesses " +
+			"choose the adapters",
 	},
 }
 

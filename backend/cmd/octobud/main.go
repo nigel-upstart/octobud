@@ -42,28 +42,18 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api"
 	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
+	"github.com/octobud-hq/octobud/backend/internal/app"
 	"github.com/octobud-hq/octobud/backend/internal/changes"
 	config "github.com/octobud-hq/octobud/backend/internal/config"
-	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
-	"github.com/octobud-hq/octobud/backend/internal/core/notification"
-	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
-	"github.com/octobud-hq/octobud/backend/internal/core/repository"
-	"github.com/octobud-hq/octobud/backend/internal/core/rules"
-	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
-	"github.com/octobud-hq/octobud/backend/internal/core/tag"
-	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
-	"github.com/octobud-hq/octobud/backend/internal/core/view"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/jobqueue"
 	"github.com/octobud-hq/octobud/backend/internal/github"
-	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 	"github.com/octobud-hq/octobud/backend/internal/query"
 	"github.com/octobud-hq/octobud/backend/internal/server"
-	"github.com/octobud-hq/octobud/backend/internal/sync"
 	"github.com/octobud-hq/octobud/backend/internal/tray"
 	"github.com/octobud-hq/octobud/backend/internal/xcrypto"
 	"github.com/octobud-hq/octobud/backend/web"
@@ -225,8 +215,18 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create store
 	store := db.NewStore(dbConn)
 
-	// Initialize auth service and ensure user record exists
-	authService := authsvc.NewService(store)
+	// Initialize GitHub client
+	githubClient := github.NewClient()
+
+	// Tells connected clients (the terminal inbox) when data changes. The
+	// application services publish to it; the API serves its stream.
+	changeNotifier := changes.New(changes.DefaultDelay)
+
+	// The application services, shared by the API and the scheduler.
+	core := app.NewCore(store, githubClient, logger, changeNotifier)
+
+	// Ensure the user record exists
+	authService := core.Auth
 	if err = authService.EnsureUser(ctx); err != nil {
 		log.Fatalf("Failed to ensure user exists: %v", err)
 	}
@@ -246,9 +246,6 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	if err != nil {
 		log.Fatalf("Failed to create encryptor: %v", err)
 	}
-
-	// Initialize GitHub client
-	githubClient := github.NewClient()
 
 	// Create token manager
 	tokenManager := coregithub.NewTokenManager(
@@ -276,40 +273,14 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Check if token is configured
 	tokenConfigured := tokenManager.IsConnected()
 
-	// Initialize business logic services
-	syncStateSvc := syncstate.NewSyncStateService(store)
-	repositorySvc := repository.NewService(store)
-	pullRequestSvc := pullrequest.NewService(store)
-	notificationSvc := notification.NewService(store)
-
-	// Tells connected clients (the terminal inbox) when data changes.
-	changeNotifier := changes.New(changes.DefaultDelay)
-
-	// Initialize sync service
-	syncService := sync.NewService(
-		logger,
-		time.Now,
-		githubClient,
-		syncStateSvc,
-		repositorySvc,
-		pullRequestSvc,
-		notificationSvc,
-		store,
-	).WithChanges(changeNotifier)
-
 	// Update checks read Octobud's releases on GitHub.
 	updateService := update.NewService(logger, github.NewReleaseClient(logger))
 
 	// Create scheduler with persistent job queue
-	scheduler := jobs.NewQueueScheduler(jobs.QueueSchedulerConfig{
-		Logger:        logger,
+	scheduler := core.NewScheduler(app.SchedulerConfig{
 		JobQueue:      jobqueue.New(dbConn),
-		Store:         store,
-		SyncService:   syncService,
 		SyncInterval:  20 * time.Second,
-		AuthService:   authService,
 		UpdateService: updateService,
-		Changes:       changeNotifier,
 	})
 
 	// Start scheduler
@@ -327,29 +298,13 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create navigation broadcaster for tray menu navigation
 	navBroadcaster := navigation.NewBroadcaster(logger)
 
-	// The application services the HTTP API calls. Always set up the sync
-	// service: OAuth can configure the token later.
-	// The GitHub adapter changes pull requests through a separate port, so
-	// read-only clients stay valid.
-	prActions, _ := githubClient.(pullrequest.GitHubActions)
-	services := api.Services{
-		Auth:           authService,
-		Notifications:  notificationSvc,
-		Repositories:   repositorySvc,
-		Tags:           tag.NewService(store),
-		Views:          view.NewService(store),
-		Rules:          rules.NewService(store),
-		SyncState:      syncStateSvc,
-		Timeline:       timeline.NewService(logger, store, githubClient),
-		PRLifecycle:    pullrequest.NewLifecycleService(store, githubClient, logger),
-		PRActions:      pullrequest.NewActionService(store, prActions, logger),
-		Sync:           syncService,
-		Scheduler:      scheduler,
-		StorageCleanup: scheduler.StorageCleanup(),
-		Updates:        updateService,
-		OSActions:      osactions.NewService(),
-		RateLimits:     githubClient,
-	}
+	// The application services the HTTP API calls. The sync service is
+	// always set up: OAuth can configure the token later.
+	services := core.API()
+	services.Scheduler = scheduler
+	services.StorageCleanup = scheduler.StorageCleanup()
+	services.Updates = updateService
+	services.OSActions = osactions.NewService()
 
 	// Configure API handler
 	diagnosticsLogDir := filepath.Join(cfg.dataDir, "logs")
@@ -426,7 +381,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 			userID := user.GithubUserID
 
 			// Update last sync time
-			state, err := syncStateSvc.GetSyncState(ctx, userID)
+			state, err := core.SyncState.GetSyncState(ctx, userID)
 			if err == nil && state.LastSuccessfulPoll != nil {
 				trayApp.SetLastSync(*state.LastSuccessfulPoll)
 			}

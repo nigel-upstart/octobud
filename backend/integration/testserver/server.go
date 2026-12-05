@@ -27,17 +27,10 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/octobud-hq/octobud/backend/internal/api"
+	"github.com/octobud-hq/octobud/backend/internal/app"
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	"github.com/octobud-hq/octobud/backend/internal/config"
-	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
-	"github.com/octobud-hq/octobud/backend/internal/core/notification"
-	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
-	"github.com/octobud-hq/octobud/backend/internal/core/repository"
-	"github.com/octobud-hq/octobud/backend/internal/core/rules"
-	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
-	"github.com/octobud-hq/octobud/backend/internal/core/tag"
-	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
-	"github.com/octobud-hq/octobud/backend/internal/core/view"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
 	"github.com/octobud-hq/octobud/backend/internal/github"
@@ -89,8 +82,15 @@ func NewSQLite(t *testing.T) *TestServer {
 	// Create store
 	store := db.NewStore(dbConn)
 
+	// The application services, publishing to the change stream the API
+	// serves, as cmd/octobud wires them. There is no GitHub client:
+	// integration tests seed the store directly.
+	logger := config.NewConsoleLogger()
+	notifier := changes.New(changes.DefaultDelay)
+	core := app.NewCore(store, nil, logger, notifier)
+
 	// Initialize user record with GitHub identity
-	authService := authsvc.NewService(store)
+	authService := core.Auth
 	if err := authService.EnsureUser(ctx); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to ensure user: %v", err)
@@ -106,7 +106,10 @@ func NewSQLite(t *testing.T) *TestServer {
 	}
 
 	// Create API handler (trusts localhost - no JWT auth needed)
-	apiHandler := api.NewHandler(newServices(store, authService))
+	services := core.API()
+	services.Updates = update.NewService(logger, github.NewReleaseClient(logger))
+	services.OSActions = osactions.NewService()
+	apiHandler := api.NewHandler(services, api.WithChangeNotifier(notifier))
 
 	// Set up router
 	router := server.NewRouter(server.DefaultConfig())
@@ -124,27 +127,6 @@ func NewSQLite(t *testing.T) *TestServer {
 			ts.Close()
 			dbConn.Close()
 		},
-	}
-}
-
-// newServices wires the application services the API calls, as cmd/octobud
-// does, but without a GitHub client or scheduler: integration tests seed the
-// store directly.
-func newServices(store db.Store, authService *authsvc.Service) api.Services {
-	logger := config.NewConsoleLogger()
-	return api.Services{
-		Auth:          authService,
-		Notifications: notification.NewService(store),
-		Repositories:  repository.NewService(store),
-		Tags:          tag.NewService(store),
-		Views:         view.NewService(store),
-		Rules:         rules.NewService(store),
-		SyncState:     syncstate.NewSyncStateService(store),
-		Timeline:      timeline.NewService(logger, store, nil),
-		PRLifecycle:   pullrequest.NewLifecycleService(store, nil, logger),
-		PRActions:     pullrequest.NewActionService(store, nil, logger),
-		Updates:       update.NewService(logger, github.NewReleaseClient(logger)),
-		OSActions:     osactions.NewService(),
 	}
 }
 
