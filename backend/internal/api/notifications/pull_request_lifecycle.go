@@ -62,11 +62,6 @@ func (h *Handler) handleRefreshPullRequestLifecycles(w http.ResponseWriter, r *h
 		helpers.WriteError(w, http.StatusInternalServerError, "failed to refresh pull requests")
 		return
 	}
-	// This route signals changes itself (see api.signalsItself): only when a
-	// status was saved, so clients that refresh after every reload don't loop.
-	if refresh.Changed {
-		h.changes.Changed()
-	}
 	helpers.WriteJSON(w, http.StatusOK, PullRequestLifecycleResponse{
 		Statuses:     refresh.Statuses,
 		RetryAfterMS: refresh.RetryAfter.Milliseconds(),

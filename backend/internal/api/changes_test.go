@@ -33,14 +33,3 @@ func TestChangeStreamRoute(t *testing.T) {
 	require.True(t, lines.Scan())
 	require.Equal(t, "event: hello", lines.Text())
 }
-
-func TestLifecycleRefreshSignalsItself(t *testing.T) {
-	for path, want := range map[string]bool{
-		"/api/notifications/pull-request-lifecycle": true,
-		"/api/notifications/1/archive":              false,
-		"/api/notifications/1/pull-request/merge":   false,
-	} {
-		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, http.NoBody)
-		require.Equal(t, want, signalsItself(r), path)
-	}
-}

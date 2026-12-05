@@ -26,7 +26,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
-	"github.com/octobud-hq/octobud/backend/internal/changes"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	pullrequestmocks "github.com/octobud-hq/octobud/backend/internal/core/pullrequest/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
@@ -41,26 +40,14 @@ func postLifecycle(h *Handler, body any) *httptest.ResponseRecorder {
 	return w
 }
 
-// The handler signals a change only when the service saved one, and reports
-// when to retry.
+// The handler reports statuses and when to retry. Publishing changes is the
+// service's job (see core/pullrequest).
 func TestHandleRefreshPullRequestLifecycles(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	h, _, _, auth := setupTestHandler(ctrl)
 	auth.EXPECT().GetUser(gomock.Any()).Return(&models.User{GithubUserID: "user"}, nil).AnyTimes()
 	refresher := pullrequestmocks.NewMockLifecycleRefresher(ctrl)
 	h.prLifecycle = refresher
-	notifier := changes.New(time.Millisecond)
-	signals, cancel := notifier.Subscribe()
-	defer cancel()
-	h.WithChanges(notifier)
-	signaled := func() bool {
-		select {
-		case <-signals:
-			return true
-		case <-time.After(50 * time.Millisecond):
-			return false
-		}
-	}
 	merged := types.PullRequestLifecycle{State: "closed", Merged: true}
 
 	refresher.EXPECT().Refresh(gomock.Any(), "user", []string{"11", "12"}).
@@ -72,7 +59,6 @@ func TestHandleRefreshPullRequestLifecycles(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	require.JSONEq(t, `{"statuses":{"11":{"state":"closed","merged":true,"draft":false}}}`,
 		w.Body.String())
-	require.True(t, signaled(), "a persisted change tells clients to reconcile")
 
 	refresher.EXPECT().Refresh(gomock.Any(), "user", []string{"11"}).
 		Return(pullrequest.LifecycleRefresh{
@@ -84,7 +70,6 @@ func TestHandleRefreshPullRequestLifecycles(t *testing.T) {
 	var response PullRequestLifecycleResponse
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 	require.Equal(t, int64(1500), response.RetryAfterMS)
-	require.False(t, signaled(), "an unchanged refresh doesn't signal, so clients don't loop")
 }
 
 func TestHandleRefreshPullRequestLifecyclesErrors(t *testing.T) {

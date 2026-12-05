@@ -19,7 +19,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 
-	"github.com/octobud-hq/octobud/backend/internal/changes"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
@@ -42,7 +41,6 @@ type Handler struct {
 	authSvc       authsvc.AuthService
 	prLifecycle   pullrequest.LifecycleRefresher
 	prActions     pullrequest.ActionRunner
-	changes       *changes.Notifier
 }
 
 // New creates a new notifications handler
@@ -70,12 +68,6 @@ func New(
 		prLifecycle:   prLifecycle,
 		prActions:     prActions,
 	}
-	return h
-}
-
-// WithChanges sets the notifier for writes that bypass the request middleware.
-func (h *Handler) WithChanges(notifier *changes.Notifier) *Handler {
-	h.changes = notifier
 	return h
 }
 

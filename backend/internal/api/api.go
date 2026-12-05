@@ -17,9 +17,6 @@
 package api //nolint:revive // This is a package.
 
 import (
-	"net/http"
-	"strings"
-
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 
@@ -143,8 +140,9 @@ func WithDiagnostics(version, dataDir, logDir, logFileName string) HandlerOption
 	}
 }
 
-// WithChangeNotifier signals connected clients after successful writes and
-// serves the change stream at /api/events.
+// WithChangeNotifier serves the notifier's change stream at /api/events. The
+// composition root gives the same notifier to the services as their
+// change.Publisher; they publish when they change data.
 func WithChangeNotifier(notifier *changes.Notifier) HandlerOption {
 	return func(h *Handler) {
 		h.changes = notifier
@@ -172,7 +170,7 @@ func NewHandler(services Services, opts ...HandlerOption) *Handler {
 	h.notificationsH = notifications.New(
 		logger, svc.Notifications, svc.Repositories, svc.Tags, svc.Timeline,
 		svc.Sync, svc.Scheduler, svc.Auth, svc.PRLifecycle, svc.PRActions,
-	).WithChanges(h.changes)
+	)
 	h.tagsH = tags.New(logger, svc.Tags, svc.Auth)
 	h.viewsH = views.New(logger, svc.Views, svc.Auth)
 	h.rulesH = rules.NewWithScheduler(logger, svc.Rules, svc.Views, svc.Scheduler, svc.Auth)
@@ -236,8 +234,6 @@ func (h *Handler) Register(r chi.Router) {
 // RegisterAllRoutes registers all API routes.
 func (h *Handler) RegisterAllRoutes(r chi.Router) {
 	if h.changes != nil {
-		// Middleware must precede every route on this router.
-		r.Use(h.changes.Middleware(signalsItself))
 		r.Get("/events", h.changes.ServeHTTP)
 	}
 
@@ -264,11 +260,4 @@ func (h *Handler) RegisterAllRoutes(r chi.Router) {
 
 	// All other API routes
 	h.Register(r)
-}
-
-// signalsItself reports writes that signal only when they actually change
-// data. Clients call the PR status refresh after every reload, so signaling
-// unconditionally would make them reload forever.
-func signalsItself(r *http.Request) bool {
-	return strings.HasSuffix(r.URL.Path, "/notifications/pull-request-lifecycle")
 }

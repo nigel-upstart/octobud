@@ -5,8 +5,12 @@
 // published by the Free Software Foundation, either version 3 of the
 // License, or (at your option) any later version.
 
-// Package changes tells connected clients when notification data may have
-// changed, so they can reconcile instead of polling.
+// Package changes tells connected clients when data changed, so they can
+// reconcile instead of polling.
+//
+// Notifier implements the application's change port (core/change.Publisher):
+// services and jobs call Changed after writes that changed data. ServeHTTP is
+// the change stream that clients subscribe to.
 //
 // Signals carry no payload beyond a version number: clients re-read whatever
 // they display. Bursts (a sync writing many notifications) coalesce into one
@@ -18,8 +22,6 @@ import (
 	"net/http"
 	"sync"
 	"time"
-
-	"github.com/go-chi/chi/v5/middleware"
 )
 
 // Event is the data of the "hello" and "changed" events on the change stream.
@@ -95,29 +97,6 @@ func (n *Notifier) current() uint64 {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.version
-}
-
-// Middleware signals after every successful mutating request. Reads never
-// signal, and skip excludes routes that signal only on real changes themselves.
-func (n *Notifier) Middleware(skip func(*http.Request) bool) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			switch r.Method {
-			case http.MethodGet, http.MethodHead, http.MethodOptions:
-				next.ServeHTTP(w, r)
-				return
-			}
-			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
-			next.ServeHTTP(ww, r)
-			status := ww.Status()
-			if status == 0 {
-				status = http.StatusOK // Handler wrote a body without WriteHeader.
-			}
-			if status >= 200 && status < 300 && (skip == nil || !skip(r)) {
-				n.Changed()
-			}
-		})
-	}
 }
 
 // ServeHTTP streams server-sent events: "hello" on connect, then "changed"

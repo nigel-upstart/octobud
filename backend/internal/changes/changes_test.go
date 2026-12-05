@@ -2,15 +2,18 @@ package changes
 
 import (
 	"bufio"
-	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 )
+
+// The notifier is the application's change publisher.
+var _ change.Publisher = (*Notifier)(nil)
 
 func receive(t *testing.T, ch <-chan uint64) uint64 {
 	t.Helper()
@@ -63,43 +66,6 @@ func TestSlowSubscriberGetsLatestWithoutBlocking(t *testing.T) {
 	n.Changed()
 	time.Sleep(20 * time.Millisecond)
 	requireQuiet(t, slow)
-}
-
-func TestMiddlewareSignalsSuccessfulWrites(t *testing.T) {
-	n := New(time.Millisecond)
-	updates, cancel := n.Subscribe()
-	defer cancel()
-	skip := func(r *http.Request) bool { return strings.HasSuffix(r.URL.Path, "/self") }
-	handler := n.Middleware(skip)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Query().Get("status") {
-		case "400":
-			w.WriteHeader(http.StatusBadRequest)
-		case "204":
-			w.WriteHeader(http.StatusNoContent)
-		default:
-			_, _ = w.Write([]byte("ok")) // Implicit 200.
-		}
-	}))
-	do := func(method, target string) {
-		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(
-			context.Background(), method, target, http.NoBody))
-	}
-
-	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodOptions} {
-		do(method, "/api/notifications")
-		requireQuiet(t, updates)
-	}
-	do(http.MethodPost, "/api/notifications/1/archive?status=400")
-	requireQuiet(t, updates)
-	do(http.MethodPost, "/api/self")
-	requireQuiet(t, updates)
-
-	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
-		do(method, "/api/views?status=204")
-		receive(t, updates)
-	}
-	do(http.MethodPost, "/api/notifications/1/archive")
-	receive(t, updates)
 }
 
 func TestEventStream(t *testing.T) {
