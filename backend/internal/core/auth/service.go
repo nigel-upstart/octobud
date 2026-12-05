@@ -19,7 +19,6 @@ package auth
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"time"
@@ -67,7 +66,7 @@ func NewService(queries db.Store) *Service {
 func (s *Service) GetUser(ctx context.Context) (*models.User, error) {
 	user, err := s.queries.GetUser(ctx)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return nil, ErrUserNotFound
 		}
 		return nil, fmt.Errorf("failed to get user: %w", err)

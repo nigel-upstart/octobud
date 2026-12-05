@@ -17,7 +17,6 @@ package syncstate
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -63,7 +62,7 @@ func TestService_GetSyncState(t *testing.T) {
 			setupMock: func(m *mocks.MockStore) {
 				m.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
-					Return(db.GetSyncStateRow{}, sql.ErrNoRows)
+					Return(db.GetSyncStateRow{}, db.ErrNotFound)
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {

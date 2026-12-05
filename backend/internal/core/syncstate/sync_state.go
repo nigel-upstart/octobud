@@ -17,7 +17,6 @@ package syncstate
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -35,7 +34,7 @@ var (
 func (s *Service) GetSyncState(ctx context.Context, userID string) (models.SyncState, error) {
 	state, err := s.queries.GetSyncState(ctx, userID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.SyncState{}, nil
 		}
 		return models.SyncState{}, errors.Join(ErrFailedToGetSyncState, err)

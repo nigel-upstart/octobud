@@ -18,7 +18,6 @@ package github
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"runtime"
@@ -201,7 +200,7 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 
 	// Try to load stored token first (takes priority)
 	user, err := m.store.GetUser(ctx)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return fmt.Errorf("failed to get user: %w", err)
 	}
 
