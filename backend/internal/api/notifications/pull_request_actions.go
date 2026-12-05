@@ -12,6 +12,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +24,31 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
+
+func pullRequestRef(n *db.Notification) (types.PullRequestRef, bool) {
+	if !strings.EqualFold(strings.ReplaceAll(n.SubjectType, "_", ""), "PullRequest") ||
+		!n.SubjectURL.Valid {
+		return types.PullRequestRef{}, false
+	}
+	u, err := url.Parse(n.SubjectURL.String)
+	if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "api.github.com") {
+		return types.PullRequestRef{}, false
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	if len(parts) != 5 || parts[0] != "repos" || parts[3] != "pulls" || parts[1] == "" ||
+		parts[2] == "" {
+		return types.PullRequestRef{}, false
+	}
+	number, err := strconv.ParseInt(parts[4], 10, 32)
+	if err != nil || number < 1 {
+		return types.PullRequestRef{}, false
+	}
+	return types.PullRequestRef{
+		Owner:  strings.ToLower(parts[1]),
+		Repo:   strings.ToLower(parts[2]),
+		Number: int(number),
+	}, true
+}
 
 type PullRequestActionResponse struct {
 	Result string `json:"result"`

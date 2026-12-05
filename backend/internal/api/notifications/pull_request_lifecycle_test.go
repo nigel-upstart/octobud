@@ -16,71 +16,39 @@
 package notifications
 
 import (
-	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/changes"
-	"github.com/octobud-hq/octobud/backend/internal/db"
-	dbmocks "github.com/octobud-hq/octobud/backend/internal/db/mocks"
-	ghmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
+	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
+	pullrequestmocks "github.com/octobud-hq/octobud/backend/internal/core/pullrequest/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
-func TestCheckRollupCachedWithoutLifecycleWrite(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	h, notifications, _, _ := setupTestHandler(ctrl)
-	client := ghmocks.NewMockClient(ctrl)
-	// No database write is expected when only the ephemeral check state changes.
-	h.githubClient, h.store = client, dbmocks.NewMockStore(ctrl)
-	previous := db.Notification{
-		GithubID:    "11",
-		UserID:      "user",
-		SubjectType: "PullRequest",
-		SubjectURL: db.NullString{
-			String: "https://api.github.com/repos/owner/name/pulls/42",
-			Valid:  true,
-		},
-		SubjectState:  db.NullString{String: "open", Valid: true},
-		SubjectMerged: db.NullBool{Valid: true},
-		SubjectDraft:  db.NullBool{Valid: true},
-	}
-	ref := types.PullRequestRef{Owner: "owner", Repo: "name", Number: 42}
-	failed := types.PullRequestLifecycle{State: "open", ChecksState: "FAILURE",
-		Checks: &types.CheckSummary{Passed: 2, Failed: 1, Total: 3}}
-	notifications.EXPECT().GetByGithubID(gomock.Any(), "user", "11").Return(previous, nil).Times(3)
-	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
-		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: failed}, nil)
-	require.Equal(
-		t,
-		failed,
-		h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"}).Statuses["11"],
-	)
-	require.Equal(
-		t,
-		failed,
-		h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"}).Statuses["11"],
-	)
-	h.prLifecycle.checkedUntil[lifecycleKey{userID: "user", githubID: "11"}] = time.Now().
-		Add(-time.Second)
-	h.prLifecycle.nextRequest = time.Time{}
-	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
-		Return(nil, nil)
-	result := h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"})
-	require.Empty(t, result.Statuses["11"].ChecksState, "expired check failures must not stick")
-	require.Nil(t, result.Statuses["11"].Checks, "expired counts must not stick")
+func postLifecycle(h *Handler, body any) *httptest.ResponseRecorder {
+	req := createRequest(http.MethodPost, "/notifications/pull-request-lifecycle", body)
+	req = req.WithContext(helpers.ContextWithUserID(req.Context(), "user"))
+	w := httptest.NewRecorder()
+	h.handleRefreshPullRequestLifecycles(w, req)
+	return w
 }
 
-func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
+// The handler signals a change only when the service saved one, and reports
+// when to retry.
+func TestHandleRefreshPullRequestLifecycles(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	h, notifications, _, _ := setupTestHandler(ctrl)
-	client := ghmocks.NewMockClient(ctrl)
-	store := dbmocks.NewMockStore(ctrl)
-	h.githubClient, h.store = client, store
+	h, _, _, auth := setupTestHandler(ctrl)
+	auth.EXPECT().GetUser(gomock.Any()).Return(&models.User{GithubUserID: "user"}, nil).AnyTimes()
+	refresher := pullrequestmocks.NewMockLifecycleRefresher(ctrl)
+	h.prLifecycle = refresher
 	notifier := changes.New(time.Millisecond)
 	signals, cancel := notifier.Subscribe()
 	defer cancel()
@@ -93,64 +61,51 @@ func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 			return false
 		}
 	}
-	ctx := context.Background()
-
-	previous := db.Notification{
-		GithubID:    "11",
-		UserID:      "user",
-		SubjectType: "PullRequest",
-		SubjectURL: db.NullString{
-			String: "https://api.github.com/repos/owner/name/pulls/42",
-			Valid:  true,
-		},
-		SubjectState:  db.NullString{String: "open", Valid: true},
-		SubjectMerged: db.NullBool{Valid: true},
-		SubjectDraft:  db.NullBool{Valid: true},
-	}
-	ref := types.PullRequestRef{Owner: "owner", Repo: "name", Number: 42}
 	merged := types.PullRequestLifecycle{State: "closed", Merged: true}
 
-	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(previous, nil)
-	notifications.EXPECT().
-		GetByGithubID(ctx, "user", "not-owned").
-		Return(db.Notification{}, models.ErrNotFound)
-	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
-		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: merged}, nil)
-	store.EXPECT().
-		UpdatePullRequestLifecycle(ctx, &previous, "closed", true, false).
-		Return(true, nil)
-	result := h.refreshPullRequestLifecycles(ctx, "user", []string{"11", "11", "not-owned"})
-	require.Equal(t, map[string]types.PullRequestLifecycle{"11": merged}, result.Statuses)
+	refresher.EXPECT().Refresh(gomock.Any(), "user", []string{"11", "12"}).
+		Return(pullrequest.LifecycleRefresh{
+			Statuses: map[string]types.PullRequestLifecycle{"11": merged},
+			Changed:  true,
+		}, nil)
+	w := postLifecycle(h, PullRequestLifecycleRequest{IDs: []string{"11", "12"}})
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"statuses":{"11":{"state":"closed","merged":true,"draft":false}}}`,
+		w.Body.String())
 	require.True(t, signaled(), "a persisted change tells clients to reconcile")
 
-	current := previous
-	current.SubjectState.String = "closed"
-	current.SubjectMerged.Bool = true
-	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(current, nil)
-	require.Equal(
-		t,
-		merged,
-		h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"],
-	)
-	require.False(
-		t,
-		signaled(),
-		"a cached status changes nothing, so clients don't reload in a loop",
-	)
+	refresher.EXPECT().Refresh(gomock.Any(), "user", []string{"11"}).
+		Return(pullrequest.LifecycleRefresh{
+			Statuses:   map[string]types.PullRequestLifecycle{"11": merged},
+			RetryAfter: 1500 * time.Millisecond,
+		}, nil)
+	w = postLifecycle(h, PullRequestLifecycleRequest{IDs: []string{"11"}})
+	require.Equal(t, http.StatusOK, w.Code)
+	var response PullRequestLifecycleResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+	require.Equal(t, int64(1500), response.RetryAfterMS)
+	require.False(t, signaled(), "an unchanged refresh doesn't signal, so clients don't loop")
+}
 
-	// Expiring the status TTL permits an independent recheck, even with no new notification.
-	h.prLifecycle.checkedUntil[lifecycleKey{userID: "user", githubID: "11"}] = time.Now().
-		Add(-time.Second)
-	h.prLifecycle.nextRequest = time.Time{}
-	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(current, nil)
-	client.EXPECT().
-		FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
-		Return(nil, nil)
-	// Missing partial result must not erase the last known state.
-	require.Equal(
-		t,
-		merged,
-		h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"],
-	)
-	require.False(t, signaled(), "an unchanged recheck doesn't signal")
+func TestHandleRefreshPullRequestLifecyclesErrors(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	h, _, _, auth := setupTestHandler(ctrl)
+	auth.EXPECT().GetUser(gomock.Any()).Return(&models.User{GithubUserID: "user"}, nil).AnyTimes()
+	require.Equal(t, http.StatusServiceUnavailable,
+		postLifecycle(h, PullRequestLifecycleRequest{IDs: []string{"11"}}).Code)
+
+	refresher := pullrequestmocks.NewMockLifecycleRefresher(ctrl)
+	h.prLifecycle = refresher
+	for _, body := range []any{
+		PullRequestLifecycleRequest{},
+		PullRequestLifecycleRequest{IDs: make([]string, 31)},
+		"not an object",
+	} {
+		require.Equal(t, http.StatusBadRequest, postLifecycle(h, body).Code)
+	}
+
+	refresher.EXPECT().Refresh(gomock.Any(), "user", []string{"11"}).
+		Return(pullrequest.LifecycleRefresh{}, pullrequest.ErrGitHubUnavailable)
+	require.Equal(t, http.StatusServiceUnavailable,
+		postLifecycle(h, PullRequestLifecycleRequest{IDs: []string{"11"}}).Code)
 }

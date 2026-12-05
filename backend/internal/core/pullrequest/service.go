@@ -38,6 +38,12 @@ type PullRequestService interface {
 	) (db.PullRequest, error)
 }
 
+// LifecycleRefresher refreshes the status of the pull requests behind a
+// user's notifications. LifecycleService implements it.
+type LifecycleRefresher interface {
+	Refresh(ctx context.Context, userID string, githubIDs []string) (LifecycleRefresh, error)
+}
+
 // Service provides business logic for pull request operations
 type Service struct {
 	queries db.Store

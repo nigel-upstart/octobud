@@ -191,6 +191,7 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	h.notificationsH = notifications.New(
 		logger, store, notificationsSvc, repositorySvc, tagSvc,
 		h.timelineSvc, h.githubClient, h.syncService, h.scheduler, authService,
+		pullrequest.NewLifecycleService(store, h.githubClient, logger),
 	).WithChanges(h.changes)
 	h.tagsH = tags.New(logger, tagSvc, authService)
 	h.viewsH = views.New(logger, viewSvc, authService)

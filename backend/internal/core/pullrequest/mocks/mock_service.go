@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	pullrequest "github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	db "github.com/octobud-hq/octobud/backend/internal/db"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -54,4 +55,43 @@ func (m *MockPullRequestService) UpsertPullRequest(ctx context.Context, userID s
 func (mr *MockPullRequestServiceMockRecorder) UpsertPullRequest(ctx, userID, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertPullRequest", reflect.TypeOf((*MockPullRequestService)(nil).UpsertPullRequest), ctx, userID, params)
+}
+
+// MockLifecycleRefresher is a mock of LifecycleRefresher interface.
+type MockLifecycleRefresher struct {
+	ctrl     *gomock.Controller
+	recorder *MockLifecycleRefresherMockRecorder
+	isgomock struct{}
+}
+
+// MockLifecycleRefresherMockRecorder is the mock recorder for MockLifecycleRefresher.
+type MockLifecycleRefresherMockRecorder struct {
+	mock *MockLifecycleRefresher
+}
+
+// NewMockLifecycleRefresher creates a new mock instance.
+func NewMockLifecycleRefresher(ctrl *gomock.Controller) *MockLifecycleRefresher {
+	mock := &MockLifecycleRefresher{ctrl: ctrl}
+	mock.recorder = &MockLifecycleRefresherMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockLifecycleRefresher) EXPECT() *MockLifecycleRefresherMockRecorder {
+	return m.recorder
+}
+
+// Refresh mocks base method.
+func (m *MockLifecycleRefresher) Refresh(ctx context.Context, userID string, githubIDs []string) (pullrequest.LifecycleRefresh, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Refresh", ctx, userID, githubIDs)
+	ret0, _ := ret[0].(pullrequest.LifecycleRefresh)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Refresh indicates an expected call of Refresh.
+func (mr *MockLifecycleRefresherMockRecorder) Refresh(ctx, userID, githubIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockLifecycleRefresher)(nil).Refresh), ctx, userID, githubIDs)
 }

@@ -44,7 +44,7 @@ type Handler struct {
 	syncService   sync.SyncOperations
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
-	prLifecycle   pullRequestLifecycleRefresh
+	prLifecycle   pullrequest.LifecycleRefresher
 	prActions     pullrequest.GitHubActions
 	changes       *changes.Notifier
 }
@@ -61,6 +61,7 @@ func New(
 	syncService sync.SyncOperations,
 	scheduler jobs.Scheduler,
 	authSvc authsvc.AuthService,
+	prLifecycle pullrequest.LifecycleRefresher,
 ) *Handler {
 	h := &Handler{
 		logger:        logger,
@@ -73,6 +74,7 @@ func New(
 		syncService:   syncService,
 		scheduler:     scheduler,
 		authSvc:       authSvc,
+		prLifecycle:   prLifecycle,
 	}
 	if actions, ok := githubClient.(pullrequest.GitHubActions); ok {
 		h.prActions = actions
