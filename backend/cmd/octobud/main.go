@@ -343,12 +343,9 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	}
 	apiHandler := api.NewHandler(store, opts...)
 
-	// Pass navigation broadcaster to tray if available
+	// The tray navigates the GUI through the API's navigation stream.
 	if trayApp != nil {
-		navBroadcasterFromHandler := apiHandler.GetNavigationBroadcaster()
-		if navBroadcasterFromHandler != nil {
-			trayApp.SetNavigationBroadcaster(navBroadcasterFromHandler)
-		}
+		trayApp.SetNavigator(navBroadcaster)
 	}
 
 	// Set up router with standard middleware

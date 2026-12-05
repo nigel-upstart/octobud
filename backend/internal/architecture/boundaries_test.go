@@ -76,9 +76,8 @@ var rules = []rule{
 // The test fails on any violation not listed here, and on entries that no
 // longer occur, so this list can only shrink.
 var allowed = map[string]string{
-	"internal/api -> internal/db":              "composition-root",
-	"internal/core/update -> net/http":         "composition-root",
-	"internal/tray -> internal/api/navigation": "composition-root",
+	"internal/api -> internal/db":      "composition-root",
+	"internal/core/update -> net/http": "composition-root",
 }
 
 func concat(groups ...[]string) []string {

@@ -35,7 +35,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/assets"
-	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 )
 
@@ -57,8 +56,8 @@ type Tray struct {
 	lastSync    time.Time
 	syncing     bool
 
-	// Navigation broadcaster for SSE events
-	navBroadcaster *navigation.Broadcaster
+	// Tells the GUI where to navigate (see Navigator).
+	navigator Navigator
 
 	// OS actions service for browser tab activation
 	osActionsSvc osactions.Service
@@ -200,11 +199,11 @@ func (t *Tray) SetOnQuit(onQuit func()) {
 	t.onQuit = onQuit
 }
 
-// SetNavigationBroadcaster sets the navigation broadcaster for sending navigation events.
-func (t *Tray) SetNavigationBroadcaster(broadcaster *navigation.Broadcaster) {
+// SetNavigator sets where the tray sends navigation events.
+func (t *Tray) SetNavigator(navigator Navigator) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.navBroadcaster = broadcaster
+	t.navigator = navigator
 }
 
 // SetUnreadCount updates the unread notification count displayed in the menu.
@@ -351,7 +350,7 @@ func (t *Tray) openBrowser(url string) {
 // broadcastNavigation sends a navigation event to connected frontend clients.
 func (t *Tray) broadcastNavigation(ctx context.Context, url string) {
 	t.mu.RLock()
-	broadcaster := t.navBroadcaster
+	broadcaster := t.navigator
 	t.mu.RUnlock()
 
 	if broadcaster == nil {

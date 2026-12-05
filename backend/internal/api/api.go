@@ -287,11 +287,6 @@ func (h *Handler) RegisterAllRoutes(r chi.Router) {
 	h.Register(r)
 }
 
-// GetNavigationBroadcaster returns the navigation broadcaster if configured.
-func (h *Handler) GetNavigationBroadcaster() *navigation.Broadcaster {
-	return h.navigationBroadcaster
-}
-
 // signalsItself reports writes that signal only when they actually change
 // data. Clients call the PR status refresh after every reload, so signaling
 // unconditionally would make them reload forever.
