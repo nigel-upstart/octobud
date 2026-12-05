@@ -119,32 +119,38 @@ type TimelineResponse struct {
 	HasMore bool         `json:"hasMore"`
 }
 
-// listNotificationsResponse is the response type for a list of notifications
-type listNotificationsResponse struct {
+// ListNotificationsResponse is the response type for a list of notifications
+type ListNotificationsResponse struct {
 	Notifications []NotificationResponse `json:"notifications"`
 	Total         int64                  `json:"total"`
 	Page          int                    `json:"page"`
 	PageSize      int                    `json:"pageSize"`
 }
 
-// listRepositoryCountsResponse lists the repositories matching a query with their counts
-type listRepositoryCountsResponse struct {
+// ListRepositoryCountsResponse lists the repositories matching a query with their counts
+type ListRepositoryCountsResponse struct {
 	Repositories []models.RepositoryCount `json:"repositories"`
 }
 
-type notificationDetailResponse struct {
+type NotificationDetailResponse struct {
 	Notification NotificationResponse `json:"notification"`
 }
 
-type refreshNotificationSubjectResponse struct {
+type RefreshNotificationSubjectResponse struct {
 	Notification NotificationResponse `json:"notification"`
 }
 
-type notificationActionResponse struct {
+type NotificationActionResponse struct {
 	Notification NotificationResponse `json:"notification"`
 }
 
-type bulkNotificationsResponse struct {
+// SuccessResponse confirms an update that has nothing else to return.
+type SuccessResponse struct {
+	Success bool `json:"success"`
+}
+
+// BulkNotificationsResponse reports how many notifications a bulk operation changed.
+type BulkNotificationsResponse struct {
 	Count int `json:"count"`
 }
 
@@ -162,8 +168,8 @@ type PollNotificationResponse struct {
 	Reason       *string `json:"reason,omitempty"`
 }
 
-// listPollNotificationsResponse is the response type for poll notification polling
-type listPollNotificationsResponse struct {
+// ListPollNotificationsResponse is the response type for poll notification polling
+type ListPollNotificationsResponse struct {
 	Notifications []PollNotificationResponse `json:"notifications"`
 	Total         int64                      `json:"total"`
 	Page          int                        `json:"page"`

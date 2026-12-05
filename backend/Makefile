@@ -7,7 +7,7 @@ SQLC := $(GO_TOOL_BIN)/sqlc
 MOCKGEN := $(GO_TOOL_BIN)/mockgen
 GOOSE := $(GO_TOOL_BIN)/goose
 
-.PHONY: install-tools dev test test-integration lint format generate-sqlc generate-mocks generate
+.PHONY: install-tools dev test test-integration lint format generate-sqlc generate-mocks generate-api generate
 
 # Pinned tool versions - update these when upgrading tools
 GOOSE_VERSION := v3.27.0
@@ -64,5 +64,9 @@ generate-mocks:
 	@echo "Generating mocks..."
 	PATH="$(GO_TOOL_BIN):$$PATH" go generate
 
-generate: generate-sqlc generate-mocks
+# Regenerate the API contract (../api/openapi.json) from internal/api/contract
+generate-api:
+	go generate ./internal/api/contract
+
+generate: generate-sqlc generate-mocks generate-api
 	@echo "Code generation complete"

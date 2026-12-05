@@ -331,7 +331,7 @@ func (h *Handler) HandleDeleteAllGitHubData(w http.ResponseWriter, r *http.Reque
 		zap.String("ip", getClientIP(r)),
 	)
 
-	helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "success"})
+	helpers.WriteJSON(w, http.StatusOK, StatusResponse{Status: "success"})
 }
 
 // getClientIP extracts the client IP address from the request

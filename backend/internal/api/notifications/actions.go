@@ -73,23 +73,23 @@ const (
 	ActionUnfilter   NotificationAction = "unfilter"
 )
 
-type snoozeNotificationRequest struct {
+type SnoozeNotificationRequest struct {
 	SnoozedUntil string `json:"snoozedUntil"`
 }
 
-type assignTagRequest struct {
+type AssignTagRequest struct {
 	TagID string `json:"tagId"`
 }
 
-type assignTagByNameRequest struct {
+type AssignTagByNameRequest struct {
 	TagName string `json:"tagName"`
 }
 
-type updateTimelineSeenRequest struct {
+type UpdateTimelineSeenRequest struct {
 	Timestamp string `json:"timestamp"` // RFC3339 format
 }
 
-type tagActionResponse struct {
+type TagActionResponse struct {
 	Notification NotificationResponse `json:"notification"`
 }
 
@@ -164,7 +164,7 @@ func (h *Handler) handleNotificationAction(
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, notificationActionResponse{Notification: notification})
+	helpers.WriteJSON(w, http.StatusOK, NotificationActionResponse{Notification: notification})
 }
 
 // executeNotificationAction executes a notification action using the service
@@ -264,7 +264,7 @@ func (h *Handler) handleSnoozeNotification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	var req snoozeNotificationRequest
+	var req SnoozeNotificationRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		h.logger.Error(
 			"invalid request body",
@@ -311,7 +311,7 @@ func (h *Handler) handleSnoozeNotification(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, notificationActionResponse{Notification: notification})
+	helpers.WriteJSON(w, http.StatusOK, NotificationActionResponse{Notification: notification})
 }
 
 // handleAssignTagToNotification assigns a tag to a notification
@@ -331,7 +331,7 @@ func (h *Handler) handleAssignTagToNotification(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	var req assignTagRequest
+	var req AssignTagRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -383,7 +383,7 @@ func (h *Handler) handleAssignTagToNotification(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, tagActionResponse{Notification: notification})
+	helpers.WriteJSON(w, http.StatusOK, TagActionResponse{Notification: notification})
 }
 
 // handleAssignTagByName assigns a tag to a notification by name, creating it if it doesn't exist
@@ -403,7 +403,7 @@ func (h *Handler) handleAssignTagByName(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	var req assignTagByNameRequest
+	var req AssignTagByNameRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -451,7 +451,7 @@ func (h *Handler) handleAssignTagByName(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, tagActionResponse{Notification: notification})
+	helpers.WriteJSON(w, http.StatusOK, TagActionResponse{Notification: notification})
 }
 
 // handleRemoveTagFromNotification removes a tag from a notification
@@ -510,7 +510,7 @@ func (h *Handler) handleRemoveTagFromNotification(w http.ResponseWriter, r *http
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, tagActionResponse{Notification: notification})
+	helpers.WriteJSON(w, http.StatusOK, TagActionResponse{Notification: notification})
 }
 
 // handleUpdateTimelineLastSeen updates the timeline last seen timestamp for a notification
@@ -534,7 +534,7 @@ func (h *Handler) handleUpdateTimelineLastSeen(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var req updateTimelineSeenRequest
+	var req UpdateTimelineSeenRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		h.logger.Error(
 			"invalid request body",
@@ -579,5 +579,5 @@ func (h *Handler) handleUpdateTimelineLastSeen(w http.ResponseWriter, r *http.Re
 	}
 
 	// Return empty success response - we don't need to return the full notification
-	helpers.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
+	helpers.WriteJSON(w, http.StatusOK, SuccessResponse{Success: true})
 }

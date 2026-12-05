@@ -126,6 +126,16 @@ type VersionResponse struct {
 	Version string `json:"version"`
 }
 
+// StatusResponse reports the outcome of an operation.
+type StatusResponse struct {
+	Status string `json:"status"`
+}
+
+// CountResponse is a bare count.
+type CountResponse struct {
+	Count int64 `json:"count"`
+}
+
 // RestartResponse represents the response from restarting the application
 type RestartResponse struct {
 	Status  string `json:"status"`

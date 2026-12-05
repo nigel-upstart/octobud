@@ -22,6 +22,12 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
+// Event is the data of the "hello" and "changed" events on the change stream.
+type Event struct {
+	// Version increases with every change; "hello" carries the current one.
+	Version uint64 `json:"version"`
+}
+
 // DefaultDelay coalesces bursts of writes into a single event.
 const DefaultDelay = 300 * time.Millisecond
 

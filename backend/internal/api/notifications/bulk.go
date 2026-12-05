@@ -55,14 +55,14 @@ const (
 	BulkOpUnsnooze   BulkOperation = "unsnooze"
 )
 
-type bulkMarkNotificationsRequest struct {
+type BulkNotificationsRequest struct {
 	GithubIDs []string `json:"githubIDs,omitempty"`
 	Query     string   `json:"query,omitempty"`
 	// RepositoryIDs optionally narrows Query to these repositories (ignored with GithubIDs).
 	RepositoryIDs []int64 `json:"repositoryIds,omitempty"`
 }
 
-type bulkTagNotificationsRequest struct {
+type BulkTagNotificationsRequest struct {
 	GithubIDs []string `json:"githubIDs,omitempty"`
 	TagID     string   `json:"tagId"`
 	Query     string   `json:"query,omitempty"`
@@ -75,7 +75,7 @@ type bulkTagNotificationsRequest struct {
 func (h *Handler) handleBulkOperation(w http.ResponseWriter, r *http.Request, op BulkOperation) {
 	ctx := r.Context()
 
-	var req bulkMarkNotificationsRequest
+	var req BulkNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode bulk request",
@@ -152,7 +152,7 @@ func (h *Handler) handleBulkOperation(w http.ResponseWriter, r *http.Request, op
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: int(count)})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: int(count)})
 }
 
 // executeBulkOperationByQuery executes a bulk operation using a query string
@@ -238,7 +238,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req bulkTagNotificationsRequest
+	var req BulkTagNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode request",
@@ -336,7 +336,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(notifications) == 0 {
-		helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: 0})
+		helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: 0})
 		return
 	}
 
@@ -352,7 +352,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: count})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: count})
 }
 
 // handleBulkRemoveTag removes a tag from multiple notifications
@@ -364,7 +364,7 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req bulkTagNotificationsRequest
+	var req BulkTagNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode request",
@@ -442,7 +442,7 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(notifications) == 0 {
-		helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: 0})
+		helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: 0})
 		return
 	}
 
@@ -458,5 +458,5 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: count})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: count})
 }

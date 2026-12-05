@@ -41,7 +41,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 	}{
 		{
 			name: "success with githubIDs",
-			requestBody: bulkSnoozeNotificationsRequest{
+			requestBody: BulkSnoozeNotificationsRequest{
 				GithubIDs:    []string{"id1", "id2"},
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},
@@ -52,7 +52,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -60,7 +60,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 		},
 		{
 			name: "success with query",
-			requestBody: bulkSnoozeNotificationsRequest{
+			requestBody: BulkSnoozeNotificationsRequest{
 				Query:        "is:unread",
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},
@@ -71,7 +71,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 5, response.Count)
@@ -79,7 +79,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 		},
 		{
 			name:           "missing snoozedUntil returns 400",
-			requestBody:    bulkSnoozeNotificationsRequest{SnoozedUntil: ""},
+			requestBody:    BulkSnoozeNotificationsRequest{SnoozedUntil: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -91,7 +91,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 		},
 		{
 			name: "no notification ids error returns 400",
-			requestBody: bulkSnoozeNotificationsRequest{
+			requestBody: BulkSnoozeNotificationsRequest{
 				GithubIDs:    []string{"id1"},
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},
@@ -104,7 +104,7 @@ func TestHandler_handleBulkSnoozeNotifications(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: bulkSnoozeNotificationsRequest{
+			requestBody: BulkSnoozeNotificationsRequest{
 				GithubIDs:    []string{"id1"},
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},

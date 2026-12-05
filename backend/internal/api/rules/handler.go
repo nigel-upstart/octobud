@@ -76,7 +76,7 @@ func (h *Handler) Register(r chi.Router) {
 	})
 }
 
-type createRuleRequest struct {
+type CreateRuleRequest struct {
 	Name            string      `json:"name"`
 	Description     *string     `json:"description"`
 	Query           *string     `json:"query,omitempty"`
@@ -86,7 +86,7 @@ type createRuleRequest struct {
 	ApplyToExisting bool        `json:"applyToExisting,omitempty"`
 }
 
-type updateRuleRequest struct {
+type UpdateRuleRequest struct {
 	Name            *string      `json:"name"`
 	Description     *string      `json:"description"`
 	Query           *string      `json:"query"`
@@ -96,7 +96,7 @@ type updateRuleRequest struct {
 	ApplyToExisting bool         `json:"applyToExisting,omitempty"`
 }
 
-type reorderRulesRequest struct {
+type ReorderRulesRequest struct {
 	RuleIDs []string `json:"ruleIDs"`
 }
 
@@ -117,7 +117,7 @@ func (h *Handler) handleListRules(w http.ResponseWriter, r *http.Request) {
 	response := make([]RuleResponse, 0, len(rules))
 	response = append(response, rules...)
 
-	helpers.WriteJSON(w, http.StatusOK, listRulesResponse{Rules: response})
+	helpers.WriteJSON(w, http.StatusOK, ListRulesResponse{Rules: response})
 }
 
 func (h *Handler) handleGetRule(w http.ResponseWriter, r *http.Request) {
@@ -144,7 +144,7 @@ func (h *Handler) handleGetRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, ruleEnvelope{Rule: rule})
+	helpers.WriteJSON(w, http.StatusOK, RuleEnvelope{Rule: rule})
 }
 
 func (h *Handler) handleCreateRule(w http.ResponseWriter, r *http.Request) {
@@ -155,7 +155,7 @@ func (h *Handler) handleCreateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req createRuleRequest
+	var req CreateRuleRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -210,7 +210,7 @@ func (h *Handler) handleCreateRule(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	helpers.WriteJSON(w, http.StatusCreated, ruleEnvelope{Rule: createdRule})
+	helpers.WriteJSON(w, http.StatusCreated, RuleEnvelope{Rule: createdRule})
 }
 
 func (h *Handler) handleUpdateRule(w http.ResponseWriter, r *http.Request) {
@@ -227,7 +227,7 @@ func (h *Handler) handleUpdateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req updateRuleRequest
+	var req UpdateRuleRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -284,7 +284,7 @@ func (h *Handler) handleUpdateRule(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, ruleEnvelope{Rule: updatedRule})
+	helpers.WriteJSON(w, http.StatusOK, RuleEnvelope{Rule: updatedRule})
 }
 
 func (h *Handler) handleDeleteRule(w http.ResponseWriter, r *http.Request) {
@@ -321,7 +321,7 @@ func (h *Handler) handleReorderRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req reorderRulesRequest
+	var req ReorderRulesRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -346,5 +346,5 @@ func (h *Handler) handleReorderRules(w http.ResponseWriter, r *http.Request) {
 	response := make([]RuleResponse, 0, len(rules))
 	response = append(response, rules...)
 
-	helpers.WriteJSON(w, http.StatusOK, listRulesResponse{Rules: response})
+	helpers.WriteJSON(w, http.StatusOK, ListRulesResponse{Rules: response})
 }

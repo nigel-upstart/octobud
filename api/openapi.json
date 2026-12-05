@@ -1,0 +1,6148 @@
+{
+  "components": {
+    "schemas": {
+      "ChangesEvent": {
+        "properties": {
+          "version": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "DiagnosticsBundleResponse": {
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "info": {
+            "$ref": "#/components/schemas/DiagnosticsInfoResponse"
+          },
+          "tokenExpiresAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "tokenSource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "info"
+        ],
+        "type": "object"
+      },
+      "DiagnosticsGitHubStatusResponse": {
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "githubUserId": {
+            "type": "string"
+          },
+          "githubUsername": {
+            "type": "string"
+          },
+          "maskedToken": {
+            "type": "string"
+          },
+          "rateLimit": {
+            "$ref": "#/components/schemas/TypesRateLimit"
+          },
+          "rateLimitError": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tokenExpiresAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "connected",
+          "source"
+        ],
+        "type": "object"
+      },
+      "DiagnosticsInfoResponse": {
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "dataDir": {
+            "type": "string"
+          },
+          "goVersion": {
+            "type": "string"
+          },
+          "logDir": {
+            "type": "string"
+          },
+          "logFile": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "goVersion",
+          "os",
+          "arch",
+          "dataDir",
+          "logDir",
+          "logFile",
+          "startedAt",
+          "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "DiagnosticsLogEntry": {
+        "properties": {
+          "caller": {
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "level": {
+            "type": "string"
+          },
+          "logger": {
+            "type": "string"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "stacktrace": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "level",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "DiagnosticsLogsResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticsLogEntry"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "returned": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entries",
+          "returned",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "HelpersErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ModelsActionHints": {
+        "properties": {
+          "dismissedOn": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ModelsLabel": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ModelsNotification": {
+        "properties": {
+          "actionHints": {
+            "$ref": "#/components/schemas/ModelsActionHints"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "assignees": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsUserRef"
+            },
+            "type": "array"
+          },
+          "authorLogin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveSortDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "filtered": {
+            "type": "boolean"
+          },
+          "githubId": {
+            "type": "string"
+          },
+          "githubLastReadAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "githubSubscriptionUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "githubUnread": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "githubUpdatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "githubUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "importedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsLabel"
+            },
+            "type": "array"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "payload": {},
+          "pullRequestId": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/ModelsRepository"
+          },
+          "repositoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reviewers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsUserRef"
+            },
+            "type": "array"
+          },
+          "snoozedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "snoozedUntil": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "starred": {
+            "type": "boolean"
+          },
+          "subjectDraft": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "subjectFetchedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectLatestCommentUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectMerged": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "subjectNumber": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "subjectRaw": {},
+          "subjectState": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectStateReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectTitle": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          },
+          "subjectUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsTag"
+            },
+            "type": "array"
+          },
+          "teamReviewers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsTeamRef"
+            },
+            "type": "array"
+          },
+          "timelineLastSeenAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "githubId",
+          "repositoryId",
+          "subjectType",
+          "subjectTitle",
+          "archived",
+          "isRead",
+          "muted",
+          "effectiveSortDate",
+          "starred",
+          "filtered",
+          "importedAt"
+        ],
+        "type": "object"
+      },
+      "ModelsRepository": {
+        "properties": {
+          "archived": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "defaultBranch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "disabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "fork": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "githubId": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "htmlUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerAvatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerHtmlUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerId": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "ownerLogin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "private": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "pushedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "raw": {},
+          "updatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "visibility": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ModelsRepositoryCount": {
+        "properties": {
+          "repository": {
+            "$ref": "#/components/schemas/ModelsRepository"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "repository",
+          "total",
+          "unread"
+        ],
+        "type": "object"
+      },
+      "ModelsRule": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/ModelsRuleActions"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayOrder": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "viewId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "query",
+          "actions",
+          "enabled",
+          "displayOrder",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ModelsRuleActions": {
+        "properties": {
+          "archive": {
+            "type": "boolean"
+          },
+          "assignTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "markRead": {
+            "type": "boolean"
+          },
+          "mute": {
+            "type": "boolean"
+          },
+          "removeTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "skipInbox": {
+            "type": "boolean"
+          },
+          "star": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ModelsTag": {
+        "properties": {
+          "color": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "unreadCount": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "ModelsTeamRef": {
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "ModelsUserRef": {
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "reviewStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login"
+        ],
+        "type": "object"
+      },
+      "ModelsView": {
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayOrder": {
+            "type": "integer"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "systemView": {
+            "type": "boolean"
+          },
+          "unreadCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "isDefault",
+          "query",
+          "unreadCount",
+          "displayOrder"
+        ],
+        "type": "object"
+      },
+      "NavigationConnectedEvent": {
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "NavigationNavigationEvent": {
+        "properties": {
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "NavigationPingEvent": {
+        "properties": {
+          "timestamp": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "NotificationsAssignTagByNameRequest": {
+        "properties": {
+          "tagName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsAssignTagRequest": {
+        "properties": {
+          "tagId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsBulkNotificationsRequest": {
+        "properties": {
+          "githubIDs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsBulkNotificationsResponse": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "NotificationsBulkSnoozeNotificationsRequest": {
+        "properties": {
+          "githubIDs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "snoozedUntil": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsBulkTagNotificationsRequest": {
+        "properties": {
+          "githubIDs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "tagId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsListNotificationsResponse": {
+        "properties": {
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsNotification"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notifications",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
+      "NotificationsListPollNotificationsResponse": {
+        "properties": {
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationsPollNotificationResponse"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notifications",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
+      "NotificationsListRepositoryCountsResponse": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsRepositoryCount"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "repositories"
+        ],
+        "type": "object"
+      },
+      "NotificationsNotificationActionResponse": {
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/ModelsNotification"
+          }
+        },
+        "required": [
+          "notification"
+        ],
+        "type": "object"
+      },
+      "NotificationsNotificationDetailResponse": {
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/ModelsNotification"
+          }
+        },
+        "required": [
+          "notification"
+        ],
+        "type": "object"
+      },
+      "NotificationsPRCommitAuthor": {
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "NotificationsPRCommitsResponse": {
+        "properties": {
+          "commits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NotificationsPRCommitAuthor"
+            },
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "commits"
+        ],
+        "type": "object"
+      },
+      "NotificationsPollNotificationResponse": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "effectiveSortDate": {
+            "type": "string"
+          },
+          "githubId": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "repoFullName": {
+            "type": "string"
+          },
+          "subjectTitle": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "githubId",
+          "effectiveSortDate",
+          "archived",
+          "muted"
+        ],
+        "type": "object"
+      },
+      "NotificationsPullRequestActionResponse": {
+        "properties": {
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      },
+      "NotificationsPullRequestLifecycleRequest": {
+        "properties": {
+          "githubIds": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsPullRequestLifecycleResponse": {
+        "properties": {
+          "retryAfterMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TypesPullRequestLifecycle"
+            },
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "statuses"
+        ],
+        "type": "object"
+      },
+      "NotificationsRefreshNotificationSubjectResponse": {
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/ModelsNotification"
+          }
+        },
+        "required": [
+          "notification"
+        ],
+        "type": "object"
+      },
+      "NotificationsReviewCommentsResponse": {
+        "properties": {
+          "reviewComments": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/NotificationsThreadReviewComment"
+              },
+              "type": "array"
+            },
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "reviewComments"
+        ],
+        "type": "object"
+      },
+      "NotificationsSnoozeNotificationRequest": {
+        "properties": {
+          "snoozedUntil": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsSuccessResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "NotificationsTagActionResponse": {
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/ModelsNotification"
+          }
+        },
+        "required": [
+          "notification"
+        ],
+        "type": "object"
+      },
+      "NotificationsThreadAuthor": {
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "NotificationsThreadCrossReference": {
+        "properties": {
+          "htmlUrl": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsThreadItem": {
+        "properties": {
+          "assignee": {
+            "nullable": true,
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/NotificationsThreadAuthor"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hasMoreReplies": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "htmlUrl": {
+            "type": "string"
+          },
+          "id": {},
+          "label": {
+            "$ref": "#/components/schemas/NotificationsThreadLabel"
+          },
+          "message": {
+            "nullable": true,
+            "type": "string"
+          },
+          "milestone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "rename": {
+            "$ref": "#/components/schemas/NotificationsThreadRename"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationsThreadReply"
+            },
+            "type": "array"
+          },
+          "replyCount": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "requestedReviewer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sha": {
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/NotificationsThreadCrossReference"
+          },
+          "state": {
+            "nullable": true,
+            "type": "string"
+          },
+          "submittedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "body",
+          "author",
+          "htmlUrl"
+        ],
+        "type": "object"
+      },
+      "NotificationsThreadLabel": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsThreadRename": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsThreadReply": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/NotificationsThreadAuthor"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "htmlUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "htmlUrl"
+        ],
+        "type": "object"
+      },
+      "NotificationsThreadReviewComment": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/NotificationsThreadAuthor"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "diffHunk": {
+            "type": "string"
+          },
+          "htmlUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "outdated": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationsThreadReviewComment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "path",
+          "outdated",
+          "author",
+          "htmlUrl"
+        ],
+        "type": "object"
+      },
+      "NotificationsTimelineResponse": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationsThreadItem"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "perPage": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "perPage",
+          "hasMore"
+        ],
+        "type": "object"
+      },
+      "NotificationsUpdateTimelineSeenRequest": {
+        "properties": {
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OauthDeviceFlowResponse": {
+        "properties": {
+          "deviceCode": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer"
+          },
+          "interval": {
+            "type": "integer"
+          },
+          "userCode": {
+            "type": "string"
+          },
+          "verificationUri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userCode",
+          "verificationUri",
+          "expiresIn",
+          "interval",
+          "deviceCode"
+        ],
+        "type": "object"
+      },
+      "OauthPollRequest": {
+        "properties": {
+          "deviceCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OauthPollResponse": {
+        "properties": {
+          "githubUsername": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "RepositoriesListRepositoriesResponse": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsRepository"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "repositories"
+        ],
+        "type": "object"
+      },
+      "RulesCreateRuleRequest": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/ModelsRuleActions"
+          },
+          "applyToExisting": {
+            "type": "boolean"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "nullable": true,
+            "type": "string"
+          },
+          "viewId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RulesListRulesResponse": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsRule"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "type": "object"
+      },
+      "RulesReorderRulesRequest": {
+        "properties": {
+          "ruleIDs": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RulesRuleEnvelope": {
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/ModelsRule"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "type": "object"
+      },
+      "RulesUpdateRuleRequest": {
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/ModelsRuleActions"
+          },
+          "applyToExisting": {
+            "type": "boolean"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "query": {
+            "nullable": true,
+            "type": "string"
+          },
+          "viewId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TagsCreateTagRequest": {
+        "properties": {
+          "color": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TagsListTagsResponse": {
+        "properties": {
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsTag"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "type": "object"
+      },
+      "TagsReorderTagsRequest": {
+        "properties": {
+          "tagIDs": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TagsTagEnvelope": {
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/ModelsTag"
+          }
+        },
+        "required": [
+          "tag"
+        ],
+        "type": "object"
+      },
+      "TagsUpdateTagRequest": {
+        "properties": {
+          "color": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TypesCheckSummary": {
+        "properties": {
+          "failed": {
+            "type": "integer"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "passed": {
+            "type": "integer"
+          },
+          "running": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "waiting": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TypesCommentSummary": {
+        "properties": {
+          "partial": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "unresolved": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TypesPullRequestLifecycle": {
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/TypesCheckSummary"
+          },
+          "checksState": {
+            "type": "string"
+          },
+          "comments": {
+            "$ref": "#/components/schemas/TypesCommentSummary"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "merged": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "merged",
+          "draft"
+        ],
+        "type": "object"
+      },
+      "TypesRateLimit": {
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/TypesRateLimitBucket"
+          },
+          "resources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TypesRateLimitBucket"
+            },
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "TypesRateLimitBucket": {
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "reset": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "used",
+          "remaining",
+          "reset"
+        ],
+        "type": "object"
+      },
+      "UserCleanupRequest": {
+        "properties": {
+          "protectStarred": {
+            "type": "boolean"
+          },
+          "protectTagged": {
+            "type": "boolean"
+          },
+          "retentionDays": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UserCleanupResponse": {
+        "properties": {
+          "notificationsDeleted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pullRequestsDeleted": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notificationsDeleted",
+          "pullRequestsDeleted"
+        ],
+        "type": "object"
+      },
+      "UserCountResponse": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "UserGitHubStatusResponse": {
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "githubUsername": {
+            "type": "string"
+          },
+          "maskedToken": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tokenExpiresAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "tokenHealth": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connected",
+          "source"
+        ],
+        "type": "object"
+      },
+      "UserMuteStatusResponse": {
+        "properties": {
+          "isMuted": {
+            "type": "boolean"
+          },
+          "mutedUntil": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "isMuted"
+        ],
+        "type": "object"
+      },
+      "UserRestartResponse": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "UserRetentionSettingsRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "protectStarred": {
+            "type": "boolean"
+          },
+          "protectTagged": {
+            "type": "boolean"
+          },
+          "retentionDays": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UserRetentionSettingsResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "lastCleanupAt": {
+            "type": "string"
+          },
+          "protectStarred": {
+            "type": "boolean"
+          },
+          "protectTagged": {
+            "type": "boolean"
+          },
+          "retentionDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "retentionDays",
+          "protectStarred",
+          "protectTagged"
+        ],
+        "type": "object"
+      },
+      "UserSetGitHubTokenRequest": {
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UserSetGitHubTokenResponse": {
+        "properties": {
+          "githubUsername": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "githubUsername"
+        ],
+        "type": "object"
+      },
+      "UserSetMuteRequest": {
+        "properties": {
+          "duration": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UserStatusResponse": {
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "UserStorageStatsResponse": {
+        "properties": {
+          "archivedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "eligibleForCleanup": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "snoozedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "starredCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "taggedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unreadCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalCount",
+          "archivedCount",
+          "starredCount",
+          "snoozedCount",
+          "unreadCount",
+          "taggedCount",
+          "eligibleForCleanup"
+        ],
+        "type": "object"
+      },
+      "UserSyncOlderRequest": {
+        "properties": {
+          "beforeDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "maxCount": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "unreadOnly": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UserSyncSettingsRequest": {
+        "properties": {
+          "initialSyncDays": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "initialSyncMaxCount": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "initialSyncUnreadOnly": {
+            "type": "boolean"
+          },
+          "setupCompleted": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UserSyncSettingsResponse": {
+        "properties": {
+          "initialSyncDays": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "initialSyncMaxCount": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "initialSyncUnreadOnly": {
+            "type": "boolean"
+          },
+          "setupCompleted": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UserSyncStateResponse": {
+        "properties": {
+          "initialSyncCompletedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "oldestNotificationSyncedAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UserUpdateCheckResponse": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "assetSize": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currentVersion": {
+            "type": "string"
+          },
+          "downloadUrl": {
+            "type": "string"
+          },
+          "isPrerelease": {
+            "type": "boolean"
+          },
+          "latestVersion": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "releaseName": {
+            "type": "string"
+          },
+          "releaseNotes": {
+            "type": "string"
+          },
+          "updateAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updateAvailable"
+        ],
+        "type": "object"
+      },
+      "UserUpdateSettingsRequest": {
+        "properties": {
+          "checkFrequency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dismissedUntil": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "includePrereleases": {
+            "nullable": true,
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UserUpdateSettingsResponse": {
+        "properties": {
+          "checkFrequency": {
+            "type": "string"
+          },
+          "dismissedUntil": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "includePrereleases": {
+            "type": "boolean"
+          },
+          "lastCheckedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "checkFrequency",
+          "includePrereleases"
+        ],
+        "type": "object"
+      },
+      "UserUserResponse": {
+        "properties": {
+          "githubUserId": {
+            "type": "string"
+          },
+          "githubUsername": {
+            "type": "string"
+          },
+          "syncSettings": {
+            "$ref": "#/components/schemas/UserSyncSettingsResponse"
+          }
+        },
+        "type": "object"
+      },
+      "UserVersionResponse": {
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "ViewsCreateViewRequest": {
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isDefault": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ViewsDeleteViewConflictResponse": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "linkedRuleCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error",
+          "linkedRuleCount"
+        ],
+        "type": "object"
+      },
+      "ViewsListViewsResponse": {
+        "properties": {
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/ModelsView"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "views"
+        ],
+        "type": "object"
+      },
+      "ViewsReorderViewsRequest": {
+        "properties": {
+          "viewIDs": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ViewsSetViewRepositoryDefaultRequest": {
+        "properties": {
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ViewsUpdateViewRequest": {
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isDefault": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "query": {
+            "nullable": true,
+            "type": "string"
+          },
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ViewsViewEnvelope": {
+        "properties": {
+          "view": {
+            "$ref": "#/components/schemas/ModelsView"
+          }
+        },
+        "required": [
+          "view"
+        ],
+        "type": "object"
+      },
+      "ViewsViewRepositoryDefaultResponse": {
+        "properties": {
+          "repositoryIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "viewKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "viewKey",
+          "repositoryIds"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "HTTP/SSE API of the Octobud backend, used by the GUI and the TUI. Generated from backend/internal/api/contract; do not edit.",
+    "title": "Octobud API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/diagnostics/bundle": {
+      "get": {
+        "operationId": "getDiagnosticsBundle",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsBundleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a shareable diagnostics bundle",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/github/status": {
+      "get": {
+        "operationId": "getDiagnosticsGitHubStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsGitHubStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get GitHub token and rate limit status",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/info": {
+      "get": {
+        "operationId": "getDiagnosticsInfo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsInfoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get runtime information",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/logs": {
+      "get": {
+        "operationId": "getLogs",
+        "parameters": [
+          {
+            "description": "Minimum level: debug, info, warn or error",
+            "in": "query",
+            "name": "level",
+            "schema": {
+              "description": "Minimum level: debug, info, warn or error",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only entries after this RFC 3339 time",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "description": "Only entries after this RFC 3339 time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Substring filter",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "description": "Substring filter",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum entries to return",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "description": "Maximum entries to return",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsLogsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read recent log entries, newest first",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/logs/download": {
+      "get": {
+        "operationId": "downloadLogs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Zip archive"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download the log files as a zip archive",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/events": {
+      "get": {
+        "operationId": "streamChanges",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "x-events": {
+                  "changed": {
+                    "description": "Data may have changed; bursts are coalesced",
+                    "schema": {
+                      "$ref": "#/components/schemas/ChangesEvent"
+                    }
+                  },
+                  "hello": {
+                    "description": "Sent once on connect with the current version",
+                    "schema": {
+                      "$ref": "#/components/schemas/ChangesEvent"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Server-sent events. Comment lines (\": keepalive\") are sent every 30 seconds and carry no data."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stream change signals; clients reload what they show on each event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/navigation-events": {
+      "get": {
+        "operationId": "streamNavigation",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "x-events": {
+                  "connected": {
+                    "description": "Sent once on connect",
+                    "schema": {
+                      "$ref": "#/components/schemas/NavigationConnectedEvent"
+                    }
+                  },
+                  "navigate": {
+                    "description": "Open a URL in the app",
+                    "schema": {
+                      "$ref": "#/components/schemas/NavigationNavigationEvent"
+                    }
+                  },
+                  "ping": {
+                    "description": "Keepalive every 30 seconds",
+                    "schema": {
+                      "$ref": "#/components/schemas/NavigationPingEvent"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Server-sent events."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stream navigation commands from the menu bar",
+        "tags": [
+          "navigation"
+        ]
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "description": "Query in the Octobud query language",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Query in the Octobud query language",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "description": "1-based page number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "description": "Page size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Include the raw subject (true, 1 or yes)",
+            "in": "query",
+            "name": "includeSubject",
+            "schema": {
+              "description": "Include the raw subject (true, 1 or yes)",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Comma-separated repository IDs to narrow to",
+            "in": "query",
+            "name": "repos",
+            "schema": {
+              "description": "Comma-separated repository IDs to narrow to",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsListNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List notifications matching a query",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/archive": {
+      "post": {
+        "operationId": "bulkArchive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Archive notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/assign-tag": {
+      "post": {
+        "operationId": "bulkAssignTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkTagNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tag notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/mark-read": {
+      "post": {
+        "operationId": "bulkMarkRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark notifications read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/mark-unread": {
+      "post": {
+        "operationId": "bulkMarkUnread",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark notifications unread",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/mute": {
+      "post": {
+        "operationId": "bulkMute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mute notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/remove-tag": {
+      "post": {
+        "operationId": "bulkRemoveTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkTagNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Untag notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/snooze": {
+      "post": {
+        "operationId": "bulkSnooze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkSnoozeNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Snooze notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/star": {
+      "post": {
+        "operationId": "bulkStar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Star notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/unarchive": {
+      "post": {
+        "operationId": "bulkUnarchive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unarchive notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/unfilter": {
+      "post": {
+        "operationId": "bulkUnfilter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Move filtered notifications to the inbox",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/unmute": {
+      "post": {
+        "operationId": "bulkUnmute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unmute notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/unsnooze": {
+      "post": {
+        "operationId": "bulkUnsnooze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unsnooze notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/bulk/unstar": {
+      "post": {
+        "operationId": "bulkUnstar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsBulkNotificationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBulkNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unstar notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/poll": {
+      "get": {
+        "operationId": "pollNotifications",
+        "parameters": [
+          {
+            "description": "Query in the Octobud query language",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Query in the Octobud query language",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "description": "1-based page number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "description": "Page size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Include the raw subject (true, 1 or yes)",
+            "in": "query",
+            "name": "includeSubject",
+            "schema": {
+              "description": "Include the raw subject (true, 1 or yes)",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Comma-separated repository IDs to narrow to",
+            "in": "query",
+            "name": "repos",
+            "schema": {
+              "description": "Comma-separated repository IDs to narrow to",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsListPollNotificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List minimal notification data for desktop notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/pull-request-lifecycle": {
+      "post": {
+        "operationId": "refreshPullRequestLifecycles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsPullRequestLifecycleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPullRequestLifecycleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Refresh pull request status, checks and comments from GitHub",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/repositories": {
+      "get": {
+        "operationId": "listNotificationRepositories",
+        "parameters": [
+          {
+            "description": "Query in the Octobud query language",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Query in the Octobud query language",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated repository IDs to return even without matches",
+            "in": "query",
+            "name": "include",
+            "schema": {
+              "description": "Comma-separated repository IDs to return even without matches",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsListRepositoryCountsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List repositories with notifications matching a query, with counts",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}": {
+      "get": {
+        "operationId": "getNotification",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/archive": {
+      "post": {
+        "operationId": "archive",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Archive a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/mark-read": {
+      "post": {
+        "operationId": "markRead",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a notification read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/mark-unread": {
+      "post": {
+        "operationId": "markUnread",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a notification unread",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/mute": {
+      "post": {
+        "operationId": "mute",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mute a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/pr-commits": {
+      "get": {
+        "operationId": "getPullRequestCommits",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPRCommitsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get pull request commit authors by SHA",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/pull-request/approve": {
+      "post": {
+        "operationId": "approvePullRequest",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPullRequestActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub refused the change; the message explains why"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Approve the pull request",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/pull-request/draft": {
+      "post": {
+        "operationId": "convertPullRequestToDraft",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPullRequestActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub refused the change; the message explains why"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Convert the pull request to a draft",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/pull-request/merge": {
+      "post": {
+        "operationId": "mergePullRequest",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPullRequestActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub refused the change; the message explains why"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Merge the pull request, or enable auto-merge or the merge queue",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/pull-request/ready": {
+      "post": {
+        "operationId": "markPullRequestReady",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsPullRequestActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "GitHub refused the change; the message explains why"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark the pull request ready for review",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/refresh-subject": {
+      "post": {
+        "operationId": "refreshNotificationSubject",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsRefreshNotificationSubjectResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Refetch the subject from GitHub",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/review-comments": {
+      "get": {
+        "operationId": "getReviewComments",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsReviewCommentsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get inline review comments grouped by review",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/snooze": {
+      "post": {
+        "operationId": "snooze",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsSnoozeNotificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Snooze a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/star": {
+      "post": {
+        "operationId": "star",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Star a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/tags": {
+      "post": {
+        "operationId": "assignTag",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsAssignTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTagActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tag a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/tags-by-name": {
+      "post": {
+        "operationId": "assignTagByName",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsAssignTagByNameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTagActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tag a notification by tag name, creating the tag if needed",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/tags/{tagId}": {
+      "delete": {
+        "operationId": "removeTag",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tag ID",
+            "in": "path",
+            "name": "tagId",
+            "required": true,
+            "schema": {
+              "description": "Tag ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTagActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Untag a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/timeline": {
+      "get": {
+        "operationId": "getNotificationTimeline",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "description": "1-based page number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items per page",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Items per page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTimelineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the subject's comments, reviews and events",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/timeline-seen": {
+      "post": {
+        "operationId": "markTimelineSeen",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsUpdateTimelineSeenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsSuccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Record when the timeline was last seen",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/unarchive": {
+      "post": {
+        "operationId": "unarchive",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unarchive a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/unfilter": {
+      "post": {
+        "operationId": "unfilter",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Move a filtered notification to the inbox",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/unmute": {
+      "post": {
+        "operationId": "unmute",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unmute a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/unsnooze": {
+      "post": {
+        "operationId": "unsnooze",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unsnooze a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{githubID}/unstar": {
+      "post": {
+        "operationId": "unstar",
+        "parameters": [
+          {
+            "description": "GitHub notification thread ID (URL-encoded)",
+            "in": "path",
+            "name": "githubID",
+            "required": true,
+            "schema": {
+              "description": "GitHub notification thread ID (URL-encoded)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active query, used to compute action hints",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "description": "Active query, used to compute action hints",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsNotificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unstar a notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/oauth/device": {
+      "post": {
+        "operationId": "startDeviceFlow",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthDeviceFlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start the GitHub OAuth device flow",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/oauth/poll": {
+      "post": {
+        "operationId": "pollDeviceFlow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OauthPollRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthPollResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Poll the device flow for a token",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/repositories": {
+      "get": {
+        "operationId": "listRepositories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoriesListRepositoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List repositories",
+        "tags": [
+          "repositories"
+        ]
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "operationId": "listRules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesListRulesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List rules",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "createRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesCreateRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesRuleEnvelope"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a rule",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/reorder": {
+      "post": {
+        "operationId": "reorderRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesReorderRulesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesListRulesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reorder rules",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/{id}": {
+      "delete": {
+        "operationId": "deleteRule",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a rule",
+        "tags": [
+          "rules"
+        ]
+      },
+      "get": {
+        "operationId": "getRule",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesRuleEnvelope"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a rule",
+        "tags": [
+          "rules"
+        ]
+      },
+      "put": {
+        "operationId": "updateRule",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesUpdateRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesRuleEnvelope"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update a rule",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "operationId": "listTags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsListTagsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List tags with unread counts",
+        "tags": [
+          "tags"
+        ]
+      },
+      "post": {
+        "operationId": "createTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsCreateTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsTagEnvelope"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a tag",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags/reorder": {
+      "post": {
+        "operationId": "reorderTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsReorderTagsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsListTagsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reorder tags",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags/{id}": {
+      "delete": {
+        "operationId": "deleteTag",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a tag",
+        "tags": [
+          "tags"
+        ]
+      },
+      "put": {
+        "operationId": "updateTag",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsUpdateTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsTagEnvelope"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update a tag",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/user/cleanup": {
+      "post": {
+        "operationId": "runCleanup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCleanupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCleanupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete old notifications now",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/cleanup-preview": {
+      "get": {
+        "operationId": "previewCleanup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Count notifications eligible for cleanup",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/github-data": {
+      "delete": {
+        "operationId": "deleteAllGitHubData",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete all synced GitHub data",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/github-status": {
+      "get": {
+        "operationId": "getGitHubStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGitHubStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the GitHub connection status",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/github-token": {
+      "delete": {
+        "operationId": "clearGitHubToken",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGitHubStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove the GitHub token",
+        "tags": [
+          "user"
+        ]
+      },
+      "put": {
+        "operationId": "setGitHubToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSetGitHubTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSetGitHubTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Store a GitHub token",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/installed-version": {
+      "get": {
+        "operationId": "getInstalledVersion",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserVersionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the installed app version",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUserResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the current user",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/mute": {
+      "delete": {
+        "operationId": "clearMute",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMuteStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unmute desktop notifications",
+        "tags": [
+          "user"
+        ]
+      },
+      "put": {
+        "operationId": "setMute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSetMuteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMuteStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mute desktop notifications",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/mute-status": {
+      "get": {
+        "operationId": "getMuteStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMuteStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get desktop notification mute status",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/restart": {
+      "post": {
+        "operationId": "restartApp",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRestartResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Restart the app",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/retention-settings": {
+      "get": {
+        "operationId": "getRetentionSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRetentionSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get retention settings",
+        "tags": [
+          "user"
+        ]
+      },
+      "put": {
+        "operationId": "updateRetentionSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRetentionSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRetentionSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update retention settings",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/storage-stats": {
+      "get": {
+        "operationId": "getStorageStats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserStorageStatsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get storage statistics",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/sync-older": {
+      "post": {
+        "operationId": "syncOlder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSyncOlderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Queue a sync of older notifications",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/sync-settings": {
+      "get": {
+        "operationId": "getSyncSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSyncSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get sync settings",
+        "tags": [
+          "user"
+        ]
+      },
+      "put": {
+        "operationId": "updateSyncSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSyncSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSyncSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update sync settings",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/sync-state": {
+      "get": {
+        "operationId": "getSyncState",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSyncStateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get sync progress",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/update-check": {
+      "get": {
+        "operationId": "checkForUpdates",
+        "parameters": [
+          {
+            "description": "Check even when update checks are disabled (true)",
+            "in": "query",
+            "name": "force",
+            "schema": {
+              "description": "Check even when update checks are disabled (true)",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUpdateCheckResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Check for a newer release",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/update-settings": {
+      "get": {
+        "operationId": "getUpdateSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUpdateSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get update settings",
+        "tags": [
+          "user"
+        ]
+      },
+      "put": {
+        "operationId": "updateUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUpdateSettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update update settings",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/user/version": {
+      "get": {
+        "operationId": "getVersion",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserVersionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the running version",
+        "tags": [
+          "user"
+        ]
+      }
+    },
+    "/api/views": {
+      "get": {
+        "operationId": "listViews",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsListViewsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List system and saved views with unread counts",
+        "tags": [
+          "views"
+        ]
+      },
+      "post": {
+        "operationId": "createView",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsCreateViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsViewEnvelope"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a saved view",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/views/reorder": {
+      "post": {
+        "operationId": "reorderViews",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsReorderViewsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsListViewsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reorder saved views",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/views/{id}": {
+      "delete": {
+        "operationId": "deleteView",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Also delete linked rules (true)",
+            "in": "query",
+            "name": "force",
+            "schema": {
+              "description": "Also delete linked rules (true)",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsDeleteViewConflictResponse"
+                }
+              }
+            },
+            "description": "The view has linked rules; retry with force=true"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a saved view",
+        "tags": [
+          "views"
+        ]
+      },
+      "put": {
+        "operationId": "updateView",
+        "parameters": [
+          {
+            "description": "Resource ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsUpdateViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsViewEnvelope"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update a saved view; absent fields are unchanged",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/views/{key}/repository-defaults": {
+      "put": {
+        "operationId": "setViewRepositoryDefault",
+        "parameters": [
+          {
+            "description": "View key: a view ID, a system view slug, or tag-<tagId>",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "description": "View key: a view ID, a system view slug, or tag-<tagId>",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsSetViewRepositoryDefaultRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewsViewRepositoryDefaultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpersErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set a view's default repository selection",
+        "tags": [
+          "views"
+        ]
+      }
+    }
+  }
+}

@@ -25,11 +25,11 @@ type RuleActions = models.RuleActions
 // RuleResponse is the response type for a rule
 type RuleResponse = models.Rule
 
-// listRulesResponse is the response type for a list of rules
-type listRulesResponse struct {
+// ListRulesResponse is the response type for a list of rules
+type ListRulesResponse struct {
 	Rules []RuleResponse `json:"rules"`
 }
 
-type ruleEnvelope struct {
+type RuleEnvelope struct {
 	Rule RuleResponse `json:"rule"`
 }

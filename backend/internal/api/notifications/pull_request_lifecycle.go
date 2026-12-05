@@ -55,7 +55,13 @@ type pullRequestLifecycleRefresh struct {
 	nextRequest      time.Time
 }
 
-type lifecycleResponse struct {
+// PullRequestLifecycleRequest lists the notifications whose pull request status to refresh.
+type PullRequestLifecycleRequest struct {
+	IDs []string `json:"githubIds"`
+}
+
+// PullRequestLifecycleResponse maps GitHub notification IDs to their pull request status.
+type PullRequestLifecycleResponse struct {
 	Statuses     map[string]types.PullRequestLifecycle `json:"statuses"`
 	RetryAfterMS int64                                 `json:"retryAfterMs,omitempty"`
 }
@@ -102,9 +108,7 @@ func (h *Handler) handleRefreshPullRequestLifecycles(w http.ResponseWriter, r *h
 	if !ok {
 		return
 	}
-	var input struct {
-		IDs []string `json:"githubIds"`
-	}
+	var input PullRequestLifecycleRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&input); err != nil ||
 		len(input.IDs) == 0 || len(input.IDs) > github.MaxPullRequestLifecycleBatch {
 		helpers.WriteError(w, http.StatusBadRequest, "expected 1–30 GitHub notification IDs")
@@ -120,8 +124,8 @@ func (h *Handler) handleRefreshPullRequestLifecycles(w http.ResponseWriter, r *h
 //nolint:gocyclo // One locked, bounded batch preserves cache and conditional-write consistency.
 func (h *Handler) refreshPullRequestLifecycles(
 	ctx context.Context, userID string, ids []string,
-) lifecycleResponse {
-	result := lifecycleResponse{Statuses: make(map[string]types.PullRequestLifecycle)}
+) PullRequestLifecycleResponse {
+	result := PullRequestLifecycleResponse{Statuses: make(map[string]types.PullRequestLifecycle)}
 	gate := &h.prLifecycle
 	if !gate.TryLock() {
 		result.RetryAfterMS = lifecycleMinGap.Milliseconds()

@@ -104,7 +104,7 @@ func TestHandler_handleListRules(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRulesResponse
+				var response ListRulesResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Rules, 1)
@@ -187,7 +187,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response ruleEnvelope
+				var response RuleEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.Rule.ID)
@@ -314,7 +314,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 	}{
 		{
 			name: "success creates rule",
-			requestBody: createRuleRequest{
+			requestBody: CreateRuleRequest{
 				Name:    "Test Rule",
 				Query:   stringPtr("is:unread"),
 				Actions: RuleActions{SkipInbox: true},
@@ -340,7 +340,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 			},
 			expectedStatus: http.StatusCreated,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response ruleEnvelope
+				var response RuleEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.Rule.ID)
@@ -360,7 +360,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 		},
 		{
 			name: "name required error returns 400",
-			requestBody: createRuleRequest{
+			requestBody: CreateRuleRequest{
 				Name:  "",
 				Query: stringPtr("is:unread"),
 			},
@@ -375,7 +375,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 		},
 		{
 			name: "already exists error returns 409",
-			requestBody: createRuleRequest{
+			requestBody: CreateRuleRequest{
 				Name:    "Test Rule",
 				Query:   stringPtr("is:unread"),
 				Actions: RuleActions{},
@@ -397,7 +397,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: createRuleRequest{
+			requestBody: CreateRuleRequest{
 				Name:    "Test Rule",
 				Query:   stringPtr("is:unread"),
 				Actions: RuleActions{},
@@ -457,7 +457,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 		{
 			name:   "success updates rule",
 			ruleID: "1",
-			requestBody: updateRuleRequest{
+			requestBody: UpdateRuleRequest{
 				Name: stringPtr("Updated Rule"),
 			},
 			setupMock: func(m *mocks.MockStore, _ string) {
@@ -478,7 +478,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response ruleEnvelope
+				var response RuleEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.Rule.ID)
@@ -488,7 +488,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 		{
 			name:        "invalid ID returns 404",
 			ruleID:      "invalid",
-			requestBody: updateRuleRequest{},
+			requestBody: UpdateRuleRequest{},
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).
@@ -511,7 +511,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 		{
 			name:   "not found returns 404",
 			ruleID: "999",
-			requestBody: updateRuleRequest{
+			requestBody: UpdateRuleRequest{
 				Name: stringPtr("Updated Rule"),
 			},
 			setupMock: func(m *mocks.MockStore, _ string) {
@@ -524,7 +524,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 		{
 			name:   "already exists returns 409",
 			ruleID: "1",
-			requestBody: updateRuleRequest{
+			requestBody: UpdateRuleRequest{
 				Name: stringPtr("Existing Rule"),
 			},
 			setupMock: func(m *mocks.MockStore, _ string) {
@@ -538,7 +538,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 		{
 			name:   "service error returns 500",
 			ruleID: "1",
-			requestBody: updateRuleRequest{
+			requestBody: UpdateRuleRequest{
 				Name: stringPtr("Updated Rule"),
 			},
 			setupMock: func(m *mocks.MockStore, _ string) {
@@ -668,7 +668,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 	}{
 		{
 			name: "success reorders rules",
-			requestBody: reorderRulesRequest{
+			requestBody: ReorderRulesRequest{
 				RuleIDs: []string{"1", "2", "3"},
 			},
 			setupMock: func(m *mocks.MockStore) {
@@ -717,7 +717,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRulesResponse
+				var response ListRulesResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Rules, 3)
@@ -730,7 +730,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 		},
 		{
 			name: "empty ruleIDs returns 400",
-			requestBody: reorderRulesRequest{
+			requestBody: ReorderRulesRequest{
 				RuleIDs: []string{},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -743,7 +743,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 		},
 		{
 			name: "invalid rule ID returns 404",
-			requestBody: reorderRulesRequest{
+			requestBody: ReorderRulesRequest{
 				RuleIDs: []string{"1", invalidRuleID, "3"},
 			},
 			setupMock: func(m *mocks.MockStore) {
@@ -757,7 +757,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 		},
 		{
 			name: "not found returns 404",
-			requestBody: reorderRulesRequest{
+			requestBody: ReorderRulesRequest{
 				RuleIDs: []string{"999"},
 			},
 			setupMock: func(m *mocks.MockStore) {
@@ -769,7 +769,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: reorderRulesRequest{
+			requestBody: ReorderRulesRequest{
 				RuleIDs: []string{"1", "2"},
 			},
 			setupMock: func(m *mocks.MockStore) {
@@ -844,7 +844,7 @@ func TestHandler_handleUpdateRule_applyToExisting(t *testing.T) {
 		EnqueueApplyRule(gomock.Any(), "test-user-id", "1").
 		Return(nil)
 
-	req := createRequest(http.MethodPut, "/rules/1", updateRuleRequest{
+	req := createRequest(http.MethodPut, "/rules/1", UpdateRuleRequest{
 		Name:            stringPtr("Test Rule"),
 		ApplyToExisting: true,
 	})
@@ -892,7 +892,7 @@ func TestHandler_handleUpdateRule_applyToExistingNotSet(t *testing.T) {
 
 	// EnqueueApplyRule should NOT be called when applyToExisting is false
 
-	req := createRequest(http.MethodPut, "/rules/1", updateRuleRequest{
+	req := createRequest(http.MethodPut, "/rules/1", UpdateRuleRequest{
 		Name: stringPtr("Test Rule"),
 	})
 	rctx := chi.NewRouteContext()

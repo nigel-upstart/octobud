@@ -79,7 +79,7 @@ func TestHandler_handleListAllTags(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listTagsResponse
+				var response ListTagsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Tags, 2)
@@ -143,7 +143,7 @@ func TestHandler_handleCreateTag(t *testing.T) {
 	}{
 		{
 			name: "success creates tag",
-			requestBody: createTagRequest{
+			requestBody: CreateTagRequest{
 				Name:        "Test Tag",
 				Color:       stringPtr("#ff0000"),
 				Description: stringPtr("Test description"),
@@ -162,7 +162,7 @@ func TestHandler_handleCreateTag(t *testing.T) {
 			},
 			expectedStatus: http.StatusCreated,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response tagEnvelope
+				var response TagEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.Tag.ID)
@@ -182,7 +182,7 @@ func TestHandler_handleCreateTag(t *testing.T) {
 		},
 		{
 			name: "missing name returns 400",
-			requestBody: createTagRequest{
+			requestBody: CreateTagRequest{
 				Name: "",
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -195,7 +195,7 @@ func TestHandler_handleCreateTag(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: createTagRequest{
+			requestBody: CreateTagRequest{
 				Name: "Test Tag",
 			},
 			setupMock: func(m *tagmocks.MockTagService) {
@@ -254,7 +254,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:  "success updates tag",
 			tagID: "1",
-			requestBody: updateTagRequest{
+			requestBody: UpdateTagRequest{
 				Name:        "Updated Tag",
 				Color:       stringPtr("#00ff00"),
 				Description: stringPtr("Updated description"),
@@ -273,7 +273,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response tagEnvelope
+				var response TagEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.Tag.ID)
@@ -283,7 +283,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:           "missing tag ID returns 400",
 			tagID:          "",
-			requestBody:    updateTagRequest{Name: "Test"},
+			requestBody:    UpdateTagRequest{Name: "Test"},
 			expectedStatus: http.StatusBadRequest,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
 				var response errorResponse
@@ -295,7 +295,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:  "invalid tag ID returns 404",
 			tagID: "invalid",
-			requestBody: updateTagRequest{
+			requestBody: UpdateTagRequest{
 				Name: "Test",
 			},
 			setupMock: func(m *tagmocks.MockTagService, tagID string) {
@@ -320,7 +320,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:  "missing name returns 400",
 			tagID: "1",
-			requestBody: updateTagRequest{
+			requestBody: UpdateTagRequest{
 				Name: "",
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -334,7 +334,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:  "not found returns 404",
 			tagID: "999",
-			requestBody: updateTagRequest{
+			requestBody: UpdateTagRequest{
 				Name: "Updated Tag",
 			},
 			setupMock: func(m *tagmocks.MockTagService, tagID string) {
@@ -353,7 +353,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 		{
 			name:  "service error returns 500",
 			tagID: "1",
-			requestBody: updateTagRequest{
+			requestBody: UpdateTagRequest{
 				Name: "Updated Tag",
 			},
 			setupMock: func(m *tagmocks.MockTagService, tagID string) {
@@ -491,7 +491,7 @@ func TestHandler_handleReorderTags(t *testing.T) {
 	}{
 		{
 			name: "success reorders tags",
-			requestBody: reorderTagsRequest{
+			requestBody: ReorderTagsRequest{
 				TagIDs: []string{"1", "2", "3"},
 			},
 			setupMock: func(m *tagmocks.MockTagService) {
@@ -505,7 +505,7 @@ func TestHandler_handleReorderTags(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listTagsResponse
+				var response ListTagsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Tags, 3)
@@ -518,7 +518,7 @@ func TestHandler_handleReorderTags(t *testing.T) {
 		},
 		{
 			name: "empty tagIDs returns 400",
-			requestBody: reorderTagsRequest{
+			requestBody: ReorderTagsRequest{
 				TagIDs: []string{},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -531,7 +531,7 @@ func TestHandler_handleReorderTags(t *testing.T) {
 		},
 		{
 			name: "invalid tag ID returns 500",
-			requestBody: reorderTagsRequest{
+			requestBody: ReorderTagsRequest{
 				TagIDs: []string{"1", "invalid", "3"},
 			},
 			setupMock: func(m *tagmocks.MockTagService) {
@@ -543,7 +543,7 @@ func TestHandler_handleReorderTags(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: reorderTagsRequest{
+			requestBody: ReorderTagsRequest{
 				TagIDs: []string{"1", "2"},
 			},
 			setupMock: func(m *tagmocks.MockTagService) {

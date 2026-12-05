@@ -37,7 +37,7 @@ type pullRequestActions interface {
 	SetPullRequestDraft(ctx context.Context, owner, repo string, number int, draft bool) error
 }
 
-type pullRequestActionResponse struct {
+type PullRequestActionResponse struct {
 	Result string `json:"result"`
 }
 
@@ -152,7 +152,7 @@ func (h *Handler) handlePullRequestAction(
 		return
 	}
 	h.recordConfirmedChange(ctx, &notification, result)
-	helpers.WriteJSON(w, http.StatusOK, pullRequestActionResponse{Result: result})
+	helpers.WriteJSON(w, http.StatusOK, PullRequestActionResponse{Result: result})
 }
 
 const (

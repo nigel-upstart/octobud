@@ -304,7 +304,7 @@ func (h *Handler) HandleGetEligibleForCleanup(w http.ResponseWriter, r *http.Req
 	}
 
 	if settings == nil || settings.RetentionDays <= 0 {
-		helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": 0})
+		helpers.WriteJSON(w, http.StatusOK, CountResponse{Count: 0})
 		return
 	}
 
@@ -325,7 +325,7 @@ func (h *Handler) HandleGetEligibleForCleanup(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
+	helpers.WriteJSON(w, http.StatusOK, CountResponse{Count: count})
 }
 
 // getCleanupHandler retrieves the cleanup handler from the scheduler

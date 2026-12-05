@@ -108,7 +108,7 @@ func TestHandler_handleListNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listNotificationsResponse
+				var response ListNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, int64(1), response.Total)
@@ -131,7 +131,7 @@ func TestHandler_handleListNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listNotificationsResponse
+				var response ListNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 			},
@@ -210,7 +210,7 @@ func TestHandler_handleGetNotification(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response notificationDetailResponse
+				var response NotificationDetailResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -435,7 +435,7 @@ func TestHandler_handleListRepositoryCounts(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRepositoryCountsResponse
+				var response ListRepositoryCountsResponse
 				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 				require.Len(t, response.Repositories, 1)
 				require.Equal(t, "org/a", response.Repositories[0].Repository.FullName)

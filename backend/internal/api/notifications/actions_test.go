@@ -134,7 +134,7 @@ func TestHandlerPullRequestActions(t *testing.T) {
 			w := httptest.NewRecorder()
 			tt.handler(h, w, req)
 			require.Equal(t, http.StatusOK, w.Code)
-			var response pullRequestActionResponse
+			var response PullRequestActionResponse
 			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 			require.Equal(t, tt.result, response.Result)
 		})
@@ -164,7 +164,7 @@ func TestHandler_handleNotificationAction(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response notificationActionResponse
+				var response NotificationActionResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -253,7 +253,7 @@ func TestHandler_handleSnoozeNotification(t *testing.T) {
 		{
 			name:     "success snoozes notification",
 			githubID: "test-id",
-			requestBody: snoozeNotificationRequest{
+			requestBody: SnoozeNotificationRequest{
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -266,7 +266,7 @@ func TestHandler_handleSnoozeNotification(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response notificationActionResponse
+				var response NotificationActionResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -275,7 +275,7 @@ func TestHandler_handleSnoozeNotification(t *testing.T) {
 		{
 			name:           "missing snoozedUntil returns 400",
 			githubID:       "test-id",
-			requestBody:    snoozeNotificationRequest{SnoozedUntil: ""},
+			requestBody:    SnoozeNotificationRequest{SnoozedUntil: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -289,7 +289,7 @@ func TestHandler_handleSnoozeNotification(t *testing.T) {
 		{
 			name:     "not found returns 404",
 			githubID: "not-found",
-			requestBody: snoozeNotificationRequest{
+			requestBody: SnoozeNotificationRequest{
 				SnoozedUntil: "2024-12-31T23:59:59Z",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -351,7 +351,7 @@ func TestHandler_handleAssignTagToNotification(t *testing.T) {
 		{
 			name:     "success assigns tag",
 			githubID: "test-id",
-			requestBody: assignTagRequest{
+			requestBody: AssignTagRequest{
 				TagID: "1",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -364,7 +364,7 @@ func TestHandler_handleAssignTagToNotification(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response tagActionResponse
+				var response TagActionResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -373,14 +373,14 @@ func TestHandler_handleAssignTagToNotification(t *testing.T) {
 		{
 			name:           "missing tagId returns 400",
 			githubID:       "test-id",
-			requestBody:    assignTagRequest{TagID: ""},
+			requestBody:    AssignTagRequest{TagID: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
 			name:        "tag not found returns 404",
 			githubID:    "test-id",
-			requestBody: assignTagRequest{TagID: "999"},
+			requestBody: AssignTagRequest{TagID: "999"},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					AssignTag(gomock.Any(), "test-user-id", "test-id", "999").
@@ -391,7 +391,7 @@ func TestHandler_handleAssignTagToNotification(t *testing.T) {
 		{
 			name:        "notification not found returns 404",
 			githubID:    "not-found",
-			requestBody: assignTagRequest{TagID: "1"},
+			requestBody: AssignTagRequest{TagID: "1"},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					AssignTag(gomock.Any(), "test-user-id", "not-found", "1").
@@ -451,7 +451,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 		{
 			name:     "success assigns tag by name",
 			githubID: "test-id",
-			requestBody: assignTagByNameRequest{
+			requestBody: AssignTagByNameRequest{
 				TagName: "test-tag",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -464,7 +464,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response tagActionResponse
+				var response TagActionResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -473,7 +473,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 		{
 			name:           "missing tagName returns 400",
 			githubID:       "test-id",
-			requestBody:    assignTagByNameRequest{TagName: ""},
+			requestBody:    AssignTagByNameRequest{TagName: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -487,7 +487,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 		{
 			name:     "notification not found returns 404",
 			githubID: "not-found",
-			requestBody: assignTagByNameRequest{
+			requestBody: AssignTagByNameRequest{
 				TagName: "test-tag",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -500,7 +500,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 		{
 			name:     "invalid slug error returns 400",
 			githubID: "test-id",
-			requestBody: assignTagByNameRequest{
+			requestBody: AssignTagByNameRequest{
 				TagName: "!!!",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -513,7 +513,7 @@ func TestHandler_handleAssignTagByName(t *testing.T) {
 		{
 			name:     "service error returns 500",
 			githubID: "test-id",
-			requestBody: assignTagByNameRequest{
+			requestBody: AssignTagByNameRequest{
 				TagName: "test-tag",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -586,7 +586,7 @@ func TestHandler_handleRemoveTagFromNotification(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response tagActionResponse
+				var response TagActionResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -694,7 +694,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 		{
 			name:     "success updates timeline last seen",
 			githubID: "test-id",
-			requestBody: updateTimelineSeenRequest{
+			requestBody: UpdateTimelineSeenRequest{
 				Timestamp: "2024-12-31T23:59:59Z",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -713,7 +713,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 		{
 			name:           "missing timestamp returns 400",
 			githubID:       "test-id",
-			requestBody:    updateTimelineSeenRequest{Timestamp: ""},
+			requestBody:    UpdateTimelineSeenRequest{Timestamp: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -727,7 +727,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 		{
 			name:     "invalid timestamp format returns 400",
 			githubID: "test-id",
-			requestBody: updateTimelineSeenRequest{
+			requestBody: UpdateTimelineSeenRequest{
 				Timestamp: "not-a-timestamp",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -740,7 +740,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 		{
 			name:     "not found returns 404",
 			githubID: "not-found",
-			requestBody: updateTimelineSeenRequest{
+			requestBody: UpdateTimelineSeenRequest{
 				Timestamp: "2024-12-31T23:59:59Z",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -753,7 +753,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 		{
 			name:     "service error returns 500",
 			githubID: "test-id",
-			requestBody: updateTimelineSeenRequest{
+			requestBody: UpdateTimelineSeenRequest{
 				Timestamp: "2024-12-31T23:59:59Z",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -866,7 +866,7 @@ func TestHandlerDraftChanges(t *testing.T) {
 				require.Contains(t, w.Body.String(), `"pull request is already ready for review"`)
 				return
 			}
-			var response pullRequestActionResponse
+			var response PullRequestActionResponse
 			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 			require.Equal(t, tt.result, response.Result)
 		})

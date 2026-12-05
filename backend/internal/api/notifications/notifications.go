@@ -91,7 +91,7 @@ func (h *Handler) handleListNotifications(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listNotificationsResponse{
+	helpers.WriteJSON(w, http.StatusOK, ListNotificationsResponse{
 		Notifications: result.Notifications,
 		Total:         result.Total,
 		Page:          result.Page,
@@ -134,7 +134,7 @@ func (h *Handler) handlePollNotifications(w http.ResponseWriter, r *http.Request
 		})
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listPollNotificationsResponse{
+	helpers.WriteJSON(w, http.StatusOK, ListPollNotificationsResponse{
 		Notifications: notifications,
 		Total:         result.Total,
 		Page:          result.Page,
@@ -175,7 +175,7 @@ func (h *Handler) handleListRepositoryCounts(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listRepositoryCountsResponse{Repositories: counts})
+	helpers.WriteJSON(w, http.StatusOK, ListRepositoryCountsResponse{Repositories: counts})
 }
 
 func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) {
@@ -219,7 +219,7 @@ func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, notificationDetailResponse{Notification: notif})
+	helpers.WriteJSON(w, http.StatusOK, NotificationDetailResponse{Notification: notif})
 }
 
 func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *http.Request) {
@@ -343,7 +343,7 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	helpers.WriteJSON(
 		w,
 		http.StatusOK,
-		refreshNotificationSubjectResponse{Notification: updatedNotification},
+		RefreshNotificationSubjectResponse{Notification: updatedNotification},
 	)
 }
 

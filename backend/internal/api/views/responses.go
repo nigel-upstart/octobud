@@ -22,12 +22,19 @@ import (
 // ViewResponse is the response type for a view.
 type ViewResponse = models.View
 
-// listViewsResponse is the response type for a list of views.
-type listViewsResponse struct {
+// ListViewsResponse is the response type for a list of views.
+type ListViewsResponse struct {
 	Views []ViewResponse `json:"views"`
 }
 
-// viewEnvelope is the envelope type for a view.
-type viewEnvelope struct {
+// DeleteViewConflictResponse is returned with 409 when deleting a view that has
+// linked rules without force=true.
+type DeleteViewConflictResponse struct {
+	Error           string `json:"error"`
+	LinkedRuleCount int    `json:"linkedRuleCount"`
+}
+
+// ViewEnvelope is the envelope type for a view.
+type ViewEnvelope struct {
 	View ViewResponse `json:"view"`
 }
