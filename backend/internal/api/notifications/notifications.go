@@ -310,7 +310,11 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	if wasMissing && h.scheduler != nil {
 		h.logger.Debug("subject data was missing, enqueuing rule re-application",
 			zap.String("github_id", githubID))
-		if enqueueErr := h.scheduler.EnqueueApplyRulesToNotification(ctx, userID, githubID); enqueueErr != nil {
+		if enqueueErr := h.scheduler.EnqueueApplyRulesToNotification(
+			ctx,
+			userID,
+			githubID,
+		); enqueueErr != nil {
 			// Log but don't fail the request - rule application is best-effort
 			h.logger.Warn("failed to enqueue rule re-application job",
 				zap.String("github_id", githubID),

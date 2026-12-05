@@ -28,9 +28,13 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
 
+// pullRequestOpen is GitHub GraphQL's PullRequestState for open pull requests.
+const pullRequestOpen = "OPEN"
+
 // MaxPullRequestLifecycleBatch bounds the amount of GitHub work per refresh.
 const MaxPullRequestLifecycleBatch = 30
 
+//nolint:gocyclo // Bounded GraphQL batch construction and partial-result decoding stay together.
 func (c *clientImpl) FetchPullRequestLifecycles(
 	ctx context.Context,
 	refs []types.PullRequestRef,
@@ -59,18 +63,49 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 			number := fmt.Sprintf("number%d", i)
 			variables[number] = refs[i].Number
 			declarations = append(declarations, "$"+number+": Int!")
-			fmt.Fprintf(&fields, " p%d: pullRequest(number:$%s) { state isDraft }", i, number)
+			fmt.Fprintf(&fields, ` p%d: pullRequest(number:$%s) {
+				state isDraft
+				commits(last:1) {
+					nodes {
+						commit {
+							statusCheckRollup {
+								state
+								contexts(first:100) {
+									totalCount pageInfo { hasNextPage }
+									nodes {
+										__typename
+										... on CheckRun { status conclusion }
+										... on StatusContext { state }
+									}
+								}
+							}
+						}
+					}
+				}
+				comments { totalCount }
+				reviewThreads(first:100) {
+					totalCount pageInfo { hasNextPage } nodes { isResolved }
+				}
+			}`, i, number)
 		}
 		fields.WriteString(" }")
 	}
 	payload, err := json.Marshal(GraphQLRequest{
-		Query:     "query PullRequestLifecycles(" + strings.Join(declarations, ",") + ") {" + fields.String() + "}",
+		Query: "query PullRequestLifecycles(" + strings.Join(
+			declarations,
+			",",
+		) + ") {" + fields.String() + "}",
 		Variables: variables,
 	})
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, githubGraphQLBase, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		githubGraphQLBase,
+		bytes.NewReader(payload),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -81,19 +116,37 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = resp.Body.Close() }()
+	defer func() {
+		//nolint:errcheck // Read-only response body.
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		if readErr != nil {
+			return nil, readErr
+		}
 		return nil, newAPIError(resp.StatusCode, resp.Header, body)
 	}
 
 	var response struct {
 		Data map[string]map[string]*struct {
-			State string `json:"state"`
-			Draft *bool  `json:"isDraft"`
+			State   string `json:"state"`
+			Draft   *bool  `json:"isDraft"`
+			Commits struct {
+				Nodes []struct {
+					Commit struct {
+						StatusCheckRollup *checkRollup `json:"statusCheckRollup"`
+					} `json:"commit"`
+				} `json:"nodes"`
+			} `json:"commits"`
+			Comments struct {
+				TotalCount int `json:"totalCount"`
+			} `json:"comments"`
+			ReviewThreads *reviewThreads `json:"reviewThreads"`
 		} `json:"data"`
 		Errors []struct {
-			Type string `json:"type"`
+			Type    string `json:"type"`
+			Message string `json:"message"`
 		} `json:"errors"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&response); err != nil {
@@ -105,7 +158,10 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 		}
 	}
 	if response.Data == nil && len(response.Errors) != 0 {
-		return nil, errors.New("github: pull request lifecycle query failed")
+		return nil, fmt.Errorf(
+			"github: pull request lifecycle query failed: %s",
+			response.Errors[0].Message,
+		)
 	}
 
 	// A deleted or inaccessible PR is absent, not closed. Keep successful
@@ -119,12 +175,24 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 				continue
 			}
 			switch pr.State {
-			case "OPEN", "CLOSED", "MERGED":
+			case pullRequestOpen, "CLOSED", "MERGED":
 				state := strings.ToLower(pr.State)
 				if state == "merged" {
 					state = "closed" // Match the REST fields used by views and filters.
 				}
-				result[refs[i]] = types.PullRequestLifecycle{State: state, Merged: pr.State == "MERGED", Draft: *pr.Draft}
+				status := types.PullRequestLifecycle{
+					State:  state,
+					Merged: pr.State == "MERGED",
+					Draft:  *pr.Draft,
+				}
+				if len(pr.Commits.Nodes) == 1 {
+					if rollup := pr.Commits.Nodes[0].Commit.StatusCheckRollup; rollup != nil {
+						status.ChecksState = rollup.State
+						status.Checks = rollup.summary()
+					}
+				}
+				status.Comments = pr.ReviewThreads.summary(pr.Comments.TotalCount)
+				result[refs[i]] = status
 			}
 		}
 	}

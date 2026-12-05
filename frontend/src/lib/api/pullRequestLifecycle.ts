@@ -15,10 +15,28 @@
 
 import { apiErrorFromResponse, fetchWithAuth } from "./fetch";
 
+export interface CheckSummary {
+	passed: number;
+	running: number;
+	failed: number;
+	waiting: number;
+	total: number;
+	partial?: boolean;
+}
+
+export interface CommentSummary {
+	total: number;
+	unresolved: number;
+	partial?: boolean;
+}
+
 export interface PullRequestLifecycle {
 	state: string;
 	merged: boolean;
 	draft: boolean;
+	checksState?: string;
+	checks?: CheckSummary;
+	comments?: CommentSummary;
 }
 
 interface LifecycleResponse {

@@ -21,9 +21,33 @@ type PullRequestRef struct {
 	Number int
 }
 
+// CheckSummary counts observed contexts on the latest commit. Total is the sum
+// of the four categories. Partial means GitHub omitted or paginated contexts.
+type CheckSummary struct {
+	Passed  int  `json:"passed"`
+	Running int  `json:"running"`
+	Failed  int  `json:"failed"`
+	Waiting int  `json:"waiting"`
+	Total   int  `json:"total"`
+	Partial bool `json:"partial,omitempty"`
+}
+
+// CommentSummary counts PR conversation comments and unresolved code-review
+// threads. Partial only applies to the bounded review-thread enumeration.
+type CommentSummary struct {
+	Total      int  `json:"total"`
+	Unresolved int  `json:"unresolved"`
+	Partial    bool `json:"partial,omitempty"`
+}
+
 // PullRequestLifecycle contains GitHub's PR state, not the local notification state.
 type PullRequestLifecycle struct {
 	State  string `json:"state"`
 	Merged bool   `json:"merged"`
 	Draft  bool   `json:"draft"`
+	// ChecksState is GitHub's aggregate check state for the latest commit.
+	// Empty means unknown or unavailable, never success.
+	ChecksState string          `json:"checksState,omitempty"`
+	Checks      *CheckSummary   `json:"checks,omitempty"`
+	Comments    *CommentSummary `json:"comments,omitempty"`
 }

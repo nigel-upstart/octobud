@@ -24,11 +24,56 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	dbmocks "github.com/octobud-hq/octobud/backend/internal/db/mocks"
 	ghmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
+
+func TestCheckRollupCachedWithoutLifecycleWrite(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	h, notifications, _, _ := setupTestHandler(ctrl)
+	client := ghmocks.NewMockClient(ctrl)
+	// No database write is expected when only the ephemeral check state changes.
+	h.githubClient, h.store = client, dbmocks.NewMockStore(ctrl)
+	previous := db.Notification{
+		GithubID:    "11",
+		UserID:      "user",
+		SubjectType: "PullRequest",
+		SubjectURL: sql.NullString{
+			String: "https://api.github.com/repos/owner/name/pulls/42",
+			Valid:  true,
+		},
+		SubjectState:  sql.NullString{String: "open", Valid: true},
+		SubjectMerged: sql.NullBool{Valid: true},
+		SubjectDraft:  sql.NullBool{Valid: true},
+	}
+	ref := types.PullRequestRef{Owner: "owner", Repo: "name", Number: 42}
+	failed := types.PullRequestLifecycle{State: "open", ChecksState: "FAILURE",
+		Checks: &types.CheckSummary{Passed: 2, Failed: 1, Total: 3}}
+	notifications.EXPECT().GetByGithubID(gomock.Any(), "user", "11").Return(previous, nil).Times(3)
+	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
+		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: failed}, nil)
+	require.Equal(
+		t,
+		failed,
+		h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"}).Statuses["11"],
+	)
+	require.Equal(
+		t,
+		failed,
+		h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"}).Statuses["11"],
+	)
+	h.prLifecycle.checkedUntil[lifecycleKey{userID: "user", githubID: "11"}] = time.Now().
+		Add(-time.Second)
+	h.prLifecycle.nextRequest = time.Time{}
+	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
+		Return(nil, nil)
+	result := h.refreshPullRequestLifecycles(t.Context(), "user", []string{"11"})
+	require.Empty(t, result.Statuses["11"].ChecksState, "expired check failures must not stick")
+	require.Nil(t, result.Statuses["11"].Checks, "expired counts must not stick")
+}
 
 func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 	ctrl := gomock.NewController(t)
@@ -36,11 +81,28 @@ func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 	client := ghmocks.NewMockClient(ctrl)
 	store := dbmocks.NewMockStore(ctrl)
 	h.githubClient, h.store = client, store
+	notifier := changes.New(time.Millisecond)
+	signals, cancel := notifier.Subscribe()
+	defer cancel()
+	h.WithChanges(notifier)
+	signaled := func() bool {
+		select {
+		case <-signals:
+			return true
+		case <-time.After(50 * time.Millisecond):
+			return false
+		}
+	}
 	ctx := context.Background()
 
 	previous := db.Notification{
-		GithubID: "11", UserID: "user", SubjectType: "PullRequest",
-		SubjectURL:    sql.NullString{String: "https://api.github.com/repos/owner/name/pulls/42", Valid: true},
+		GithubID:    "11",
+		UserID:      "user",
+		SubjectType: "PullRequest",
+		SubjectURL: sql.NullString{
+			String: "https://api.github.com/repos/owner/name/pulls/42",
+			Valid:  true,
+		},
 		SubjectState:  sql.NullString{String: "open", Valid: true},
 		SubjectMerged: sql.NullBool{Valid: true},
 		SubjectDraft:  sql.NullBool{Valid: true},
@@ -49,24 +111,46 @@ func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 	merged := types.PullRequestLifecycle{State: "closed", Merged: true}
 
 	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(previous, nil)
-	notifications.EXPECT().GetByGithubID(ctx, "user", "not-owned").Return(db.Notification{}, sql.ErrNoRows)
+	notifications.EXPECT().
+		GetByGithubID(ctx, "user", "not-owned").
+		Return(db.Notification{}, sql.ErrNoRows)
 	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
 		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: merged}, nil)
-	store.EXPECT().UpdatePullRequestLifecycle(ctx, &previous, "closed", true, false).Return(true, nil)
+	store.EXPECT().
+		UpdatePullRequestLifecycle(ctx, &previous, "closed", true, false).
+		Return(true, nil)
 	result := h.refreshPullRequestLifecycles(ctx, "user", []string{"11", "11", "not-owned"})
 	require.Equal(t, map[string]types.PullRequestLifecycle{"11": merged}, result.Statuses)
+	require.True(t, signaled(), "a persisted change tells clients to reconcile")
 
 	current := previous
 	current.SubjectState.String = "closed"
 	current.SubjectMerged.Bool = true
 	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(current, nil)
-	require.Equal(t, merged, h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"])
+	require.Equal(
+		t,
+		merged,
+		h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"],
+	)
+	require.False(
+		t,
+		signaled(),
+		"a cached status changes nothing, so clients don't reload in a loop",
+	)
 
 	// Expiring the status TTL permits an independent recheck, even with no new notification.
-	h.prLifecycle.checkedUntil[lifecycleKey{userID: "user", githubID: "11"}] = time.Now().Add(-time.Second)
+	h.prLifecycle.checkedUntil[lifecycleKey{userID: "user", githubID: "11"}] = time.Now().
+		Add(-time.Second)
 	h.prLifecycle.nextRequest = time.Time{}
 	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(current, nil)
-	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).Return(nil, nil)
+	client.EXPECT().
+		FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
+		Return(nil, nil)
 	// Missing partial result must not erase the last known state.
-	require.Equal(t, merged, h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"])
+	require.Equal(
+		t,
+		merged,
+		h.refreshPullRequestLifecycles(ctx, "user", []string{"11"}).Statuses["11"],
+	)
+	require.False(t, signaled(), "an unchanged recheck doesn't signal")
 }

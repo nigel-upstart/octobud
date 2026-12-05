@@ -17,6 +17,8 @@
 package api //nolint:revive // This is a package.
 
 import (
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -31,6 +33,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/tags"
 	apiuser "github.com/octobud-hq/octobud/backend/internal/api/user"
 	"github.com/octobud-hq/octobud/backend/internal/api/views"
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	config "github.com/octobud-hq/octobud/backend/internal/config"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
@@ -69,6 +72,7 @@ type Handler struct {
 
 	tokenManager          apiuser.TokenManagerInterface
 	navigationBroadcaster *navigation.Broadcaster
+	changes               *changes.Notifier
 
 	diagnosticsConfig *diagnostics.Config
 }
@@ -140,6 +144,14 @@ func WithDiagnostics(version, dataDir, logDir, logFileName string) HandlerOption
 	}
 }
 
+// WithChangeNotifier signals connected clients after successful writes and
+// serves the change stream at /api/events.
+func WithChangeNotifier(notifier *changes.Notifier) HandlerOption {
+	return func(h *Handler) {
+		h.changes = notifier
+	}
+}
+
 // NewHandler returns an API handler backed by the provided db store.
 func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	// Initialize zap logger with human-readable console format
@@ -169,7 +181,7 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	h.notificationsH = notifications.New(
 		logger, store, notificationsSvc, repositorySvc, tagSvc,
 		h.timelineSvc, h.githubClient, h.syncService, h.scheduler, authService,
-	)
+	).WithChanges(h.changes)
 	h.tagsH = tags.New(logger, tagSvc, authService)
 	h.viewsH = views.New(logger, viewSvc, authService)
 	h.rulesH = rules.NewWithScheduler(logger, ruleSvc, viewSvc, h.scheduler, authService)
@@ -228,6 +240,12 @@ func (h *Handler) Register(r chi.Router) {
 
 // RegisterAllRoutes registers all API routes.
 func (h *Handler) RegisterAllRoutes(r chi.Router) {
+	if h.changes != nil {
+		// Middleware must precede every route on this router.
+		r.Use(h.changes.Middleware(signalsItself))
+		r.Get("/events", h.changes.ServeHTTP)
+	}
+
 	// User routes
 	if h.userH != nil {
 		h.userH.Register(r)
@@ -256,4 +274,11 @@ func (h *Handler) RegisterAllRoutes(r chi.Router) {
 // GetNavigationBroadcaster returns the navigation broadcaster if configured.
 func (h *Handler) GetNavigationBroadcaster() *navigation.Broadcaster {
 	return h.navigationBroadcaster
+}
+
+// signalsItself reports writes that signal only when they actually change
+// data. Clients call the PR status refresh after every reload, so signaling
+// unconditionally would make them reload forever.
+func signalsItself(r *http.Request) bool {
+	return strings.HasSuffix(r.URL.Path, "/notifications/pull-request-lifecycle")
 }

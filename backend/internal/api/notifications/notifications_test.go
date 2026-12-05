@@ -73,7 +73,12 @@ func createRequest(method, requestURL string, body interface{}) *http.Request {
 	if body != nil {
 		reqBody, _ = json.Marshal(body)
 	}
-	req := httptest.NewRequest(method, requestURL, bytes.NewReader(reqBody))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		method,
+		requestURL,
+		bytes.NewReader(reqBody),
+	)
 	req.Header.Set("Content-Type", "application/json")
 	return req
 }

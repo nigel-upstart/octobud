@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
@@ -43,6 +44,8 @@ type Handler struct {
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
 	prLifecycle   pullRequestLifecycleRefresh
+	prActions     pullRequestActions
+	changes       *changes.Notifier
 }
 
 // New creates a new notifications handler
@@ -58,7 +61,7 @@ func New(
 	scheduler jobs.Scheduler,
 	authSvc authsvc.AuthService,
 ) *Handler {
-	return &Handler{
+	h := &Handler{
 		logger:        logger,
 		store:         store,
 		notifications: notificationsSvc,
@@ -70,6 +73,16 @@ func New(
 		scheduler:     scheduler,
 		authSvc:       authSvc,
 	}
+	if actions, ok := githubClient.(pullRequestActions); ok {
+		h.prActions = actions
+	}
+	return h
+}
+
+// WithChanges sets the notifier for writes that bypass the request middleware.
+func (h *Handler) WithChanges(notifier *changes.Notifier) *Handler {
+	h.changes = notifier
+	return h
 }
 
 // Register registers notification routes on the provided router
@@ -84,6 +97,10 @@ func (h *Handler) Register(r chi.Router) {
 		r.Get("/{githubID}/review-comments", h.handleGetReviewComments)
 		r.Get("/{githubID}/pr-commits", h.handleGetPRCommits)
 		r.Post("/{githubID}/refresh-subject", h.handleRefreshNotificationSubject)
+		r.Post("/{githubID}/pull-request/approve", h.handleApprovePullRequest)
+		r.Post("/{githubID}/pull-request/merge", h.handleMergePullRequest)
+		r.Post("/{githubID}/pull-request/ready", h.handleReadyPullRequest)
+		r.Post("/{githubID}/pull-request/draft", h.handleDraftPullRequest)
 
 		// Bulk operations - MUST come before individual routes to avoid "bulk" being treated as a githubID
 		r.Post("/bulk/mark-read", h.handleBulkMarkNotificationsRead)

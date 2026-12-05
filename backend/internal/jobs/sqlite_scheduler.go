@@ -67,6 +67,9 @@ type SQLiteScheduler struct {
 	// Worker pool for notification processing
 	notificationWorkers int
 	workerWg            gosync.WaitGroup
+
+	// onChange is called after jobs that may have written notification data.
+	onChange func()
 }
 
 // applyRuleJob contains the data needed to apply a rule
@@ -84,6 +87,9 @@ type SQLiteSchedulerConfig struct {
 	SyncInterval  time.Duration
 	AuthService   auth.AuthService
 	UpdateService *update.Service
+	// OnChange, if set, is called after jobs that may have changed notification
+	// data, so connected clients can reconcile. It must not block.
+	OnChange func()
 }
 
 // Default number of workers for processing notifications concurrently.
@@ -113,6 +119,7 @@ func NewSQLiteScheduler(cfg SQLiteSchedulerConfig) *SQLiteScheduler {
 		stopCh:                 make(chan struct{}),
 		doneCh:                 make(chan struct{}),
 		notificationWorkers:    defaultNotificationWorkers,
+		onChange:               cfg.OnChange,
 	}
 
 	// Initialize handlers
@@ -467,6 +474,7 @@ func (s *SQLiteScheduler) notificationWorker(ctx context.Context, workerID int) 
 			s.logger.Debug("notification job completed",
 				zap.Int64("jobID", job.ID),
 				zap.Int("attempt", job.Attempts))
+			s.changed()
 
 			// Ack removes the job from the queue
 			if ackErr := s.jobQueue.Ack(ctx, job.ID); ackErr != nil {
@@ -548,6 +556,7 @@ func (s *SQLiteScheduler) applyRulesToNotificationWorker(ctx context.Context) {
 			s.logger.Debug("apply rules to notification job completed",
 				zap.Int64("jobID", job.ID),
 				zap.Int("attempt", job.Attempts))
+			s.changed()
 
 			// Ack removes the job from the queue
 			if ackErr := s.jobQueue.Ack(ctx, job.ID); ackErr != nil {
@@ -609,7 +618,9 @@ func (s *SQLiteScheduler) doApplyRule(ctx context.Context, job applyRuleJob) {
 	err := s.applyRuleHandler.Handle(ctx, job.UserID, job.RuleID)
 	if err != nil {
 		s.logger.Warn("failed to apply rule", zap.String("ruleID", job.RuleID), zap.Error(err))
+		return
 	}
+	s.changed()
 }
 
 func (s *SQLiteScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotificationsArgs) {
@@ -629,7 +640,9 @@ func (s *SQLiteScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotific
 	})
 	if err != nil {
 		s.logger.Warn("failed to sync older notifications", zap.Error(err))
+		return
 	}
+	s.changed()
 }
 
 // cleanupLoop runs the notification cleanup job daily
@@ -683,6 +696,15 @@ func (s *SQLiteScheduler) doCleanup(ctx context.Context) {
 		s.logger.Info("daily cleanup completed",
 			zap.Int64("notificationsDeleted", result.NotificationsDeleted),
 			zap.Int64("pullRequestsDeleted", result.PullRequestsDeleted))
+		if result.NotificationsDeleted > 0 {
+			s.changed()
+		}
+	}
+}
+
+func (s *SQLiteScheduler) changed() {
+	if s.onChange != nil {
+		s.onChange()
 	}
 }
 
@@ -749,7 +771,10 @@ func (s *SQLiteScheduler) enrichmentLoop(ctx context.Context) {
 				)
 			} else {
 				idle = true
-				s.logger.Info("enrichment complete, idling", zap.Int64("totalEnriched", totalEnriched))
+				s.logger.Info(
+					"enrichment complete, idling",
+					zap.Int64("totalEnriched", totalEnriched),
+				)
 			}
 		}
 	}
@@ -767,6 +792,9 @@ func (s *SQLiteScheduler) doEnrichment(ctx context.Context) (int64, bool) {
 	if err != nil {
 		s.logger.Warn("enrichment batch failed", zap.Error(err))
 		return 0, false // Error - retry later
+	}
+	if processed > 0 {
+		s.changed()
 	}
 
 	return processed, true

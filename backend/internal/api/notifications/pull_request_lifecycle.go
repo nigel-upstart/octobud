@@ -48,8 +48,11 @@ type lifecycleKey struct {
 // Shared between tabs. A scroll storm must not run overlapping GitHub queries.
 type pullRequestLifecycleRefresh struct {
 	sync.Mutex
-	checkedUntil map[lifecycleKey]time.Time
-	nextRequest  time.Time
+	checkedUntil     map[lifecycleKey]time.Time
+	checkStates      map[lifecycleKey]string
+	checkSummaries   map[lifecycleKey]*types.CheckSummary
+	commentSummaries map[lifecycleKey]*types.CommentSummary
+	nextRequest      time.Time
 }
 
 type lifecycleResponse struct {
@@ -63,7 +66,8 @@ type lifecycleCandidate struct {
 }
 
 func pullRequestRef(n *db.Notification) (types.PullRequestRef, bool) {
-	if !strings.EqualFold(strings.ReplaceAll(n.SubjectType, "_", ""), "PullRequest") || !n.SubjectURL.Valid {
+	if !strings.EqualFold(strings.ReplaceAll(n.SubjectType, "_", ""), "PullRequest") ||
+		!n.SubjectURL.Valid {
 		return types.PullRequestRef{}, false
 	}
 	u, err := url.Parse(n.SubjectURL.String)
@@ -71,14 +75,19 @@ func pullRequestRef(n *db.Notification) (types.PullRequestRef, bool) {
 		return types.PullRequestRef{}, false
 	}
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(parts) != 5 || parts[0] != "repos" || parts[3] != "pulls" || parts[1] == "" || parts[2] == "" {
+	if len(parts) != 5 || parts[0] != "repos" || parts[3] != "pulls" || parts[1] == "" ||
+		parts[2] == "" {
 		return types.PullRequestRef{}, false
 	}
 	number, err := strconv.ParseInt(parts[4], 10, 32)
 	if err != nil || number < 1 {
 		return types.PullRequestRef{}, false
 	}
-	return types.PullRequestRef{Owner: strings.ToLower(parts[1]), Repo: strings.ToLower(parts[2]), Number: int(number)}, true
+	return types.PullRequestRef{
+		Owner:  strings.ToLower(parts[1]),
+		Repo:   strings.ToLower(parts[2]),
+		Number: int(number),
+	}, true
 }
 
 func storedLifecycle(n *db.Notification) (types.PullRequestLifecycle, bool) {
@@ -108,6 +117,7 @@ func (h *Handler) handleRefreshPullRequestLifecycles(w http.ResponseWriter, r *h
 	helpers.WriteJSON(w, http.StatusOK, h.refreshPullRequestLifecycles(ctx, userID, input.IDs))
 }
 
+//nolint:gocyclo // One locked, bounded batch preserves cache and conditional-write consistency.
 func (h *Handler) refreshPullRequestLifecycles(
 	ctx context.Context, userID string, ids []string,
 ) lifecycleResponse {
@@ -123,9 +133,21 @@ func (h *Handler) refreshPullRequestLifecycles(
 	if gate.checkedUntil == nil {
 		gate.checkedUntil = make(map[lifecycleKey]time.Time)
 	}
+	if gate.checkStates == nil {
+		gate.checkStates = make(map[lifecycleKey]string)
+	}
+	if gate.checkSummaries == nil {
+		gate.checkSummaries = make(map[lifecycleKey]*types.CheckSummary)
+	}
+	if gate.commentSummaries == nil {
+		gate.commentSummaries = make(map[lifecycleKey]*types.CommentSummary)
+	}
 	for key, expiry := range gate.checkedUntil {
 		if !now.Before(expiry) {
 			delete(gate.checkedUntil, key)
+			delete(gate.checkStates, key)
+			delete(gate.checkSummaries, key)
+			delete(gate.commentSummaries, key)
 		}
 	}
 
@@ -149,7 +171,14 @@ func (h *Handler) refreshPullRequestLifecycles(
 		if cached, ok := storedLifecycle(&n); ok {
 			result.Statuses[id] = cached
 		}
-		if _, fresh := gate.checkedUntil[lifecycleKey{userID: userID, githubID: id}]; fresh {
+		key := lifecycleKey{userID: userID, githubID: id}
+		if _, fresh := gate.checkedUntil[key]; fresh {
+			if cached, found := result.Statuses[id]; found {
+				cached.ChecksState = gate.checkStates[key]
+				cached.Checks = gate.checkSummaries[key]
+				cached.Comments = gate.commentSummaries[key]
+				result.Statuses[id] = cached
+			}
 			continue
 		}
 		candidates = append(candidates, lifecycleCandidate{previous: n, ref: ref})
@@ -187,18 +216,37 @@ func (h *Handler) refreshPullRequestLifecycles(
 		key := lifecycleKey{userID: userID, githubID: previous.GithubID}
 		if found {
 			cached, complete := storedLifecycle(previous)
+			// Check rollups are short-lived response metadata, not persisted lifecycle fields.
+			cached.ChecksState = fresh.ChecksState
+			cached.Checks = fresh.Checks
+			cached.Comments = fresh.Comments
 			if !complete || cached != fresh {
-				updated, err := h.store.UpdatePullRequestLifecycle(ctx, previous, fresh.State, fresh.Merged, fresh.Draft)
+				updated, err := h.store.UpdatePullRequestLifecycle(
+					ctx,
+					previous,
+					fresh.State,
+					fresh.Merged,
+					fresh.Draft,
+				)
 				if err != nil || !updated {
-					delete(result.Statuses, previous.GithubID) // A newer subject refresh may have won the race.
+					delete(
+						result.Statuses,
+						previous.GithubID,
+					) // A newer subject refresh may have won the race.
 					continue
 				}
+				h.changes.Changed()
 			}
 			result.Statuses[previous.GithubID] = fresh
 		}
 		// Also cool down missing/inaccessible PRs, without overwriting cached state.
 		if len(gate.checkedUntil) < lifecycleCacheMax {
 			gate.checkedUntil[key] = time.Now().Add(lifecycleFreshFor)
+			if found {
+				gate.checkStates[key] = fresh.ChecksState
+				gate.checkSummaries[key] = fresh.Checks
+				gate.commentSummaries[key] = fresh.Comments
+			}
 		}
 	}
 	return result

@@ -42,6 +42,7 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api"
 	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	config "github.com/octobud-hq/octobud/backend/internal/config"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
@@ -290,6 +291,9 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create update service
 	updateService := update.NewService(logger)
 
+	// Tells connected clients (the terminal inbox) when data changes.
+	changeNotifier := changes.New(changes.DefaultDelay)
+
 	// Create scheduler with persistent job queue
 	scheduler := jobs.NewSQLiteScheduler(jobs.SQLiteSchedulerConfig{
 		Logger:        logger,
@@ -299,6 +303,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		SyncInterval:  20 * time.Second,
 		AuthService:   authService,
 		UpdateService: updateService,
+		OnChange:      changeNotifier.Changed,
 	})
 
 	// Start scheduler
@@ -324,6 +329,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		api.WithTokenManager(tokenManager),
 		api.WithSyncService(store, githubClient, logger),
 		api.WithNavigationBroadcaster(navBroadcaster),
+		api.WithChangeNotifier(changeNotifier),
 		api.WithDiagnostics(version.Get(), cfg.dataDir, diagnosticsLogDir, "octobud.log"),
 	}
 	if tokenConfigured {
