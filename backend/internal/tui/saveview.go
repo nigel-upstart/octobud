@@ -1,12 +1,11 @@
 package tui
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // viewSavedMsg reports the result of creating or overwriting a saved view.
@@ -55,7 +54,7 @@ func (m *model) saveKey(k string, key tea.KeyPressMsg) tea.Cmd {
 // overwrite prompt appears exactly when a create would conflict.
 func (m *model) submitViewName() tea.Cmd {
 	name := strings.TrimSpace(m.input.Value())
-	slug := models.Slugify(name)
+	slug := slugify(name)
 	if slug == "" {
 		m.status = "Enter a name with at least one letter or number"
 		return nil
@@ -112,4 +111,13 @@ func (m *model) applySavedView(msg viewSavedMsg) tea.Cmd {
 	cmd := m.selectView(msg.view)
 	m.status = "Saved view " + cleanText(msg.view.Name)
 	return tea.Batch(cmd, m.loadViews(false))
+}
+
+var nonAlphanumeric = regexp.MustCompile(`[^a-z0-9]+`)
+
+// slugify derives a view's slug from its name the way the backend does:
+// lowercase, runs of anything but a-z and 0-9 become one hyphen, and leading
+// and trailing hyphens are dropped.
+func slugify(name string) string {
+	return strings.Trim(nonAlphanumeric.ReplaceAllString(strings.ToLower(name), "-"), "-")
 }

@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/octobud-hq/octobud/backend/internal/tui/apitypes"
 )
 
 // viewDefaultMsg reports the result of choosing the startup view.
@@ -30,9 +32,7 @@ func defaultView(views []savedView) string {
 
 // setViewDefault sets one saved view's default flag, leaving the rest unchanged.
 func (c *client) setViewDefault(ctx context.Context, id string, isDefault bool) error {
-	payload, err := json.Marshal(struct {
-		IsDefault bool `json:"isDefault"`
-	}{IsDefault: isDefault})
+	payload, err := json.Marshal(apitypes.ViewsUpdateViewRequest{IsDefault: &isDefault})
 	if err != nil {
 		return err
 	}

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/tui/apitypes"
 )
 
 const (
@@ -27,62 +27,141 @@ const (
 // DefaultURL is the address of the desktop backend.
 const DefaultURL = "http://127.0.0.1:8808"
 
+// The client decodes responses into the generated API contract types
+// (package apitypes) and maps them to these view models.
+
 type savedView struct {
-	ID            string  `json:"id"`
-	Name          string  `json:"name"`
-	Slug          string  `json:"slug"`
-	Query         string  `json:"query"`
-	IsDefault     bool    `json:"isDefault"`
-	SystemView    bool    `json:"systemView"`
-	UnreadCount   int64   `json:"unreadCount"`
-	RepositoryIDs []int64 `json:"repositoryIds"`
+	ID            string
+	Name          string
+	Slug          string
+	Query         string
+	IsDefault     bool
+	SystemView    bool
+	UnreadCount   int64
+	RepositoryIDs []int64
 }
 
 type reviewer struct {
-	Login string `json:"login"`
-	State string `json:"reviewStatus"`
+	Login string
+	State string
+}
+
+// checkSummary counts a pull request's checks by outcome.
+type checkSummary struct {
+	Passed, Running, Failed, Waiting, Total int
+	// Partial means GitHub returned only some of the checks.
+	Partial bool
+}
+
+// commentSummary counts a pull request's comments and unresolved threads.
+type commentSummary struct {
+	Total, Unresolved int
+	Partial           bool
 }
 
 type notification struct {
-	GitHubID      string                `json:"githubId"`
-	Title         string                `json:"subjectTitle"`
-	Type          string                `json:"subjectType"`
-	Number        int64                 `json:"subjectNumber"`
-	State         string                `json:"subjectState"`
-	Merged        bool                  `json:"subjectMerged"`
-	Draft         bool                  `json:"subjectDraft"`
-	Author        string                `json:"authorLogin"`
-	Reason        string                `json:"reason"`
-	Read          bool                  `json:"isRead"`
-	Starred       bool                  `json:"starred"`
-	Archived      bool                  `json:"archived"`
-	Muted         bool                  `json:"muted"`
-	ChecksState   string                `json:"checksState"`
-	Checks        *types.CheckSummary   `json:"checks,omitempty"`
-	Comments      *types.CommentSummary `json:"comments,omitempty"`
-	Reviewers     []reviewer            `json:"reviewers"`
+	GitHubID      string
+	Title         string
+	Type          string
+	Number        int64
+	State         string
+	Merged        bool
+	Draft         bool
+	Author        string
+	Reason        string
+	Read          bool
+	Starred       bool
+	Archived      bool
+	Muted         bool
+	ChecksState   string
+	Checks        *checkSummary
+	Comments      *commentSummary
+	Reviewers     []reviewer
 	TeamReviewers []struct {
-		Slug string `json:"slug"`
-	} `json:"teamReviewers"`
-	SnoozedUntil time.Time `json:"snoozedUntil"`
-	Updated      time.Time `json:"effectiveSortDate"`
+		Slug string
+	}
+	SnoozedUntil time.Time
+	Updated      time.Time
 	Repository   struct {
-		FullName string `json:"fullName"`
-	} `json:"repository"`
+		FullName string
+	}
 	Tags []struct {
-		Name string `json:"name"`
-	} `json:"tags"`
+		Name string
+	}
+	// Subject holds fields of the raw GitHub subject.
 	Subject struct {
-		Body    string `json:"body"`
-		HTMLURL string `json:"html_url"`
-	} `json:"subjectRaw"`
+		Body    string
+		HTMLURL string
+	}
 }
 
 type notificationPage struct {
-	Items    []notification `json:"notifications"`
-	Total    int            `json:"total"`
-	Page     int            `json:"page"`
-	PageSize int            `json:"pageSize"`
+	Items    []notification
+	Total    int
+	Page     int
+	PageSize int
+}
+
+func value[T any](p *T) T {
+	var zero T
+	if p == nil {
+		return zero
+	}
+	return *p
+}
+
+func fromView(v apitypes.ModelsView) savedView {
+	return savedView{
+		ID: v.Id, Name: v.Name, Slug: v.Slug, Query: v.Query, IsDefault: v.IsDefault,
+		SystemView: value(v.SystemView), UnreadCount: v.UnreadCount,
+		RepositoryIDs: value(v.RepositoryIds),
+	}
+}
+
+func fromNotification(a apitypes.ModelsNotification) notification {
+	n := notification{
+		GitHubID: a.GithubId, Title: a.SubjectTitle, Type: a.SubjectType,
+		Number: value(a.SubjectNumber), State: value(a.SubjectState),
+		Merged: value(a.SubjectMerged), Draft: value(a.SubjectDraft),
+		Author: value(a.AuthorLogin), Reason: value(a.Reason), Read: a.IsRead,
+		Starred: a.Starred, Archived: a.Archived, Muted: a.Muted,
+		SnoozedUntil: value(a.SnoozedUntil), Updated: a.EffectiveSortDate,
+	}
+	for _, r := range value(a.Reviewers) {
+		n.Reviewers = append(n.Reviewers, reviewer{Login: r.Login, State: value(r.ReviewStatus)})
+	}
+	for _, team := range value(a.TeamReviewers) {
+		n.TeamReviewers = append(n.TeamReviewers, struct{ Slug string }{team.Slug})
+	}
+	for _, tag := range value(a.Tags) {
+		n.Tags = append(n.Tags, struct{ Name string }{tag.Name})
+	}
+	if a.Repository != nil {
+		n.Repository.FullName = a.Repository.FullName
+	}
+	// The raw subject is GitHub's JSON object for the issue, PR or discussion.
+	if raw, ok := a.SubjectRaw.(map[string]any); ok {
+		n.Subject.Body, _ = raw["body"].(string)
+		n.Subject.HTMLURL, _ = raw["html_url"].(string)
+	}
+	return n
+}
+
+func fromCheckSummary(s *apitypes.TypesCheckSummary) *checkSummary {
+	if s == nil {
+		return nil
+	}
+	return &checkSummary{
+		Passed: s.Passed, Running: s.Running, Failed: s.Failed, Waiting: s.Waiting,
+		Total: s.Total, Partial: value(s.Partial),
+	}
+}
+
+func fromCommentSummary(s *apitypes.TypesCommentSummary) *commentSummary {
+	if s == nil {
+		return nil
+	}
+	return &commentSummary{Total: s.Total, Unresolved: s.Unresolved, Partial: value(s.Partial)}
 }
 
 func (p notificationPage) lastPage() int {
@@ -174,12 +253,9 @@ func (c *client) requestBody(
 }
 
 func responseError(resp *http.Response, path string) error {
-	var payload struct {
-		Error string `json:"error"`
-		Code  string `json:"code"`
-	}
+	var payload apitypes.HelpersErrorResponse
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<10)).Decode(&payload); err == nil {
-		if payload.Code == "not_connected" {
+		if value(payload.Code) == "not_connected" {
 			return errors.New("connect GitHub in the Octobud desktop app, then refresh")
 		}
 		if payload.Error != "" {
@@ -208,11 +284,10 @@ func (c *client) saveView(
 	if repos == nil {
 		repos = []int64{}
 	}
-	payload, err := json.Marshal(struct {
-		Name          string  `json:"name"`
-		Query         string  `json:"query"`
-		RepositoryIDs []int64 `json:"repositoryIds"`
-	}{Name: name, Query: query, RepositoryIDs: repos})
+	// Create and update requests share these fields.
+	payload, err := json.Marshal(apitypes.ViewsUpdateViewRequest{
+		Name: &name, Query: &query, RepositoryIds: &repos,
+	})
 	if err != nil {
 		return savedView{}, err
 	}
@@ -220,22 +295,22 @@ func (c *client) saveView(
 	if id != "" {
 		method, path = http.MethodPut, "views/"+url.PathEscape(id)
 	}
-	var result struct {
-		View savedView `json:"view"`
-	}
+	var result apitypes.ViewsViewEnvelope
 	err = c.requestBody(ctx, method, path, nil, bytes.NewReader(payload), &result)
 	if err == nil && result.View.Slug == "" {
 		err = errors.New("backend did not confirm the saved view")
 	}
-	return result.View, err
+	return fromView(result.View), err
 }
 
 func (c *client) views(ctx context.Context) ([]savedView, error) {
-	var result struct {
-		Views []savedView `json:"views"`
-	}
+	var result apitypes.ViewsListViewsResponse
 	err := c.request(ctx, http.MethodGet, "views", nil, &result)
-	return result.Views, err
+	var views []savedView
+	for _, v := range value(result.Views) {
+		views = append(views, fromView(v))
+	}
+	return views, err
 }
 
 func (c *client) list(
@@ -254,9 +329,13 @@ func (c *client) list(
 		}
 		params.Set("repos", strings.Join(ids, ","))
 	}
-	var result notificationPage
+	var result apitypes.NotificationsListNotificationsResponse
 	err := c.request(ctx, http.MethodGet, "notifications", params, &result)
-	return result, err
+	out := notificationPage{Total: int(result.Total), Page: result.Page, PageSize: result.PageSize}
+	for _, n := range value(result.Notifications) {
+		out.Items = append(out.Items, fromNotification(n))
+	}
+	return out, err
 }
 
 // enrichStatuses is optional: older backends and denied GitHub queries must not
@@ -271,42 +350,32 @@ func (c *client) enrichStatuses(ctx context.Context, items []notification) {
 	if len(ids) == 0 {
 		return
 	}
-	payload, err := json.Marshal(struct {
-		IDs []string `json:"githubIds"`
-	}{IDs: ids})
+	payload, err := json.Marshal(apitypes.NotificationsPullRequestLifecycleRequest{
+		GithubIds: &ids,
+	})
 	if err != nil {
 		return
 	}
-	var result struct {
-		Statuses map[string]struct {
-			State       string                `json:"state"`
-			Merged      bool                  `json:"merged"`
-			Draft       bool                  `json:"draft"`
-			ChecksState string                `json:"checksState"`
-			Checks      *types.CheckSummary   `json:"checks"`
-			Comments    *types.CommentSummary `json:"comments"`
-		} `json:"statuses"`
-	}
+	var result apitypes.NotificationsPullRequestLifecycleResponse
 	if err = c.requestBody(ctx, http.MethodPost, "notifications/pull-request-lifecycle",
 		nil, bytes.NewReader(payload), &result); err != nil {
 		return
 	}
+	statuses := value(result.Statuses)
 	for i := range items {
-		if status, ok := result.Statuses[items[i].GitHubID]; ok {
+		if status, ok := statuses[items[i].GitHubID]; ok {
 			items[i].State, items[i].Merged, items[i].Draft = status.State, status.Merged, status.Draft
-			items[i].ChecksState = status.ChecksState
-			items[i].Checks = status.Checks
-			items[i].Comments = status.Comments
+			items[i].ChecksState = value(status.ChecksState)
+			items[i].Checks = fromCheckSummary(status.Checks)
+			items[i].Comments = fromCommentSummary(status.Comments)
 		}
 	}
 }
 
 func (c *client) detail(ctx context.Context, id string) (notification, error) {
-	var result struct {
-		Notification notification `json:"notification"`
-	}
+	var result apitypes.NotificationsNotificationDetailResponse
 	err := c.request(ctx, http.MethodGet, "notifications/"+url.PathEscape(id), nil, &result)
-	return result.Notification, err
+	return fromNotification(result.Notification), err
 }
 
 func (c *client) act(ctx context.Context, id, action string) error {
@@ -314,9 +383,10 @@ func (c *client) act(ctx context.Context, id, action string) error {
 }
 
 func (c *client) snooze(ctx context.Context, id string, until time.Time) error {
-	payload, err := json.Marshal(struct {
-		SnoozedUntil string `json:"snoozedUntil"`
-	}{SnoozedUntil: until.UTC().Format(time.RFC3339)})
+	until = until.UTC()
+	payload, err := json.Marshal(apitypes.NotificationsSnoozeNotificationRequest{
+		SnoozedUntil: new(until.Format(time.RFC3339)),
+	})
 	if err != nil {
 		return err
 	}
@@ -331,9 +401,7 @@ func (c *client) snooze(ctx context.Context, id string, until time.Time) error {
 }
 
 func (c *client) pullRequestAction(ctx context.Context, id, action string) (string, error) {
-	var response struct {
-		Result string `json:"result"`
-	}
+	var response apitypes.NotificationsPullRequestActionResponse
 	err := c.request(
 		ctx,
 		http.MethodPost,

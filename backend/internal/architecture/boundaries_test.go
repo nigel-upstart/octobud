@@ -112,8 +112,6 @@ var allowed = map[string]string{
 	"internal/sync -> database/sql":                 "domain-types",
 	"internal/sync -> internal/github":              "github-port",
 	"internal/tray -> internal/api/navigation":      "composition-root",
-	"internal/tui -> internal/github/types":         "api-contract",
-	"internal/tui -> internal/models":               "api-contract",
 }
 
 func concat(groups ...[]string) []string {

@@ -201,3 +201,28 @@ func TestViewSaveReportsBackendErrors(t *testing.T) {
 	require.Equal(t, scope.Slug, m.scope.Slug, "a failed save keeps the current view")
 	require.False(t, m.saving)
 }
+
+// slugCases pins the backend's slug rules (models.Slugify). The same table is
+// in backend/internal/models/slug_test.go; keep the two in sync.
+var slugCases = []struct{ name, slug string }{
+	{"", ""},
+	{"   ", ""},
+	{"Inbox", "inbox"},
+	{"  My Reviews  ", "my-reviews"},
+	{"Team: Platform / Infra", "team-platform-infra"},
+	{"a--b__c", "a-b-c"},
+	{"--edge--", "edge"},
+	{"PRs 2024 Q3", "prs-2024-q3"},
+	{"Café Résumé", "caf-r-sum"},
+	{"修正🌿", ""},
+	{"tabs\tand\nnewlines", "tabs-and-newlines"},
+	{"KELVIN \u212a", "kelvin-k"},
+	{"already-a-slug", "already-a-slug"},
+	{"!!!", ""},
+}
+
+func TestSlugifyMatchesBackend(t *testing.T) {
+	for _, tc := range slugCases {
+		require.Equal(t, tc.slug, slugify(tc.name), "%q", tc.name)
+	}
+}

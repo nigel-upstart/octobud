@@ -1,0 +1,25 @@
+# Models for the operations the TUI calls, generated from the API contract.
+package: apitypes
+output: apitypes.gen.go
+generate:
+  models: true
+output-options:
+  include-operation-ids:
+    - listViews
+    - createView
+    - updateView
+    - listNotifications
+    - getNotification
+    - refreshPullRequestLifecycles
+    - markRead
+    - markUnread
+    - star
+    - unstar
+    - archive
+    - unarchive
+    - snooze
+    - approvePullRequest
+    - mergePullRequest
+    - markPullRequestReady
+    - convertPullRequestToDraft
+    - streamChanges
