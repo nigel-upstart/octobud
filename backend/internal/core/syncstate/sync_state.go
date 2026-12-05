@@ -42,11 +42,11 @@ func (s *Service) GetSyncState(ctx context.Context, userID string) (models.SyncS
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         state.LastSuccessfulPoll,
-		LatestNotificationAt:       state.LatestNotificationAt,
+		LastSuccessfulPoll:         models.NullTimePtr(state.LastSuccessfulPoll),
+		LatestNotificationAt:       models.NullTimePtr(state.LatestNotificationAt),
 		UpdatedAt:                  toTime(state.UpdatedAt),
-		InitialSyncCompletedAt:     state.InitialSyncCompletedAt,
-		OldestNotificationSyncedAt: state.OldestNotificationSyncedAt,
+		InitialSyncCompletedAt:     models.NullTimePtr(state.InitialSyncCompletedAt),
+		OldestNotificationSyncedAt: models.NullTimePtr(state.OldestNotificationSyncedAt),
 	}, nil
 }
 
@@ -112,10 +112,10 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         result.LastSuccessfulPoll,
-		LatestNotificationAt:       result.LatestNotificationAt,
+		LastSuccessfulPoll:         models.NullTimePtr(result.LastSuccessfulPoll),
+		LatestNotificationAt:       models.NullTimePtr(result.LatestNotificationAt),
 		UpdatedAt:                  toTime(result.UpdatedAt),
-		InitialSyncCompletedAt:     result.InitialSyncCompletedAt,
-		OldestNotificationSyncedAt: result.OldestNotificationSyncedAt,
+		InitialSyncCompletedAt:     models.NullTimePtr(result.InitialSyncCompletedAt),
+		OldestNotificationSyncedAt: models.NullTimePtr(result.OldestNotificationSyncedAt),
 	}, nil
 }

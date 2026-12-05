@@ -404,8 +404,8 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 
 			// Update last sync time
 			state, err := syncStateSvc.GetSyncState(ctx, userID)
-			if err == nil && state.LastSuccessfulPoll.Valid {
-				trayApp.SetLastSync(state.LastSuccessfulPoll.Time)
+			if err == nil && state.LastSuccessfulPoll != nil {
+				trayApp.SetLastSync(*state.LastSuccessfulPoll)
 			}
 			// Update unread count
 			unreadCount, err := getUnreadCount(ctx, store, userID)

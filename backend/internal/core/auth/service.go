@@ -22,6 +22,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
@@ -47,7 +48,7 @@ type AuthService interface {
 	UpdateUserUpdateSettings(ctx context.Context, settings *models.UpdateSettings) error
 	HasSyncSettings(ctx context.Context) (bool, error)
 	HasGitHubIdentity(ctx context.Context) (bool, error)
-	UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (*models.User, error)
+	UpdateUserMutedUntil(ctx context.Context, mutedUntil *time.Time) (*models.User, error)
 }
 
 // Service provides business logic for authentication operations
@@ -94,7 +95,7 @@ func (s *Service) GetUser(ctx context.Context) (*models.User, error) {
 		SyncSettings:      syncSettings,
 		RetentionSettings: retentionSettings,
 		UpdateSettings:    updateSettings,
-		MutedUntil:        user.MutedUntil,
+		MutedUntil:        models.NullTimePtr(user.MutedUntil),
 	}, nil
 }
 
@@ -229,9 +230,9 @@ func (s *Service) HasGitHubIdentity(ctx context.Context) (bool, error) {
 // UpdateUserMutedUntil updates the user's mute status
 func (s *Service) UpdateUserMutedUntil(
 	ctx context.Context,
-	mutedUntil sql.NullTime,
+	mutedUntil *time.Time,
 ) (*models.User, error) {
-	updatedUser, err := s.queries.UpdateUserMutedUntil(ctx, mutedUntil)
+	updatedUser, err := s.queries.UpdateUserMutedUntil(ctx, models.SQLNullTime(mutedUntil))
 	if err != nil {
 		return nil, fmt.Errorf("failed to update muted until: %w", err)
 	}
@@ -260,6 +261,6 @@ func (s *Service) UpdateUserMutedUntil(
 		SyncSettings:      syncSettings,
 		RetentionSettings: retentionSettings,
 		UpdateSettings:    updateSettings,
-		MutedUntil:        updatedUser.MutedUntil,
+		MutedUntil:        models.NullTimePtr(updatedUser.MutedUntil),
 	}, nil
 }

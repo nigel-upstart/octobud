@@ -54,8 +54,8 @@ func TestService_GetSyncState(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -67,8 +67,8 @@ func TestService_GetSyncState(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.False(t, state.LastSuccessfulPoll.Valid)
-				require.False(t, state.LatestNotificationAt.Valid)
+				require.Nil(t, state.LastSuccessfulPoll)
+				require.Nil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -142,8 +142,8 @@ func TestService_UpsertSyncState(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -246,10 +246,10 @@ func TestService_UpsertSyncStateWithInitialSync(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
-				require.True(t, state.InitialSyncCompletedAt.Valid)
-				require.True(t, state.OldestNotificationSyncedAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
+				require.NotNil(t, state.InitialSyncCompletedAt)
+				require.NotNil(t, state.OldestNotificationSyncedAt)
 			},
 		},
 		{
@@ -276,10 +276,10 @@ func TestService_UpsertSyncStateWithInitialSync(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
-				require.False(t, state.InitialSyncCompletedAt.Valid)
-				require.False(t, state.OldestNotificationSyncedAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
+				require.Nil(t, state.InitialSyncCompletedAt)
+				require.Nil(t, state.OldestNotificationSyncedAt)
 			},
 		},
 		{

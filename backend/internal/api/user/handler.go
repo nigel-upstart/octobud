@@ -18,7 +18,6 @@ package user
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -370,11 +369,11 @@ func (h *Handler) HandleGetMuteStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := MuteStatusResponse{
-		IsMuted: user.MutedUntil.Valid && user.MutedUntil.Time.After(time.Now()),
+		IsMuted: user.MutedUntil != nil && user.MutedUntil.After(time.Now()),
 	}
 
-	if user.MutedUntil.Valid && user.MutedUntil.Time.After(time.Now()) {
-		mutedUntilStr := user.MutedUntil.Time.Format(time.RFC3339)
+	if user.MutedUntil != nil && user.MutedUntil.After(time.Now()) {
+		mutedUntilStr := user.MutedUntil.Format(time.RFC3339)
 		response.MutedUntil = &mutedUntilStr
 	}
 
@@ -412,15 +411,18 @@ func (h *Handler) HandleSetMute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mutedUntilNullTime := sql.NullTime{Time: mutedUntil, Valid: true}
-	updatedUser, err := h.authSvc.UpdateUserMutedUntil(ctx, mutedUntilNullTime)
+	updatedUser, err := h.authSvc.UpdateUserMutedUntil(ctx, &mutedUntil)
 	if err != nil {
 		h.logger.Error("failed to update mute status", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to update mute status")
 		return
 	}
 
-	mutedUntilStr := updatedUser.MutedUntil.Time.Format(time.RFC3339)
+	var storedMutedUntil time.Time
+	if updatedUser.MutedUntil != nil {
+		storedMutedUntil = *updatedUser.MutedUntil
+	}
+	mutedUntilStr := storedMutedUntil.Format(time.RFC3339)
 	response := MuteStatusResponse{
 		MutedUntil: &mutedUntilStr,
 		IsMuted:    true,
@@ -433,8 +435,7 @@ func (h *Handler) HandleSetMute(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleClearMute(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	mutedUntilNullTime := sql.NullTime{Valid: false}
-	_, err := h.authSvc.UpdateUserMutedUntil(ctx, mutedUntilNullTime)
+	_, err := h.authSvc.UpdateUserMutedUntil(ctx, nil)
 	if err != nil {
 		h.logger.Error("failed to clear mute status", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to clear mute status")

@@ -69,7 +69,7 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 	}
 
 	// Determine if this is initial sync
-	isInitialSync := !state.InitialSyncCompletedAt.Valid
+	isInitialSync := state.InitialSyncCompletedAt == nil
 
 	// Pre-compute the 'since' timestamp for GitHub API
 	var sinceTimestamp *time.Time
@@ -82,8 +82,8 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 		// If InitialSyncDays is nil (all time), sinceTimestamp stays nil
 	} else {
 		// Regular sync: use the latest notification timestamp
-		if state.LatestNotificationAt.Valid {
-			t := state.LatestNotificationAt.Time
+		if state.LatestNotificationAt != nil {
+			t := *state.LatestNotificationAt
 			sinceTimestamp = &t
 		}
 		// If no LatestNotificationAt, sinceTimestamp stays nil
@@ -99,8 +99,8 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 		UnreadOnly:       syncSettings.InitialSyncUnreadOnly,
 	}
 
-	if state.OldestNotificationSyncedAt.Valid {
-		syncCtx.OldestNotificationSyncedAt = state.OldestNotificationSyncedAt.Time
+	if state.OldestNotificationSyncedAt != nil {
+		syncCtx.OldestNotificationSyncedAt = *state.OldestNotificationSyncedAt
 	}
 
 	s.logger.Debug("sync context prepared",
@@ -272,7 +272,7 @@ func (s *Service) IsInitialSyncComplete(ctx context.Context, userID string) (boo
 	if err != nil {
 		return false, err
 	}
-	return state.InitialSyncCompletedAt.Valid, nil
+	return state.InitialSyncCompletedAt != nil, nil
 }
 
 // ProcessNotification handles the complete processing of a single notification.

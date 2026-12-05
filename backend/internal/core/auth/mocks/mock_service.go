@@ -11,8 +11,8 @@ package mocks
 
 import (
 	context "context"
-	sql "database/sql"
 	reflect "reflect"
+	time "time"
 
 	models "github.com/octobud-hq/octobud/backend/internal/models"
 	gomock "go.uber.org/mock/gomock"
@@ -146,7 +146,7 @@ func (mr *MockAuthServiceMockRecorder) UpdateGitHubIdentity(ctx, githubUserID, g
 }
 
 // UpdateUserMutedUntil mocks base method.
-func (m *MockAuthService) UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (*models.User, error) {
+func (m *MockAuthService) UpdateUserMutedUntil(ctx context.Context, mutedUntil *time.Time) (*models.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserMutedUntil", ctx, mutedUntil)
 	ret0, _ := ret[0].(*models.User)

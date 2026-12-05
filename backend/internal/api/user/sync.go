@@ -159,12 +159,12 @@ func (h *Handler) HandleGetSyncState(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := SyncStateResponse{}
-	if state.OldestNotificationSyncedAt.Valid {
-		formatted := state.OldestNotificationSyncedAt.Time.Format(time.RFC3339)
+	if state.OldestNotificationSyncedAt != nil {
+		formatted := state.OldestNotificationSyncedAt.Format(time.RFC3339)
 		response.OldestNotificationSyncedAt = &formatted
 	}
-	if state.InitialSyncCompletedAt.Valid {
-		formatted := state.InitialSyncCompletedAt.Time.Format(time.RFC3339)
+	if state.InitialSyncCompletedAt != nil {
+		formatted := state.InitialSyncCompletedAt.Format(time.RFC3339)
 		response.InitialSyncCompletedAt = &formatted
 	}
 
@@ -254,7 +254,7 @@ func (h *Handler) HandleSyncOlder(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Check if we have an oldest notification timestamp
-		if !state.OldestNotificationSyncedAt.Valid {
+		if state.OldestNotificationSyncedAt == nil {
 			helpers.WriteError(
 				w,
 				http.StatusBadRequest,
@@ -263,7 +263,7 @@ func (h *Handler) HandleSyncOlder(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		untilTime = state.OldestNotificationSyncedAt.Time
+		untilTime = *state.OldestNotificationSyncedAt
 	}
 
 	// Queue the sync older job

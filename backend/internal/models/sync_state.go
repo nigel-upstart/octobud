@@ -16,15 +16,15 @@
 package models
 
 import (
-	"database/sql"
 	"time"
 )
 
 // SyncState represents the current sync state
+// Nil times have not happened yet.
 type SyncState struct {
-	LastSuccessfulPoll         sql.NullTime
-	LatestNotificationAt       sql.NullTime
+	LastSuccessfulPoll         *time.Time
+	LatestNotificationAt       *time.Time
 	UpdatedAt                  time.Time
-	InitialSyncCompletedAt     sql.NullTime
-	OldestNotificationSyncedAt sql.NullTime
+	InitialSyncCompletedAt     *time.Time
+	OldestNotificationSyncedAt *time.Time
 }

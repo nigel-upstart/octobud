@@ -898,7 +898,7 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						InitialSyncCompletedAt: nil,
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -933,7 +933,7 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						InitialSyncCompletedAt: nil,
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -970,8 +970,8 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: latestNotification},
-						InitialSyncCompletedAt: sql.NullTime{Valid: true, Time: completedAt},
+						LatestNotificationAt:   new(latestNotification),
+						InitialSyncCompletedAt: new(completedAt),
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -1137,8 +1137,8 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: time.Now()},
-						InitialSyncCompletedAt: sql.NullTime{Valid: true, Time: completedAt},
+						LatestNotificationAt:   new(time.Now()),
+						InitialSyncCompletedAt: new(completedAt),
 					}, nil)
 				return mockSyncState
 			},
@@ -1152,8 +1152,8 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: time.Now()},
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						LatestNotificationAt:   new(time.Now()),
+						InitialSyncCompletedAt: nil,
 					}, nil)
 				return mockSyncState
 			},
