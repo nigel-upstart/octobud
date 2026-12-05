@@ -156,8 +156,6 @@ func main() {
 }
 
 // runServer contains all the server initialization and lifecycle logic.
-//
-//nolint:gocyclo // cyclomatic complexity is high but function is cohesive
 func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) {
 	// Print startup banner
 	fmt.Println()
@@ -194,7 +192,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	dbConn, err := db.OpenDatabase(dsn)
 	if err != nil {
 		cancel()
-		//nolint:gocritic // exitAfterDefer: cancel() is called explicitly before log.Fatalf
+		// log.Fatalf skips deferred calls, so cancel explicitly first.
 		log.Fatalf("Failed to open database: %v", err)
 	}
 	defer func() {

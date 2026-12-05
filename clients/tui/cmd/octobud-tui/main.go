@@ -31,7 +31,8 @@ func main() {
 	}
 }
 
-//nolint:gosec // The TUI only passes validated HTTPS github.com URLs; no shell is used.
+// openBrowser opens url in the default browser. The TUI only passes
+// validated HTTPS github.com URLs; no shell is used.
 func openBrowser(ctx context.Context, url string) error {
 	switch runtime.GOOS {
 	case "darwin":

@@ -261,7 +261,7 @@ func (e *Evaluator) evaluateInCondition(notif *models.Notification, value string
 // - subject_number (cast to text for search)
 //
 
-func (e *Evaluator) evaluateFreeText( //nolint:gocyclo // The complexity is just due to the number of fields we check.
+func (e *Evaluator) evaluateFreeText(
 	notif *models.Notification,
 	repo *models.Repository,
 	text string,

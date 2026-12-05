@@ -63,7 +63,7 @@ func LoadOrGenerateKey(dataDir string) ([]byte, error) {
 	keyFile := filepath.Join(dataDir, KeyFileName)
 
 	// Try to read existing key
-	//nolint:gosec // G304: file path is controlled via dataDir parameter
+	// The file path is controlled via the dataDir parameter.
 	data, err := os.ReadFile(keyFile)
 	if err == nil {
 		return hex.DecodeString(strings.TrimSpace(string(data)))

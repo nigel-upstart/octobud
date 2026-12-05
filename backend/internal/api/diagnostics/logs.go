@@ -128,7 +128,7 @@ func addFileToZip(zw *zip.Writer, path string) error {
 	if err != nil {
 		return err
 	}
-	//nolint:errcheck // read-only file close: failure has no actionable handling
+	// Read-only file close: failure has no actionable handling
 	defer f.Close()
 
 	info, err := f.Stat()

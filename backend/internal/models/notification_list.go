@@ -17,7 +17,6 @@ package models
 
 // ListOptions captures the available filtering and pagination controls for listing notifications.
 type ListOptions struct {
-	//nolint:lll // Long comment with example
 	Query          string // Combined query string with key-value pairs and free text (e.g., "repo:cli/cli urgent PR -author:bot")
 	Page           int
 	PageSize       int

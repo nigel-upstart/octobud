@@ -68,7 +68,7 @@ func (c *DeviceFlowClient) RequestDeviceCode(
 		return nil, fmt.Errorf("failed to request device code: %w", err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body.
+		// Read-only response body.
 		_ = resp.Body.Close()
 	}()
 
@@ -106,7 +106,7 @@ func (c *DeviceFlowClient) RequestAccessToken(
 		return nil, fmt.Errorf("failed to poll for token: %w", err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body.
+		// Read-only response body.
 		_ = resp.Body.Close()
 	}()
 
@@ -179,7 +179,7 @@ func (v *TokenValidator) ValidateToken(
 		return "", "", fmt.Errorf("failed to connect to GitHub: %w", err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body.
+		// Read-only response body.
 		_ = resp.Body.Close()
 	}()
 

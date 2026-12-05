@@ -445,7 +445,6 @@ func (s *Service) DeleteView(
 
 	// Best effort: drop the view's repository default along with it. A failure here only
 	// leaves an orphaned row behind, which is harmless, so it does not fail the delete.
-	//nolint:errcheck // best-effort cleanup; an orphaned default row is harmless
 	_ = s.queries.SetViewRepositoryDefault(ctx, userID, viewID, nil)
 
 	return linkedRuleCount, nil

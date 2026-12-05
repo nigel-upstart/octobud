@@ -32,7 +32,6 @@ import (
 // pullRequestOpen is GitHub GraphQL's PullRequestState for open pull requests.
 const pullRequestOpen = "OPEN"
 
-//nolint:gocyclo // Bounded GraphQL batch construction and partial-result decoding stay together.
 func (c *clientImpl) FetchPullRequestLifecycles(
 	ctx context.Context,
 	refs []types.PullRequestRef,
@@ -115,7 +114,7 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 		return nil, err
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body.
+		// Read-only response body.
 		_ = resp.Body.Close()
 	}()
 	if resp.StatusCode != http.StatusOK {

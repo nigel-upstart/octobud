@@ -845,7 +845,7 @@ type DiscussionCommentsResponse struct {
 
 // FetchDiscussionComments retrieves comments for a discussion using GraphQL API.
 // Returns timeline events, hasNextPage, endCursor, and error.
-func (c *clientImpl) FetchDiscussionComments( //nolint:gocritic // Prefer in-line naming of results.
+func (c *clientImpl) FetchDiscussionComments(
 	ctx context.Context,
 	owner, repo string,
 	number, first int,

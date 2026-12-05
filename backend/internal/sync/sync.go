@@ -347,7 +347,6 @@ func (s *Service) ProcessNotification(
 			return errors.Join(ErrFailedToFetchSubject, fetchErr)
 		}
 		// Non-retriable error - log but don't fail, continue without subject data
-		//nolint:lll // Long warning message with multiple zap fields
 		s.logger.Warn("failed to fetch subject data (non-retriable, continuing without it)", zap.String("githubID", thread.ID), zap.String("subjectURL", thread.Subject.URL), zap.Error(fetchErr))
 	}
 
@@ -359,7 +358,6 @@ func (s *Service) ProcessNotification(
 			pullRequestID = db.NullInt64{Int64: pr.ID, Valid: true}
 		} else if prErr != nil {
 			// Log but don't fail - PR metadata is optional
-			//nolint:lll // Long warning message with multiple zap fields
 			s.logger.Warn("failed to upsert pull request metadata (continuing without it)", zap.String("githubID", thread.ID), zap.Int64("repoID", repo.ID), zap.Error(prErr))
 		}
 	}

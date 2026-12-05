@@ -44,7 +44,7 @@ func (c *client) followChanges(ctx context.Context, out chan<- backendEventMsg) 
 		return
 	}
 	defer func() {
-		//nolint:errcheck // Read-only stream; there is nothing to commit.
+		// Read-only stream; there is nothing to commit.
 		_ = resp.Body.Close()
 	}()
 	if resp.StatusCode != http.StatusOK {

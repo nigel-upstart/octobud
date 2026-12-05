@@ -231,7 +231,7 @@ func (c *clientImpl) pullRequestMergeMethod(
 		return "", err
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body.
+		// Read-only response body.
 		_ = resp.Body.Close()
 	}()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
@@ -294,7 +294,7 @@ func (c *clientImpl) restPullRequestAction(
 		return fmt.Errorf("github: execute pull request action: %w", err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body; there is nothing to commit.
+		// Read-only response body; there is nothing to commit.
 		_ = resp.Body.Close()
 	}()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
@@ -382,7 +382,7 @@ func (c *clientImpl) graphQL(
 		return fmt.Errorf("github: execute graphql action: %w", err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body; there is nothing to commit.
+		// Read-only response body; there is nothing to commit.
 		_ = resp.Body.Close()
 	}()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))

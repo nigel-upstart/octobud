@@ -14,7 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // Package api provides the API handling logic for the service.
-package api //nolint:revive // This is a package.
+package api
 
 import (
 	"github.com/go-chi/chi/v5"

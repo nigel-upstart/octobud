@@ -150,8 +150,6 @@ func (b *Builder) visitNotExpr(node *parse.NotExpr) (string, error) {
 }
 
 // visitTerm handles field:value terms by dispatching to the appropriate handler.
-//
-//nolint:gocyclo // Pure dispatch table - complexity is proportional to the number of supported fields.
 func (b *Builder) visitTerm(node *parse.Term) (string, error) {
 	field := strings.ToLower(strings.TrimSpace(node.Field))
 
@@ -614,9 +612,7 @@ func (b *Builder) requireRepoJoin() {
 	b.joins["LEFT JOIN repositories r ON r.id = n.repository_id"] = true
 }
 
-// requirePRJoin is kept for potential future use
-//
-//nolint:unused // Reserved for future PR-related queries
+// requirePRJoin is kept for future PR-related queries.
 func (b *Builder) requirePRJoin() {
 	b.joins["LEFT JOIN pull_requests pr ON pr.id = n.pull_request_id"] = true
 }

@@ -133,8 +133,6 @@ type lifecycleCandidate struct {
 // checked recently, and saves the ones that changed. IDs that aren't the
 // user's pull request notifications are ignored, so callers can't make it
 // fetch arbitrary pull requests. Callers bound the number of IDs.
-//
-//nolint:gocyclo // One locked, bounded batch preserves cache and conditional-write consistency.
 func (s *LifecycleService) Refresh(
 	ctx context.Context,
 	userID string,

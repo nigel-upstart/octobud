@@ -161,7 +161,6 @@ func (s *Service) DeleteTag(ctx context.Context, userID, tagID string) error {
 	s.changes.Changed()
 	// Best effort: drop the tag view's repository default along with it. An orphaned
 	// default row is harmless, so a cleanup failure does not fail the delete.
-	//nolint:errcheck // best-effort cleanup
 	_ = s.queries.SetViewRepositoryDefault(ctx, userID, models.TagViewKey(tagID), nil)
 	return nil
 }

@@ -551,7 +551,7 @@ func TestIntegration_SystemViews(t *testing.T) {
 // TestIntegration_FullSQL tests complete end-to-end SQL generation with exact expectations
 //
 
-func TestIntegration_FullSQL(t *testing.T) { //nolint:gocyclo // This is a test function.
+func TestIntegration_FullSQL(t *testing.T) {
 	tests := []struct {
 		name      string
 		input     string
@@ -1067,7 +1067,7 @@ func TestIntegration_InboxQueryExact(t *testing.T) {
 // TestIntegration_QueryContext tests the new explicit query context semantics
 //
 
-func TestIntegration_QueryContext(t *testing.T) { //nolint:gocyclo // This is a test function.
+func TestIntegration_QueryContext(t *testing.T) {
 	tests := []struct {
 		name           string
 		query          string

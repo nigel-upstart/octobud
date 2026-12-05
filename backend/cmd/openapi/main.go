@@ -35,7 +35,7 @@ func main() {
 		if *out == "" {
 			_, err = os.Stdout.Write(spec)
 		} else {
-			err = os.WriteFile(*out, spec, 0o644) //nolint:gosec // A committed, public spec.
+			err = os.WriteFile(*out, spec, 0o644) // A committed, public spec.
 		}
 	}
 	if err != nil {

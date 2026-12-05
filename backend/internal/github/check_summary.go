@@ -80,7 +80,7 @@ func (r *checkRollup) summary() *types.CheckSummary {
 				switch n.Conclusion {
 				case "SUCCESS", "NEUTRAL", "SKIPPED":
 					s.Passed++
-				//nolint:misspell // GitHub's GraphQL enum uses the double-L spelling.
+				// GitHub's GraphQL enum uses the double-L spelling.
 				case "FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE":
 					s.Failed++
 				default:

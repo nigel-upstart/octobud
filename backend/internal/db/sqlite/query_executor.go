@@ -116,7 +116,7 @@ func countNotificationsByRepository(
 	}
 	joins, where, args := buildQueryClauses(userID, query)
 
-	//nolint:gosec // G202: joins/where are compiler-controlled fragments; values are bound params
+	// joins/where are compiler-controlled fragments; values are bound params
 	countQuery := "SELECT n.repository_id, r.name, r.full_name, r.owner_login, " +
 		"r.owner_avatar_url, r.html_url, COUNT(*) AS total, " +
 		"SUM(CASE WHEN n.is_read = 0 THEN 1 ELSE 0 END) AS unread " +
@@ -303,7 +303,7 @@ func bulkUpdateByQuery(
 	joins, where, args := buildQueryClauses(userID, query)
 
 	// Use subquery to handle the alias properly
-	//nolint:gosec // G201: SQL string formatting is safe - setClause, joins, and where are controlled
+	// SQL string formatting is safe - setClause, joins, and where are controlled
 	sqlQuery := fmt.Sprintf(
 		"UPDATE notifications SET %s WHERE id IN (SELECT n.id FROM notifications n%s%s)",
 		setClause, joins, where,
@@ -341,7 +341,7 @@ func bulkSnoozeByQuery(
 	args = append(args, whereArgs...)
 
 	// Use subquery to handle the alias properly
-	//nolint:gosec // G201: SQL string formatting is safe - joins and where are controlled
+	// SQL string formatting is safe - joins and where are controlled
 	sqlQuery := fmt.Sprintf(
 		"UPDATE notifications SET snoozed_until = ?, "+
 			"snoozed_at = strftime('%%Y-%%m-%%dT%%H:%%M:%%SZ', 'now'), "+

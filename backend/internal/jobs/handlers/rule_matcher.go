@@ -150,7 +150,7 @@ type RuleMatcherInterface interface {
 }
 
 // ApplyRuleActions applies the actions specified by a rule to a notification
-func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is high but straightforward.
+func (rm *RuleMatcher) ApplyRuleActions(
 	ctx context.Context,
 	userID string,
 	githubID string,

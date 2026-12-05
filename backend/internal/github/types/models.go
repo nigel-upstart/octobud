@@ -14,7 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // Package types provides the types for the GitHub API.
-package types //nolint:revive // Sigh.
+package types
 
 import (
 	"encoding/json"

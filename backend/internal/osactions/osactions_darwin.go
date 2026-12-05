@@ -66,9 +66,8 @@ end tell`, appPath)
 	// Escape the script for shell execution - replace single quotes with a shell-safe escape sequence
 	escapedScript := strings.ReplaceAll(script, "'", "'\"'\"'")
 	shellCmd := fmt.Sprintf("osascript -e '%s' > /dev/null 2>&1 &", escapedScript)
-	//nolint:gosec,noctx
-	// G204: shellCmd is constructed from controlled input (hardcoded script template + appPath constant).
-	// noctx: We intentionally avoid context here so the restart process isn't canceled.
+	// shellCmd is constructed from controlled input (hardcoded script template + appPath constant).
+	// We intentionally avoid a context here so the restart process isn't canceled.
 	cmd := exec.Command("sh", "-c", shellCmd)
 
 	// Create a new process group so the shell (and its children) survive parent termination
@@ -149,7 +148,7 @@ func (s *service) activateSafariTab(
 		return "false"
 	`, escapedURL, navigateScript)
 
-	//nolint:gosec // G204: osascript is a standard macOS utility, the script variable is controlled
+	// osascript is a standard macOS utility; the script variable is controlled.
 	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	output, err := cmd.Output()
 	if err != nil {
@@ -206,7 +205,7 @@ func (s *service) activateChromeTab(
 		return "false"
 	`, escapedURL, navigateScript)
 
-	//nolint:gosec // G204: osascript is a standard macOS utility, the script variable is controlled
+	// osascript is a standard macOS utility; the script variable is controlled.
 	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	output, err := cmd.Output()
 	if err != nil {
@@ -228,7 +227,7 @@ func (s *service) GetInstalledAppVersion(ctx context.Context) (string, error) {
 	if plistPath == "" {
 		return version.Get(), nil
 	}
-	//nolint:gosec // G304: path is derived from the running executable, not user input.
+	// The path is derived from the running executable, not user input.
 	data, err := os.ReadFile(plistPath)
 	if err != nil {
 		return "", fmt.Errorf("failed to read Info.plist: %w", err)

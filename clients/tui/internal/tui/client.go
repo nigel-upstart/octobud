@@ -236,7 +236,7 @@ func (c *client) requestBody(
 		return fmt.Errorf("can't reach Octobud at %s: %w", c.base.Host, err)
 	}
 	defer func() {
-		//nolint:errcheck // Read-only response body; there is nothing to commit.
+		// Read-only response body; there is nothing to commit.
 		_ = resp.Body.Close()
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {

@@ -332,7 +332,7 @@ func (s *Store) BulkSnoozeNotifications(
 		placeholders[i] = "?"
 		args = append(args, id)
 	}
-	//nolint:gosec // G201: SQL string formatting is safe - placeholders are generated from slice length
+	// SQL string formatting is safe - placeholders are generated from slice length
 	query := fmt.Sprintf(
 		`UPDATE notifications SET snoozed_until = ?, `+
 			`snoozed_at = strftime('%%Y-%%m-%%dT%%H:%%M:%%SZ', 'now'), `+
@@ -474,7 +474,7 @@ func (s *Store) bulkUpdate(
 		placeholders[i] = "?"
 		args = append(args, id)
 	}
-	//nolint:gosec // G201: SQL string formatting is safe - setClause and placeholders are controlled
+	// SQL string formatting is safe - setClause and placeholders are controlled
 	query := fmt.Sprintf(
 		`UPDATE notifications SET %s WHERE user_id = ? AND github_id IN (%s)`,
 		setClause,
@@ -1761,7 +1761,7 @@ func (s *Store) ReplaceNotificationMetadata(
 		if err != nil {
 			return err
 		}
-		defer tx.Rollback() //nolint:errcheck
+		defer tx.Rollback()
 
 		qtx := s.q.WithTx(tx)
 

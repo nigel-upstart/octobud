@@ -76,7 +76,7 @@ func TestEventStream(t *testing.T) {
 	server.Start()
 	t.Cleanup(server.Close)
 
-	resp, err := http.Get(server.URL) //nolint:noctx // Closed by test cleanup.
+	resp, err := http.Get(server.URL) // Closed by test cleanup.
 	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
 	require.Equal(t, "text/event-stream", resp.Header.Get("Content-Type"))
