@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -91,7 +90,7 @@ func (s *Service) SnoozeNotification(
 
 	return s.queries.SnoozeNotification(ctx, userID, db.SnoozeNotificationParams{
 		GithubID:     githubID,
-		SnoozedUntil: sql.NullTime{Time: t, Valid: true},
+		SnoozedUntil: db.NullTime{Time: t, Valid: true},
 	})
 }
 

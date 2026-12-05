@@ -115,7 +115,7 @@ func TestHandlerPullRequestActions(t *testing.T) {
 				GetByGithubID(gomock.Any(), "test-user-id", "id").
 				Return(db.Notification{
 					SubjectType: "PullRequest",
-					SubjectURL: sql.NullString{
+					SubjectURL: db.NullString{
 						String: "https://api.github.com/repos/Octobud/Octobud/pulls/12",
 						Valid:  true,
 					},
@@ -843,12 +843,12 @@ func TestHandlerDraftChanges(t *testing.T) {
 				Return(db.Notification{
 					GithubID:    "id",
 					SubjectType: "PullRequest",
-					SubjectURL: sql.NullString{
+					SubjectURL: db.NullString{
 						String: "https://api.github.com/repos/Octobud/Octobud/pulls/12",
 						Valid:  true,
 					},
-					SubjectState: sql.NullString{String: "open", Valid: true},
-					SubjectDraft: sql.NullBool{Bool: !tt.toDraft, Valid: true},
+					SubjectState: db.NullString{String: "open", Valid: true},
+					SubjectDraft: db.NullBool{Bool: !tt.toDraft, Valid: true},
 				}, nil)
 			auth.EXPECT().GetUser(gomock.Any()).
 				Return(&models.User{GithubUserID: "test-user-id"}, nil).AnyTimes()

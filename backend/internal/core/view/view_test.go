@@ -125,7 +125,7 @@ func TestService_CreateView(t *testing.T) {
 					ID:    "1",
 					Name:  name,
 					Slug:  "my-view",
-					Query: sql.NullString{String: query, Valid: true},
+					Query: db.NullString{String: query, Valid: true},
 				}
 				m.EXPECT().
 					CreateView(gomock.Any(), "test-user-id", gomock.Any()).

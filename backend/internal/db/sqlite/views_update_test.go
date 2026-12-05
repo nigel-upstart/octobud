@@ -32,8 +32,8 @@ func TestUpdateViewLeavesUnsetFieldsUnchanged(t *testing.T) {
 		Name:      "My PRs",
 		Slug:      "my-prs",
 		IsDefault: int64(1),
-		Icon:      sql.NullString{String: "✨", Valid: true},
-		Query:     sql.NullString{String: "author:me", Valid: true},
+		Icon:      db.NullString{String: "✨", Valid: true},
+		Query:     db.NullString{String: "author:me", Valid: true},
 	})
 	require.NoError(t, err)
 	require.True(t, created.IsDefault)
@@ -41,7 +41,7 @@ func TestUpdateViewLeavesUnsetFieldsUnchanged(t *testing.T) {
 	// Changing only the query (e.g. an overwrite or edit) keeps the default.
 	updated, err := store.UpdateView(ctx, user, db.UpdateViewParams{
 		ID:    created.ID,
-		Query: sql.NullString{String: "author:me is:unread", Valid: true},
+		Query: db.NullString{String: "author:me is:unread", Valid: true},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "My PRs", updated.Name)
@@ -53,7 +53,7 @@ func TestUpdateViewLeavesUnsetFieldsUnchanged(t *testing.T) {
 	// Changing only the default flag keeps the name, slug, icon, and query.
 	updated, err = store.UpdateView(ctx, user, db.UpdateViewParams{
 		ID:        created.ID,
-		IsDefault: sql.NullBool{Bool: false, Valid: true},
+		IsDefault: db.NullBool{Bool: false, Valid: true},
 	})
 	require.NoError(t, err)
 	require.False(t, updated.IsDefault)
@@ -65,12 +65,12 @@ func TestUpdateViewLeavesUnsetFieldsUnchanged(t *testing.T) {
 	// A second view can be updated the same way without name collisions.
 	other, err := store.CreateView(ctx, user, db.CreateViewParams{
 		Name: "open", Slug: "open", IsDefault: int64(0),
-		Query: sql.NullString{String: "state:open", Valid: true},
+		Query: db.NullString{String: "state:open", Valid: true},
 	})
 	require.NoError(t, err)
 	other, err = store.UpdateView(ctx, user, db.UpdateViewParams{
 		ID:        other.ID,
-		IsDefault: sql.NullBool{Bool: true, Valid: true},
+		IsDefault: db.NullBool{Bool: true, Valid: true},
 	})
 	require.NoError(t, err)
 	require.True(t, other.IsDefault)
@@ -79,8 +79,8 @@ func TestUpdateViewLeavesUnsetFieldsUnchanged(t *testing.T) {
 	// Explicit values still apply.
 	renamed, err := store.UpdateView(ctx, user, db.UpdateViewParams{
 		ID:   created.ID,
-		Name: sql.NullString{String: "Mine", Valid: true},
-		Slug: sql.NullString{String: "mine", Valid: true},
+		Name: db.NullString{String: "Mine", Valid: true},
+		Slug: db.NullString{String: "mine", Valid: true},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "Mine", renamed.Name)

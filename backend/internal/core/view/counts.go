@@ -18,10 +18,10 @@ package view
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 
+	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
@@ -35,7 +35,7 @@ var (
 func (s *Service) calculateViewUnreadCount(
 	ctx context.Context,
 	userID string,
-	viewQuery sql.NullString,
+	viewQuery db.NullString,
 ) (int64, error) {
 	queryStr := ""
 	if viewQuery.Valid {

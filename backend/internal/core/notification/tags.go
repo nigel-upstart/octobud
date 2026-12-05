@@ -103,13 +103,13 @@ func (s *Service) AssignTagByName(
 			}
 
 			// Use indigo as default color
-			defaultColor := sql.NullString{String: "#6366f1", Valid: true}
+			defaultColor := db.NullString{String: "#6366f1", Valid: true}
 
 			tag, err = s.queries.UpsertTag(ctx, userID, db.UpsertTagParams{
 				Name:        tagName,
 				Slug:        slug,
 				Color:       defaultColor,
-				Description: sql.NullString{}, // Empty description
+				Description: db.NullString{}, // Empty description
 			})
 			if err != nil {
 				return db.Notification{}, errors.Join(ErrFailedToCreateTag, err)

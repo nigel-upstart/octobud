@@ -119,11 +119,11 @@ func seed(t *testing.T, store db.Store) {
 	t.Helper()
 	ctx := t.Context()
 	repo, err := store.UpsertRepository(ctx, userID, db.UpsertRepositoryParams{
-		GithubID:   sql.NullInt64{Int64: 42, Valid: true},
+		GithubID:   db.NullInt64{Int64: 42, Valid: true},
 		Name:       "hello",
 		FullName:   "octo/hello",
-		OwnerLogin: sql.NullString{String: "octo", Valid: true},
-		Private:    sql.NullBool{Valid: true},
+		OwnerLogin: db.NullString{String: "octo", Valid: true},
+		Private:    db.NullBool{Valid: true},
 		Raw:        db.NullRawMessage{RawMessage: []byte(`{"id":42}`), Valid: true},
 	})
 	require.NoError(t, err)
@@ -133,21 +133,21 @@ func seed(t *testing.T, store db.Store) {
 		RepositoryID:    repo.ID,
 		SubjectType:     "PullRequest",
 		SubjectTitle:    "Add a feature",
-		SubjectURL:      sql.NullString{String: prAPIURL, Valid: true},
-		Reason:          sql.NullString{String: "review_requested", Valid: true},
-		GithubUnread:    sql.NullBool{Bool: true, Valid: true},
-		GithubUpdatedAt: sql.NullTime{Time: now, Valid: true},
+		SubjectURL:      db.NullString{String: prAPIURL, Valid: true},
+		Reason:          db.NullString{String: "review_requested", Valid: true},
+		GithubUnread:    db.NullBool{Bool: true, Valid: true},
+		GithubUpdatedAt: db.NullTime{Time: now, Valid: true},
 		Payload:         db.NullRawMessage{RawMessage: []byte(`{"id":"thread-1"}`), Valid: true},
 		SubjectRaw: db.NullRawMessage{
 			RawMessage: []byte(`{"body":"Hi","html_url":"https://github.com/octo/hello/pull/7"}`),
 			Valid:      true,
 		},
-		SubjectFetchedAt: sql.NullTime{Time: now, Valid: true},
-		AuthorLogin:      sql.NullString{String: "hubot", Valid: true},
-		SubjectNumber:    sql.NullInt32{Int32: 7, Valid: true},
-		SubjectState:     sql.NullString{String: "open", Valid: true},
-		SubjectMerged:    sql.NullBool{Valid: true},
-		SubjectDraft:     sql.NullBool{Valid: true},
+		SubjectFetchedAt: db.NullTime{Time: now, Valid: true},
+		AuthorLogin:      db.NullString{String: "hubot", Valid: true},
+		SubjectNumber:    db.NullInt32{Int32: 7, Valid: true},
+		SubjectState:     db.NullString{String: "open", Valid: true},
+		SubjectMerged:    db.NullBool{Valid: true},
+		SubjectDraft:     db.NullBool{Valid: true},
 	})
 	require.NoError(t, err)
 	_, err = store.UpsertNotification(ctx, userID, db.UpsertNotificationParams{
@@ -155,7 +155,7 @@ func seed(t *testing.T, store db.Store) {
 		RepositoryID:    repo.ID,
 		SubjectType:     "Issue",
 		SubjectTitle:    "A bug",
-		GithubUpdatedAt: sql.NullTime{Time: now.Add(-time.Hour), Valid: true},
+		GithubUpdatedAt: db.NullTime{Time: now.Add(-time.Hour), Valid: true},
 	})
 	require.NoError(t, err)
 }

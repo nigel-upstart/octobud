@@ -17,7 +17,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 )
 
 //go:generate mockgen -source=store.go -destination=mocks/mock_store.go -package=mocks
@@ -185,7 +184,7 @@ type Store interface {
 	UpdateView(ctx context.Context, userID string, arg UpdateViewParams) (View, error)
 	DeleteView(ctx context.Context, userID, id string) (int64, error)
 	UpdateViewOrder(ctx context.Context, userID string, arg UpdateViewOrderParams) error
-	GetRulesByViewID(ctx context.Context, userID string, viewID sql.NullString) ([]Rule, error)
+	GetRulesByViewID(ctx context.Context, userID string, viewID NullString) ([]Rule, error)
 
 	// Rule methods (IDs are now UUIDs/strings)
 	GetRule(ctx context.Context, userID, id string) (Rule, error)
@@ -274,11 +273,11 @@ type Store interface {
 	CreateUser(ctx context.Context) (User, error)
 	UpdateUserGitHubIdentity(ctx context.Context, arg UpdateUserGitHubIdentityParams) (User, error)
 	UpdateUserSyncSettings(ctx context.Context, syncSettings NullRawMessage) (User, error)
-	UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted sql.NullString) (User, error)
+	UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted NullString) (User, error)
 	ClearUserGitHubToken(ctx context.Context) (User, error)
-	UpdateUserRetentionSettings(ctx context.Context, retentionSettings sql.NullString) (User, error)
+	UpdateUserRetentionSettings(ctx context.Context, retentionSettings NullString) (User, error)
 	UpdateUserUpdateSettings(ctx context.Context, updateSettings NullRawMessage) (User, error)
-	UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (User, error)
+	UpdateUserMutedUntil(ctx context.Context, mutedUntil NullTime) (User, error)
 
 	// Storage management methods
 	GetStorageStats(ctx context.Context, userID string) (StorageStats, error)

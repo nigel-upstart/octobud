@@ -16,7 +16,6 @@
 package eval
 
 import (
-	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
@@ -47,9 +46,9 @@ func TestEvaluator_RelativeUpdated(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			notif := &db.Notification{
-				GithubUpdatedAt: sql.NullTime{Time: tc.stamp, Valid: !tc.stamp.IsZero()},
+				GithubUpdatedAt: db.NullTime{Time: tc.stamp, Valid: !tc.stamp.IsZero()},
 				ImportedAt:      now,
-				SnoozedUntil:    sql.NullTime{Time: now.Add(time.Hour), Valid: true},
+				SnoozedUntil:    db.NullTime{Time: now.Add(time.Hour), Valid: true},
 			}
 			if got := older.matchesAt(notif, nil, now); got != tc.older {
 				t.Errorf("updated:>30m = %v, want %v", got, tc.older)
@@ -63,7 +62,7 @@ func TestEvaluator_RelativeUpdated(t *testing.T) {
 		})
 	}
 
-	notif := &db.Notification{GithubUpdatedAt: sql.NullTime{Time: cutoff, Valid: true}}
+	notif := &db.Notification{GithubUpdatedAt: db.NullTime{Time: cutoff, Valid: true}}
 	if !older.matchesAt(notif, nil, now.Add(time.Second)) {
 		t.Error("a notification should age into the same evaluator after crossing the cutoff")
 	}
@@ -316,17 +315,17 @@ func TestEvaluator_evaluateIsCondition(t *testing.T) {
 		{"unstarred", &db.Notification{Starred: false}, "unstarred", true},
 		{
 			"snoozed",
-			&db.Notification{SnoozedUntil: sql.NullTime{Valid: true, Time: now.Add(1 * time.Hour)}},
+			&db.Notification{SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)}},
 			"snoozed",
 			true,
 		},
 		{
 			"unsnoozed",
-			&db.Notification{SnoozedUntil: sql.NullTime{Valid: false}},
+			&db.Notification{SnoozedUntil: db.NullTime{Valid: false}},
 			"unsnoozed",
 			true,
 		},
-		{"active", &db.Notification{SnoozedUntil: sql.NullTime{Valid: false}}, "active", true},
+		{"active", &db.Notification{SnoozedUntil: db.NullTime{Valid: false}}, "active", true},
 		{"filtered", &db.Notification{Filtered: true}, "filtered", true},
 		{"unknown", &db.Notification{}, "unknown", true}, // Unknown values default to true
 	}
@@ -357,7 +356,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 				Archived:     false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			"inbox",
 			true,
@@ -402,7 +401,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 			"snoozed - matches",
 
 			&db.Notification{
-				SnoozedUntil: sql.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
+				SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
 				Archived:     false,
 				Muted:        false,
 			},
@@ -412,7 +411,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 		{
 			"snoozed - not snoozed",
 			&db.Notification{
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Archived:     false,
 				Muted:        false,
 			},
@@ -425,7 +424,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 				Filtered:     true,
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			"filtered",
 			true,
@@ -436,7 +435,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 				Filtered:     true,
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			"filtered",
 			false,
@@ -447,7 +446,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 				Filtered:     true,
 				Archived:     false,
 				Muted:        true,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			"filtered",
 			false,
@@ -458,7 +457,7 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 				Filtered:     true,
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
+				SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
 			},
 			"filtered",
 			false,
@@ -523,7 +522,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		{
 			name: "author matches",
 			notif: &db.Notification{
-				AuthorLogin: sql.NullString{Valid: true, String: "username"},
+				AuthorLogin: db.NullString{Valid: true, String: "username"},
 			},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"username"}},
@@ -532,7 +531,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		{
 			name: "author does not match different author",
 			notif: &db.Notification{
-				AuthorLogin: sql.NullString{Valid: true, String: "username"},
+				AuthorLogin: db.NullString{Valid: true, String: "username"},
 			},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"other"}},
@@ -540,7 +539,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		},
 		{
 			name:     "author does not match when author is invalid",
-			notif:    &db.Notification{AuthorLogin: sql.NullString{Valid: false}},
+			notif:    &db.Notification{AuthorLogin: db.NullString{Valid: false}},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"username"}},
 			expected: false,
@@ -577,7 +576,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		{
 			name: "reason matches",
 			notif: &db.Notification{
-				Reason: sql.NullString{Valid: true, String: "review_requested"},
+				Reason: db.NullString{Valid: true, String: "review_requested"},
 			},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"review_requested"}},
@@ -586,7 +585,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		{
 			name: "reason does not match different reason",
 			notif: &db.Notification{
-				Reason: sql.NullString{Valid: true, String: "review_requested"},
+				Reason: db.NullString{Valid: true, String: "review_requested"},
 			},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"mention"}},
@@ -594,7 +593,7 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		},
 		{
 			name:     "reason does not match when reason is invalid",
-			notif:    &db.Notification{Reason: sql.NullString{Valid: false}},
+			notif:    &db.Notification{Reason: db.NullString{Valid: false}},
 			repo:     &db.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"review_requested"}},
 			expected: false,
@@ -655,8 +654,8 @@ func TestEvaluator_evaluateFreeText(t *testing.T) {
 	baseNotif := &db.Notification{
 		SubjectTitle: "Fix authentication bug",
 		SubjectType:  "PullRequest",
-		AuthorLogin:  sql.NullString{Valid: true, String: "developer"},
-		SubjectState: sql.NullString{Valid: true, String: "open"},
+		AuthorLogin:  db.NullString{Valid: true, String: "developer"},
+		SubjectState: db.NullString{Valid: true, String: "open"},
 		SubjectRaw:   db.NullRawMessage{Valid: true, RawMessage: stateJSON},
 	}
 	repo := &db.Repository{FullName: "owner/repo-name"}
@@ -708,7 +707,7 @@ func TestEvaluator_evaluateFreeText(t *testing.T) {
 			notif: &db.Notification{
 				SubjectTitle: "Fix bug",
 				SubjectType:  "Issue",
-				SubjectState: sql.NullString{Valid: false}, // Not set
+				SubjectState: db.NullString{Valid: false}, // Not set
 				SubjectRaw:   db.NullRawMessage{Valid: true, RawMessage: stateJSON},
 			},
 			repo:     repo,
@@ -749,7 +748,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},
@@ -761,7 +760,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     true,
 			},
 			repo:     &db.Repository{},
@@ -773,7 +772,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},
@@ -792,7 +791,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     true,
 			},
 			repo:     &db.Repository{FullName: "owner/test"},
@@ -804,7 +803,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        true,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},
@@ -816,7 +815,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{FullName: "owner/test"},
@@ -828,7 +827,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{FullName: "owner/test"},
@@ -840,7 +839,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},
@@ -852,7 +851,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     true,
 			},
 			repo:     &db.Repository{},
@@ -864,7 +863,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Muted:        true,
 				Archived:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},
@@ -876,7 +875,7 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 			notif: &db.Notification{
 				Muted:        false,
 				Archived:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 				Filtered:     false,
 			},
 			repo:     &db.Repository{},

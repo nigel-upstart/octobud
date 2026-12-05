@@ -16,7 +16,6 @@
 package query
 
 import (
-	"database/sql"
 	"testing"
 	"time"
 
@@ -43,7 +42,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "",
 			wantDismissed: []string{"archive", "mute", "snooze", "filter"},
@@ -56,7 +55,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "",
 			wantDismissed: []string{}, // Already archived, so doesn't match inbox query
@@ -71,7 +70,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "in:inbox",
 			wantDismissed: []string{"archive", "mute", "snooze", "filter"},
@@ -88,7 +87,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "in:archive",
 			wantDismissed: []string{"unarchive", "mute"},
@@ -103,7 +102,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "in:anywhere",
 			wantDismissed: []string{},
@@ -126,7 +125,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "in:anywhere",
 			wantDismissed: []string{},
@@ -151,7 +150,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: true, Time: now.Add(24 * time.Hour)},
+				SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(24 * time.Hour)},
 			},
 			query:         "in:snoozed",
 			wantDismissed: []string{"unsnooze", "mute", "archive"},
@@ -164,7 +163,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "in:snoozed",
 			wantDismissed: []string{}, // Not snoozed, so doesn't match query
@@ -179,7 +178,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:          "is:read",
 			wantNotDismiss: []string{"read", "unread"},
@@ -194,7 +193,7 @@ func TestComputeActionHints(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "repo:repo",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only
@@ -261,7 +260,7 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     true, // Filtered notifications excluded by inbox defaults
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "",
 			wantDismissed: []string{}, // Already filtered, so doesn't match empty query (inbox defaults)
@@ -274,7 +273,7 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query: "",
 			wantDismissed: []string{
@@ -292,7 +291,7 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "is:filtered",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only
@@ -305,7 +304,7 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     true,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: db.NullTime{Valid: false},
 			},
 			query:         "is:filtered",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only

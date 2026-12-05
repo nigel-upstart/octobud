@@ -44,8 +44,8 @@ func TestService_GetSyncState(t *testing.T) {
 				now := time.Now().UTC()
 				expectedState := db.GetSyncStateRow{
 					ID:                   1,
-					LastSuccessfulPoll:   sql.NullTime{Time: now, Valid: true},
-					LatestNotificationAt: sql.NullTime{Time: now, Valid: true},
+					LastSuccessfulPoll:   db.NullTime{Time: now, Valid: true},
+					LatestNotificationAt: db.NullTime{Time: now, Valid: true},
 					UpdatedAt:            now,
 				}
 				m.EXPECT().

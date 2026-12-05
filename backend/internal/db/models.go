@@ -16,7 +16,6 @@
 package db
 
 import (
-	"database/sql"
 	"encoding/json"
 	"time"
 )
@@ -27,38 +26,38 @@ type Notification struct {
 	UserID                  string
 	GithubID                string
 	RepositoryID            int64
-	PullRequestID           sql.NullInt64
+	PullRequestID           NullInt64
 	SubjectType             string
 	SubjectTitle            string
-	SubjectURL              sql.NullString
-	SubjectLatestCommentURL sql.NullString
-	Reason                  sql.NullString
+	SubjectURL              NullString
+	SubjectLatestCommentURL NullString
+	Reason                  NullString
 	Archived                bool
-	GithubUnread            sql.NullBool
-	GithubUpdatedAt         sql.NullTime
-	GithubLastReadAt        sql.NullTime
-	GithubURL               sql.NullString
-	GithubSubscriptionURL   sql.NullString
+	GithubUnread            NullBool
+	GithubUpdatedAt         NullTime
+	GithubLastReadAt        NullTime
+	GithubURL               NullString
+	GithubSubscriptionURL   NullString
 	ImportedAt              time.Time
 	Payload                 NullRawMessage
 	SubjectRaw              NullRawMessage
-	SubjectFetchedAt        sql.NullTime
-	AuthorLogin             sql.NullString
-	AuthorID                sql.NullInt64
+	SubjectFetchedAt        NullTime
+	AuthorLogin             NullString
+	AuthorID                NullInt64
 	IsRead                  bool
 	Muted                   bool
-	SnoozedUntil            sql.NullTime
+	SnoozedUntil            NullTime
 	EffectiveSortDate       time.Time
-	SnoozedAt               sql.NullTime
+	SnoozedAt               NullTime
 	Starred                 bool
 	Filtered                bool
 	TagIDs                  []string // Changed from []int64 to []string for UUID tags
-	SubjectNumber           sql.NullInt32
-	SubjectState            sql.NullString
-	SubjectMerged           sql.NullBool
-	SubjectStateReason      sql.NullString
-	SubjectDraft            sql.NullBool
-	TimelineLastSeenAt      sql.NullTime
+	SubjectNumber           NullInt32
+	SubjectState            NullString
+	SubjectMerged           NullBool
+	SubjectStateReason      NullString
+	SubjectDraft            NullBool
+	TimelineLastSeenAt      NullTime
 }
 
 // NotificationLabel represents a GitHub label associated with a notification's subject.
@@ -111,19 +110,19 @@ type PullRequest struct {
 	ID           int64
 	UserID       string
 	RepositoryID int64
-	GithubID     sql.NullInt64
-	NodeID       sql.NullString
+	GithubID     NullInt64
+	NodeID       NullString
 	Number       int32
-	Title        sql.NullString
-	State        sql.NullString
-	Draft        sql.NullBool
-	Merged       sql.NullBool
-	AuthorLogin  sql.NullString
-	AuthorID     sql.NullInt64
-	CreatedAt    sql.NullTime
-	UpdatedAt    sql.NullTime
-	ClosedAt     sql.NullTime
-	MergedAt     sql.NullTime
+	Title        NullString
+	State        NullString
+	Draft        NullBool
+	Merged       NullBool
+	AuthorLogin  NullString
+	AuthorID     NullInt64
+	CreatedAt    NullTime
+	UpdatedAt    NullTime
+	ClosedAt     NullTime
+	MergedAt     NullTime
 	Raw          NullRawMessage
 }
 
@@ -131,26 +130,26 @@ type PullRequest struct {
 type Repository struct {
 	ID             int64
 	UserID         string
-	GithubID       sql.NullInt64
-	NodeID         sql.NullString
+	GithubID       NullInt64
+	NodeID         NullString
 	Name           string
 	FullName       string
-	OwnerLogin     sql.NullString
-	OwnerID        sql.NullInt64
-	Private        sql.NullBool
-	Description    sql.NullString
-	HTMLURL        sql.NullString
-	Fork           sql.NullBool
-	Visibility     sql.NullString
-	DefaultBranch  sql.NullString
-	Archived       sql.NullBool
-	Disabled       sql.NullBool
-	PushedAt       sql.NullTime
-	CreatedAt      sql.NullTime
-	UpdatedAt      sql.NullTime
+	OwnerLogin     NullString
+	OwnerID        NullInt64
+	Private        NullBool
+	Description    NullString
+	HTMLURL        NullString
+	Fork           NullBool
+	Visibility     NullString
+	DefaultBranch  NullString
+	Archived       NullBool
+	Disabled       NullBool
+	PushedAt       NullTime
+	CreatedAt      NullTime
+	UpdatedAt      NullTime
 	Raw            NullRawMessage
-	OwnerAvatarURL sql.NullString
-	OwnerHTMLURL   sql.NullString
+	OwnerAvatarURL NullString
+	OwnerHTMLURL   NullString
 }
 
 // Rule represents a rule
@@ -158,27 +157,27 @@ type Rule struct {
 	ID           string // UUID
 	UserID       string
 	Name         string
-	Description  sql.NullString
-	Query        sql.NullString
+	Description  NullString
+	Query        NullString
 	Enabled      bool
 	Actions      json.RawMessage
 	DisplayOrder int32
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	ViewID       sql.NullString // References views.id (UUID)
+	ViewID       NullString // References views.id (UUID)
 }
 
 // SyncState represents a sync state
 type SyncState struct {
 	ID                         int64
 	UserID                     string
-	LastSuccessfulPoll         sql.NullTime
-	LastNotificationEtag       sql.NullString
+	LastSuccessfulPoll         NullTime
+	LastNotificationEtag       NullString
 	CreatedAt                  time.Time
 	UpdatedAt                  time.Time
-	LatestNotificationAt       sql.NullTime
-	InitialSyncCompletedAt     sql.NullTime
-	OldestNotificationSyncedAt sql.NullTime
+	LatestNotificationAt       NullTime
+	InitialSyncCompletedAt     NullTime
+	OldestNotificationSyncedAt NullTime
 }
 
 // Tag represents a tag
@@ -186,8 +185,8 @@ type Tag struct {
 	ID           string // UUID
 	UserID       string
 	Name         string
-	Color        sql.NullString
-	Description  sql.NullString
+	Color        NullString
+	Description  NullString
 	CreatedAt    time.Time
 	DisplayOrder int32
 	Slug         string
@@ -206,15 +205,15 @@ type TagAssignment struct {
 // User represents a user
 type User struct {
 	ID                   int64
-	GithubUserID         sql.NullString
-	GithubUsername       sql.NullString
-	GithubTokenEncrypted sql.NullString
+	GithubUserID         NullString
+	GithubUsername       NullString
+	GithubTokenEncrypted NullString
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	SyncSettings         NullRawMessage
 	RetentionSettings    NullRawMessage
 	UpdateSettings       NullRawMessage
-	MutedUntil           sql.NullTime
+	MutedUntil           NullTime
 }
 
 // View represents a view
@@ -222,11 +221,11 @@ type View struct {
 	ID           string // UUID
 	UserID       string
 	Name         string
-	Description  sql.NullString
+	Description  NullString
 	IsDefault    bool
 	CreatedAt    time.Time
-	Icon         sql.NullString
+	Icon         NullString
 	Slug         string
-	Query        sql.NullString
+	Query        NullString
 	DisplayOrder int32
 }

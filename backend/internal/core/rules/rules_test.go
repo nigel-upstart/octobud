@@ -53,7 +53,7 @@ func TestService_GetRule(t *testing.T) {
 					ID:           id,
 					UserID:       userID,
 					Name:         "My Rule",
-					Query:        sql.NullString{String: "is:unread", Valid: true},
+					Query:        db.NullString{String: "is:unread", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -148,7 +148,7 @@ func TestService_ListRules(t *testing.T) {
 						ID:           "rule-1",
 						UserID:       userID,
 						Name:         "Rule 1",
-						Query:        sql.NullString{String: "is:unread", Valid: true},
+						Query:        db.NullString{String: "is:unread", Valid: true},
 						Actions:      actionsJSON,
 						Enabled:      true,
 						DisplayOrder: 100,
@@ -159,7 +159,7 @@ func TestService_ListRules(t *testing.T) {
 						ID:           "rule-2",
 						UserID:       userID,
 						Name:         "Rule 2",
-						Query:        sql.NullString{String: "is:read", Valid: true},
+						Query:        db.NullString{String: "is:read", Valid: true},
 						Actions:      actionsJSON,
 						Enabled:      false,
 						DisplayOrder: 200,
@@ -242,17 +242,17 @@ func TestService_GetRulesByViewID(t *testing.T) {
 						ID:     "rule-1",
 						UserID: userID,
 						Name:   "Rule 1",
-						ViewID: sql.NullString{String: id, Valid: true},
+						ViewID: db.NullString{String: id, Valid: true},
 					},
 					{
 						ID:     "rule-2",
 						UserID: userID,
 						Name:   "Rule 2",
-						ViewID: sql.NullString{String: id, Valid: true},
+						ViewID: db.NullString{String: id, Valid: true},
 					},
 				}
 				m.EXPECT().
-					GetRulesByViewID(gomock.Any(), userID, sql.NullString{String: id, Valid: true}).
+					GetRulesByViewID(gomock.Any(), userID, db.NullString{String: id, Valid: true}).
 					Return(expectedRules, nil)
 			},
 			expectErr: false,
@@ -267,7 +267,7 @@ func TestService_GetRulesByViewID(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string) {
 				dbError := errors.New("database error")
 				m.EXPECT().
-					GetRulesByViewID(gomock.Any(), userID, sql.NullString{String: id, Valid: true}).
+					GetRulesByViewID(gomock.Any(), userID, db.NullString{String: id, Valid: true}).
 					Return(nil, dbError)
 			},
 			expectErr: true,
@@ -333,7 +333,7 @@ func TestService_CreateRule(t *testing.T) {
 					ID:           "rule-1",
 					UserID:       userID,
 					Name:         params.Name,
-					Query:        sql.NullString{String: *params.Query, Valid: true},
+					Query:        db.NullString{String: *params.Query, Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -372,7 +372,7 @@ func TestService_CreateRule(t *testing.T) {
 					ID:           "rule-1",
 					UserID:       userID,
 					Name:         params.Name,
-					ViewID:       sql.NullString{String: "view-1", Valid: true},
+					ViewID:       db.NullString{String: "view-1", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -551,7 +551,7 @@ func TestService_UpdateRule(t *testing.T) {
 					ID:           id,
 					UserID:       userID,
 					Name:         "Updated Rule",
-					Query:        sql.NullString{String: "is:unread", Valid: true},
+					Query:        db.NullString{String: "is:unread", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,

@@ -16,13 +16,14 @@
 package sync
 
 import (
-	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
 func TestExtractAuthorFromSubject(t *testing.T) {
@@ -280,32 +281,32 @@ func TestExtractSubjectMerged(t *testing.T) {
 	tests := []struct {
 		name        string
 		subjectJSON json.RawMessage
-		want        sql.NullBool
+		want        db.NullBool
 	}{
 		{
 			name:        "PR with merged true",
 			subjectJSON: json.RawMessage(`{"merged": true, "state": "closed"}`),
-			want:        sql.NullBool{Bool: true, Valid: true},
+			want:        db.NullBool{Bool: true, Valid: true},
 		},
 		{
 			name:        "PR with merged false",
 			subjectJSON: json.RawMessage(`{"merged": false, "state": "open"}`),
-			want:        sql.NullBool{Bool: false, Valid: true},
+			want:        db.NullBool{Bool: false, Valid: true},
 		},
 		{
 			name:        "Issue without merged field",
 			subjectJSON: json.RawMessage(`{"state": "open"}`),
-			want:        sql.NullBool{Valid: false},
+			want:        db.NullBool{Valid: false},
 		},
 		{
 			name:        "Invalid JSON",
 			subjectJSON: json.RawMessage(`{invalid json}`),
-			want:        sql.NullBool{Valid: false},
+			want:        db.NullBool{Valid: false},
 		},
 		{
 			name:        "Empty JSON",
 			subjectJSON: json.RawMessage(`{}`),
-			want:        sql.NullBool{Valid: false},
+			want:        db.NullBool{Valid: false},
 		},
 	}
 
@@ -326,37 +327,37 @@ func TestExtractSubjectStateReason(t *testing.T) {
 	tests := []struct {
 		name        string
 		subjectJSON json.RawMessage
-		want        sql.NullString
+		want        db.NullString
 	}{
 		{
 			name:        "Issue with state_reason completed",
 			subjectJSON: json.RawMessage(`{"state": "closed", "state_reason": "completed"}`),
-			want:        sql.NullString{String: "completed", Valid: true},
+			want:        db.NullString{String: "completed", Valid: true},
 		},
 		{
 			name:        "Issue with state_reason not_planned",
 			subjectJSON: json.RawMessage(`{"state": "closed", "state_reason": "not_planned"}`),
-			want:        sql.NullString{String: "not_planned", Valid: true},
+			want:        db.NullString{String: "not_planned", Valid: true},
 		},
 		{
 			name:        "PR without state_reason field",
 			subjectJSON: json.RawMessage(`{"state": "open", "merged": false}`),
-			want:        sql.NullString{Valid: false},
+			want:        db.NullString{Valid: false},
 		},
 		{
 			name:        "Empty state_reason",
 			subjectJSON: json.RawMessage(`{"state": "closed", "state_reason": ""}`),
-			want:        sql.NullString{Valid: false},
+			want:        db.NullString{Valid: false},
 		},
 		{
 			name:        "Invalid JSON",
 			subjectJSON: json.RawMessage(`{invalid json}`),
-			want:        sql.NullString{Valid: false},
+			want:        db.NullString{Valid: false},
 		},
 		{
 			name:        "Empty JSON",
 			subjectJSON: json.RawMessage(`{}`),
-			want:        sql.NullString{Valid: false},
+			want:        db.NullString{Valid: false},
 		},
 	}
 

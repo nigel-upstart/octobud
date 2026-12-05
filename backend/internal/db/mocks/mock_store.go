@@ -11,7 +11,6 @@ package mocks
 
 import (
 	context "context"
-	sql "database/sql"
 	reflect "reflect"
 
 	db "github.com/octobud-hq/octobud/backend/internal/db"
@@ -685,7 +684,7 @@ func (mr *MockStoreMockRecorder) GetRule(ctx, userID, id any) *gomock.Call {
 }
 
 // GetRulesByViewID mocks base method.
-func (m *MockStore) GetRulesByViewID(ctx context.Context, userID string, viewID sql.NullString) ([]db.Rule, error) {
+func (m *MockStore) GetRulesByViewID(ctx context.Context, userID string, viewID db.NullString) ([]db.Rule, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetRulesByViewID", ctx, userID, viewID)
 	ret0, _ := ret[0].([]db.Rule)
@@ -1292,7 +1291,7 @@ func (mr *MockStoreMockRecorder) UpdateUserGitHubIdentity(ctx, arg any) *gomock.
 }
 
 // UpdateUserGitHubToken mocks base method.
-func (m *MockStore) UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted sql.NullString) (db.User, error) {
+func (m *MockStore) UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted db.NullString) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserGitHubToken", ctx, githubTokenEncrypted)
 	ret0, _ := ret[0].(db.User)
@@ -1307,7 +1306,7 @@ func (mr *MockStoreMockRecorder) UpdateUserGitHubToken(ctx, githubTokenEncrypted
 }
 
 // UpdateUserMutedUntil mocks base method.
-func (m *MockStore) UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (db.User, error) {
+func (m *MockStore) UpdateUserMutedUntil(ctx context.Context, mutedUntil db.NullTime) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserMutedUntil", ctx, mutedUntil)
 	ret0, _ := ret[0].(db.User)
@@ -1322,7 +1321,7 @@ func (mr *MockStoreMockRecorder) UpdateUserMutedUntil(ctx, mutedUntil any) *gomo
 }
 
 // UpdateUserRetentionSettings mocks base method.
-func (m *MockStore) UpdateUserRetentionSettings(ctx context.Context, retentionSettings sql.NullString) (db.User, error) {
+func (m *MockStore) UpdateUserRetentionSettings(ctx context.Context, retentionSettings db.NullString) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserRetentionSettings", ctx, retentionSettings)
 	ret0, _ := ret[0].(db.User)

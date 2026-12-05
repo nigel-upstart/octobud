@@ -63,7 +63,7 @@ func (s *Service) GetRulesByViewID(
 	rules, err := s.queries.GetRulesByViewID(
 		ctx,
 		userID,
-		sql.NullString{String: viewID, Valid: true},
+		db.NullString{String: viewID, Valid: true},
 	)
 	if err != nil {
 		return nil, errors.Join(ErrFailedToGetRulesByViewID, err)
@@ -122,7 +122,7 @@ func (s *Service) CreateRule(
 		return models.Rule{}, ErrQueryAndViewIDMutuallyExclusive
 	}
 
-	var viewID sql.NullString
+	var viewID db.NullString
 	var queryStr string
 
 	if hasViewID {
@@ -140,7 +140,7 @@ func (s *Service) CreateRule(
 			return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
 		}
 
-		viewID = sql.NullString{String: viewIDStr, Valid: true}
+		viewID = db.NullString{String: viewIDStr, Valid: true}
 	} else {
 		queryStr = strings.TrimSpace(*params.Query)
 		if queryStr == "" {
@@ -180,7 +180,7 @@ func (s *Service) CreateRule(
 	dbParams := db.CreateRuleParams{
 		Name:         name,
 		Description:  models.StringPtrToNull(params.Description),
-		Query:        sql.NullString{String: queryStr, Valid: hasQuery},
+		Query:        db.NullString{String: queryStr, Valid: hasQuery},
 		ViewID:       viewID,
 		Enabled:      enabled,
 		Actions:      actionsJSON,
@@ -214,10 +214,10 @@ func (s *Service) UpdateRule(
 		if name == "" {
 			return models.Rule{}, ErrNameCannotBeEmpty
 		}
-		dbParams.Name = sql.NullString{String: name, Valid: true}
+		dbParams.Name = db.NullString{String: name, Valid: true}
 	}
 	if params.Description != nil {
-		dbParams.Description = sql.NullString{
+		dbParams.Description = db.NullString{
 			String: strings.TrimSpace(*params.Description),
 			Valid:  true,
 		}
@@ -231,14 +231,14 @@ func (s *Service) UpdateRule(
 		if _, err := query.ParseAndValidate(queryStr); err != nil {
 			return models.Rule{}, errors.Join(ErrInvalidQuery, err)
 		}
-		dbParams.Query = sql.NullString{String: queryStr, Valid: true}
+		dbParams.Query = db.NullString{String: queryStr, Valid: true}
 		// Clear viewId when setting query (mutual exclusivity)
-		dbParams.ClearViewID = sql.NullBool{Bool: true, Valid: true}
+		dbParams.ClearViewID = db.NullBool{Bool: true, Valid: true}
 	}
 	if params.ViewID != nil {
 		viewIDStr := strings.TrimSpace(*params.ViewID)
 		if viewIDStr == "" {
-			dbParams.ClearViewID = sql.NullBool{Bool: true, Valid: true}
+			dbParams.ClearViewID = db.NullBool{Bool: true, Valid: true}
 		} else {
 			// Verify the view exists
 			_, err := s.queries.GetView(ctx, userID, viewIDStr)
@@ -248,9 +248,9 @@ func (s *Service) UpdateRule(
 				}
 				return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
 			}
-			dbParams.ViewID = sql.NullString{String: viewIDStr, Valid: true}
+			dbParams.ViewID = db.NullString{String: viewIDStr, Valid: true}
 			// Clear query when setting viewId (mutual exclusivity)
-			dbParams.ClearQuery = sql.NullBool{Bool: true, Valid: true}
+			dbParams.ClearQuery = db.NullBool{Bool: true, Valid: true}
 		}
 	}
 	if params.Actions != nil {
@@ -261,7 +261,7 @@ func (s *Service) UpdateRule(
 		dbParams.Actions = db.NullRawMessage{RawMessage: actionsJSON, Valid: true}
 	}
 	if params.Enabled != nil {
-		dbParams.Enabled = sql.NullBool{Bool: *params.Enabled, Valid: true}
+		dbParams.Enabled = db.NullBool{Bool: *params.Enabled, Valid: true}
 	}
 
 	rule, err := s.queries.UpdateRule(ctx, userID, dbParams)

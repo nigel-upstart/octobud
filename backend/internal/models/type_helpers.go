@@ -17,13 +17,14 @@
 package models
 
 import (
-	"database/sql"
 	"strings"
 	"time"
+
+	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
-// NullStringPtr converts sql.NullString to *string
-func NullStringPtr(value sql.NullString) *string {
+// NullStringPtr converts db.NullString to *string
+func NullStringPtr(value db.NullString) *string {
 	if !value.Valid {
 		return nil
 	}
@@ -31,8 +32,8 @@ func NullStringPtr(value sql.NullString) *string {
 	return &v
 }
 
-// NullInt64Ptr converts sql.NullInt64 to *int64
-func NullInt64Ptr(value sql.NullInt64) *int64 {
+// NullInt64Ptr converts db.NullInt64 to *int64
+func NullInt64Ptr(value db.NullInt64) *int64 {
 	if !value.Valid {
 		return nil
 	}
@@ -40,8 +41,8 @@ func NullInt64Ptr(value sql.NullInt64) *int64 {
 	return &v
 }
 
-// NullInt32ToInt64Ptr converts sql.NullInt32 to *int64 (converting int32 to int64)
-func NullInt32ToInt64Ptr(value sql.NullInt32) *int64 {
+// NullInt32ToInt64Ptr converts db.NullInt32 to *int64 (converting int32 to int64)
+func NullInt32ToInt64Ptr(value db.NullInt32) *int64 {
 	if !value.Valid {
 		return nil
 	}
@@ -49,8 +50,8 @@ func NullInt32ToInt64Ptr(value sql.NullInt32) *int64 {
 	return &v
 }
 
-// NullBoolPtr converts sql.NullBool to *bool
-func NullBoolPtr(value sql.NullBool) *bool {
+// NullBoolPtr converts db.NullBool to *bool
+func NullBoolPtr(value db.NullBool) *bool {
 	if !value.Valid {
 		return nil
 	}
@@ -58,8 +59,8 @@ func NullBoolPtr(value sql.NullBool) *bool {
 	return &v
 }
 
-// NullTimePtr converts sql.NullTime to *time.Time
-func NullTimePtr(value sql.NullTime) *time.Time {
+// NullTimePtr converts db.NullTime to *time.Time
+func NullTimePtr(value db.NullTime) *time.Time {
 	if !value.Valid {
 		return nil
 	}
@@ -67,16 +68,16 @@ func NullTimePtr(value sql.NullTime) *time.Time {
 	return &v
 }
 
-// StringPtrToNull converts *string to sql.NullString
-func StringPtrToNull(value *string) sql.NullString {
+// StringPtrToNull converts *string to db.NullString
+func StringPtrToNull(value *string) db.NullString {
 	if value == nil {
-		return sql.NullString{Valid: false}
+		return db.NullString{Valid: false}
 	}
 	v := strings.TrimSpace(*value)
 	if v == "" {
-		return sql.NullString{Valid: false}
+		return db.NullString{Valid: false}
 	}
-	return sql.NullString{String: v, Valid: true}
+	return db.NullString{String: v, Valid: true}
 }
 
 // IsUniqueViolation checks if an error is a unique constraint violation
@@ -96,64 +97,64 @@ func StrPtr(s string) *string {
 	return &s
 }
 
-// SQLNullString converts string to sql.NullString (empty strings become invalid)
-func SQLNullString(value string) sql.NullString {
+// SQLNullString converts string to db.NullString (empty strings become invalid)
+func SQLNullString(value string) db.NullString {
 	if strings.TrimSpace(value) == "" {
-		return sql.NullString{}
+		return db.NullString{}
 	}
-	return sql.NullString{String: value, Valid: true}
+	return db.NullString{String: value, Valid: true}
 }
 
-// SQLNullStringPtr converts *string to sql.NullString
-func SQLNullStringPtr(value *string) sql.NullString {
+// SQLNullStringPtr converts *string to db.NullString
+func SQLNullStringPtr(value *string) db.NullString {
 	if value == nil || strings.TrimSpace(*value) == "" {
-		return sql.NullString{}
+		return db.NullString{}
 	}
-	return sql.NullString{String: *value, Valid: true}
+	return db.NullString{String: *value, Valid: true}
 }
 
-// SQLNullInt64 converts int64 to sql.NullInt64 (zero values become invalid)
-func SQLNullInt64(value int64) sql.NullInt64 {
+// SQLNullInt64 converts int64 to db.NullInt64 (zero values become invalid)
+func SQLNullInt64(value int64) db.NullInt64 {
 	if value == 0 {
-		return sql.NullInt64{}
+		return db.NullInt64{}
 	}
-	return sql.NullInt64{Int64: value, Valid: true}
+	return db.NullInt64{Int64: value, Valid: true}
 }
 
-// SQLNullInt64Ptr converts *int64 to sql.NullInt64
-func SQLNullInt64Ptr(value *int64) sql.NullInt64 {
+// SQLNullInt64Ptr converts *int64 to db.NullInt64
+func SQLNullInt64Ptr(value *int64) db.NullInt64 {
 	if value == nil {
-		return sql.NullInt64{}
+		return db.NullInt64{}
 	}
-	return sql.NullInt64{Int64: *value, Valid: true}
+	return db.NullInt64{Int64: *value, Valid: true}
 }
 
-// SQLNullBoolPtr converts *bool to sql.NullBool
-func SQLNullBoolPtr(value *bool) sql.NullBool {
+// SQLNullBoolPtr converts *bool to db.NullBool
+func SQLNullBoolPtr(value *bool) db.NullBool {
 	if value == nil {
-		return sql.NullBool{}
+		return db.NullBool{}
 	}
-	return sql.NullBool{Bool: *value, Valid: true}
+	return db.NullBool{Bool: *value, Valid: true}
 }
 
-// SQLNullTime converts *time.Time to sql.NullTime
-func SQLNullTime(value *time.Time) sql.NullTime {
+// SQLNullTime converts *time.Time to db.NullTime
+func SQLNullTime(value *time.Time) db.NullTime {
 	if value == nil {
-		return sql.NullTime{}
+		return db.NullTime{}
 	}
-	return sql.NullTime{Time: value.UTC(), Valid: true}
+	return db.NullTime{Time: value.UTC(), Valid: true}
 }
 
-// SQLNullTimeFromISO converts an ISO 8601 string to sql.NullTime
-func SQLNullTimeFromISO(value *string) sql.NullTime {
+// SQLNullTimeFromISO converts an ISO 8601 string to db.NullTime
+func SQLNullTimeFromISO(value *string) db.NullTime {
 	if value == nil || *value == "" {
-		return sql.NullTime{}
+		return db.NullTime{}
 	}
 	t, err := time.Parse(time.RFC3339, *value)
 	if err != nil {
-		return sql.NullTime{}
+		return db.NullTime{}
 	}
-	return sql.NullTime{Time: t.UTC(), Valid: true}
+	return db.NullTime{Time: t.UTC(), Valid: true}
 }
 
 // NormalizeRepositoryIDs drops non-positive and duplicate repository ids, preserving order.

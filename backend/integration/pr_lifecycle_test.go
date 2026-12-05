@@ -19,7 +19,6 @@ package integration
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
@@ -40,10 +39,10 @@ func TestPullRequestLifecycleRefreshUpdatesFiltersWithoutChangingNotificationSta
 		fetchedAt := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
 		err := ts.Store.UpdateNotificationSubject(ctx, ts.UserID, db.UpdateNotificationSubjectParams{
 			GithubID: n.GithubID, SubjectTitle: n.SubjectTitle,
-			SubjectFetchedAt: sql.NullTime{Time: fetchedAt, Valid: true},
-			SubjectState:     sql.NullString{String: "open", Valid: true},
-			SubjectMerged:    sql.NullBool{Valid: true},
-			SubjectDraft:     sql.NullBool{Valid: true},
+			SubjectFetchedAt: db.NullTime{Time: fetchedAt, Valid: true},
+			SubjectState:     db.NullString{String: "open", Valid: true},
+			SubjectMerged:    db.NullBool{Valid: true},
+			SubjectDraft:     db.NullBool{Valid: true},
 			SubjectRaw:       db.NullRawMessage{RawMessage: []byte(`{"state":"open","merged":false,"draft":false,"body":"keep me"}`), Valid: true},
 		})
 		require.NoError(t, err)

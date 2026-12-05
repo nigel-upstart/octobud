@@ -531,7 +531,7 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 			return "", fmt.Errorf("failed to store token in keychain: %w", storeErr)
 		}
 		// Clear SQLite encrypted token on macOS (set to NULL)
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: "",
 			Valid:  false,
 		})
@@ -544,7 +544,7 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 		if err != nil {
 			return "", fmt.Errorf("failed to encrypt token: %w", err)
 		}
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
 			Valid:  true,
 		})
@@ -619,7 +619,7 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 			return "", fmt.Errorf("failed to store token in keychain: %w", storeErr)
 		}
 		// Clear SQLite encrypted token on macOS (set to NULL)
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: "",
 			Valid:  false,
 		})
@@ -632,7 +632,7 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 		if err != nil {
 			return "", fmt.Errorf("failed to encrypt token: %w", err)
 		}
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
 			Valid:  true,
 		})

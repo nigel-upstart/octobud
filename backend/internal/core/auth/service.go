@@ -129,8 +129,8 @@ func (s *Service) UpdateGitHubIdentity(
 	githubUserID, githubUsername string,
 ) error {
 	_, err := s.queries.UpdateUserGitHubIdentity(ctx, db.UpdateUserGitHubIdentityParams{
-		GithubUserID:   sql.NullString{String: githubUserID, Valid: githubUserID != ""},
-		GithubUsername: sql.NullString{String: githubUsername, Valid: githubUsername != ""},
+		GithubUserID:   db.NullString{String: githubUserID, Valid: githubUserID != ""},
+		GithubUsername: db.NullString{String: githubUsername, Valid: githubUsername != ""},
 	})
 	if err != nil {
 		return fmt.Errorf("failed to update GitHub identity: %w", err)

@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"sort"
 	"strings"
@@ -112,7 +111,7 @@ func (s *Service) executeBulkUpdateByIDs(
 		}
 		return s.queries.BulkSnoozeNotifications(ctx, userID, db.BulkSnoozeNotificationsParams{
 			GithubIDs:    canonicalIDs,
-			SnoozedUntil: sql.NullTime{Time: t, Valid: true},
+			SnoozedUntil: db.NullTime{Time: t, Valid: true},
 		})
 	case models.BulkOpUnsnooze:
 		return s.queries.BulkUnsnoozeNotifications(ctx, userID, canonicalIDs)
@@ -183,7 +182,7 @@ func (s *Service) executeBulkUpdateByQuery(
 			userID,
 			db.BulkSnoozeNotificationsByQueryParams{
 				Query:        dbQuery,
-				SnoozedUntil: sql.NullTime{Time: t, Valid: true},
+				SnoozedUntil: db.NullTime{Time: t, Valid: true},
 			},
 		)
 	case models.BulkOpUnsnooze:

@@ -19,6 +19,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"go.uber.org/zap"
@@ -65,7 +66,7 @@ func (h *CleanupNotificationsHandler) Handle(
 	// Get user to check retention settings
 	user, err := h.store.GetUser(ctx)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			result.Skipped = true
 			result.SkipReason = "no user configured"
 			return result, nil
@@ -251,7 +252,7 @@ func (h *CleanupNotificationsHandler) updateRetentionSettings(
 		return err
 	}
 
-	_, err = h.store.UpdateUserRetentionSettings(ctx, sql.NullString{
+	_, err = h.store.UpdateUserRetentionSettings(ctx, db.NullString{
 		String: string(data),
 		Valid:  true,
 	})
@@ -297,7 +298,7 @@ func (h *CleanupNotificationsHandler) GetRetentionSettings(
 	_ = userID
 	user, err := h.store.GetUser(ctx)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return models.DefaultRetentionSettings(), nil
 		}
 		return nil, err
@@ -329,7 +330,7 @@ func (h *CleanupNotificationsHandler) UpdateRetentionSettings(
 		return err
 	}
 
-	_, err = h.store.UpdateUserRetentionSettings(ctx, sql.NullString{
+	_, err = h.store.UpdateUserRetentionSettings(ctx, db.NullString{
 		String: string(data),
 		Valid:  true,
 	})

@@ -127,8 +127,8 @@ func TestService_CreateTag(t *testing.T) {
 					ID:          "1",
 					Name:        name,
 					Slug:        "bug",
-					Color:       sql.NullString{String: *color, Valid: true},
-					Description: sql.NullString{String: *desc, Valid: true},
+					Color:       db.NullString{String: *color, Valid: true},
+					Description: db.NullString{String: *desc, Valid: true},
 				}
 				m.EXPECT().
 					UpsertTag(gomock.Any(), "test-user-id", gomock.Any()).
@@ -253,7 +253,7 @@ func TestService_UpdateTag(t *testing.T) {
 					ID:    id,
 					Name:  name,
 					Slug:  "bug",
-					Color: sql.NullString{String: *color, Valid: true},
+					Color: db.NullString{String: *color, Valid: true},
 				}
 				m.EXPECT().
 					UpdateTag(gomock.Any(), "test-user-id", gomock.Any()).

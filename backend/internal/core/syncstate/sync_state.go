@@ -101,7 +101,7 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	params := db.UpsertSyncStateParams{
 		LastSuccessfulPoll:         models.SQLNullTime(lastSuccessfulPoll),
 		LatestNotificationAt:       models.SQLNullTime(latestNotificationAt),
-		LastNotificationEtag:       sql.NullString{},
+		LastNotificationEtag:       db.NullString{},
 		InitialSyncCompletedAt:     models.SQLNullTime(initialSyncCompletedAt),
 		OldestNotificationSyncedAt: models.SQLNullTime(oldestNotificationSyncedAt),
 	}

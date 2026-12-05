@@ -41,13 +41,13 @@ func TestCheckRollupCachedWithoutLifecycleWrite(t *testing.T) {
 		GithubID:    "11",
 		UserID:      "user",
 		SubjectType: "PullRequest",
-		SubjectURL: sql.NullString{
+		SubjectURL: db.NullString{
 			String: "https://api.github.com/repos/owner/name/pulls/42",
 			Valid:  true,
 		},
-		SubjectState:  sql.NullString{String: "open", Valid: true},
-		SubjectMerged: sql.NullBool{Valid: true},
-		SubjectDraft:  sql.NullBool{Valid: true},
+		SubjectState:  db.NullString{String: "open", Valid: true},
+		SubjectMerged: db.NullBool{Valid: true},
+		SubjectDraft:  db.NullBool{Valid: true},
 	}
 	ref := types.PullRequestRef{Owner: "owner", Repo: "name", Number: 42}
 	failed := types.PullRequestLifecycle{State: "open", ChecksState: "FAILURE",
@@ -99,13 +99,13 @@ func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 		GithubID:    "11",
 		UserID:      "user",
 		SubjectType: "PullRequest",
-		SubjectURL: sql.NullString{
+		SubjectURL: db.NullString{
 			String: "https://api.github.com/repos/owner/name/pulls/42",
 			Valid:  true,
 		},
-		SubjectState:  sql.NullString{String: "open", Valid: true},
-		SubjectMerged: sql.NullBool{Valid: true},
-		SubjectDraft:  sql.NullBool{Valid: true},
+		SubjectState:  db.NullString{String: "open", Valid: true},
+		SubjectMerged: db.NullBool{Valid: true},
+		SubjectDraft:  db.NullBool{Valid: true},
 	}
 	ref := types.PullRequestRef{Owner: "owner", Repo: "name", Number: 42}
 	merged := types.PullRequestLifecycle{State: "closed", Merged: true}

@@ -155,8 +155,8 @@ func TestHandler_handleCreateTag(t *testing.T) {
 						ID:           "1",
 						Name:         "Test Tag",
 						Slug:         "test-tag",
-						Color:        sql.NullString{String: "#ff0000", Valid: true},
-						Description:  sql.NullString{String: "Test description", Valid: true},
+						Color:        db.NullString{String: "#ff0000", Valid: true},
+						Description:  db.NullString{String: "Test description", Valid: true},
 						DisplayOrder: 0,
 					}, nil)
 			},
@@ -266,8 +266,8 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 						ID:           tagID,
 						Name:         "Updated Tag",
 						Slug:         "updated-tag",
-						Color:        sql.NullString{String: "#00ff00", Valid: true},
-						Description:  sql.NullString{String: "Updated description", Valid: true},
+						Color:        db.NullString{String: "#00ff00", Valid: true},
+						Description:  db.NullString{String: "Updated description", Valid: true},
 						DisplayOrder: 0,
 					}, nil)
 			},

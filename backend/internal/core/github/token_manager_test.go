@@ -17,7 +17,6 @@ package github
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 	"runtime"
 	"sync/atomic"
@@ -254,7 +253,7 @@ func TestStartKeychainRecovery_RetriesUntilStopped(t *testing.T) {
 	mockClient.EXPECT().SetTokenObserver(gomock.Any()).Times(1)
 
 	priorUser := db.User{
-		GithubUsername: sql.NullString{String: "alice", Valid: true},
+		GithubUsername: db.NullString{String: "alice", Valid: true},
 		// No keychain (nil) and no encrypted token — Initialize will fall
 		// through to TokenSourceNone, keeping the loop alive.
 	}

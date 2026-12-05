@@ -508,7 +508,7 @@ func TestService_UnsnoozeNotification(t *testing.T) {
 					UserID:       userID,
 					GithubID:     id,
 					RepositoryID: 10,
-					SnoozedUntil: sql.NullTime{Valid: false},
+					SnoozedUntil: db.NullTime{Valid: false},
 					ImportedAt:   now,
 				}
 				m.EXPECT().
@@ -815,7 +815,7 @@ func TestService_SnoozeNotification(t *testing.T) {
 					ID:           1,
 					UserID:       userID,
 					GithubID:     id,
-					SnoozedUntil: sql.NullTime{Time: snoozeUntil, Valid: true},
+					SnoozedUntil: db.NullTime{Time: snoozeUntil, Valid: true},
 					ImportedAt:   now,
 				}
 				m.EXPECT().
@@ -894,7 +894,7 @@ func TestService_UpdateTimelineLastSeenAt(t *testing.T) {
 					ID:       1,
 					UserID:   userID,
 					GithubID: id,
-					TimelineLastSeenAt: sql.NullTime{
+					TimelineLastSeenAt: db.NullTime{
 						Time:  time.Date(2024, 12, 31, 23, 59, 59, 0, time.UTC),
 						Valid: true,
 					},

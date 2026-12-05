@@ -44,7 +44,7 @@ var testDBCounter int64
 func setupMockStore(ctrl *gomock.Controller) *dbmocks.MockStore {
 	mockStore := dbmocks.NewMockStore(ctrl)
 	mockStore.EXPECT().GetUser(gomock.Any()).Return(db.User{
-		GithubUserID: sql.NullString{String: "test-user-id", Valid: true},
+		GithubUserID: db.NullString{String: "test-user-id", Valid: true},
 	}, nil).AnyTimes()
 	// ProcessNotification handler may call GetNotificationByGithubID
 	mockStore.EXPECT().GetNotificationByGithubID(gomock.Any(), gomock.Any(), gomock.Any()).

@@ -17,7 +17,6 @@ package sync
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -323,7 +322,7 @@ func (s *Service) ProcessNotification(
 	// Fetch subject details
 	var (
 		subjectPayload   db.NullRawMessage
-		subjectFetchedAt sql.NullTime
+		subjectFetchedAt db.NullTime
 	)
 
 	rawSubject, fetchErr := s.client.FetchSubjectRaw(ctx, thread.Subject.URL)
@@ -354,11 +353,11 @@ func (s *Service) ProcessNotification(
 	}
 
 	// Process pull request metadata if subject is a PullRequest
-	var pullRequestID sql.NullInt64
+	var pullRequestID db.NullInt64
 	if strings.EqualFold(thread.Subject.Type, "PullRequest") && subjectPayload.Valid {
 		pr, prErr := s.upsertPullRequestFromSubject(ctx, userID, repo.ID, subjectPayload.RawMessage)
 		if prErr == nil && pr != nil {
-			pullRequestID = sql.NullInt64{Int64: pr.ID, Valid: true}
+			pullRequestID = db.NullInt64{Int64: pr.ID, Valid: true}
 		} else if prErr != nil {
 			// Log but don't fail - PR metadata is optional
 			//nolint:lll // Long warning message with multiple zap fields
@@ -367,13 +366,13 @@ func (s *Service) ProcessNotification(
 	}
 
 	// Extract author and subject metadata from subject data
-	var authorLogin sql.NullString
-	var authorID sql.NullInt64
-	var subjectNumber sql.NullInt32
-	var subjectState sql.NullString
-	var subjectMerged sql.NullBool
-	var subjectStateReason sql.NullString
-	var subjectDraft sql.NullBool
+	var authorLogin db.NullString
+	var authorID db.NullInt64
+	var subjectNumber db.NullInt32
+	var subjectState db.NullString
+	var subjectMerged db.NullBool
+	var subjectStateReason db.NullString
+	var subjectDraft db.NullBool
 	if subjectPayload.Valid {
 		authorLogin, authorID = ExtractAuthorFromSubject(subjectPayload.RawMessage)
 		subjectNumber = ExtractSubjectNumber(subjectPayload.RawMessage)
@@ -743,7 +742,7 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	subjectFetchedAt := models.SQLNullTime(&fetched)
 
 	// If it's a PR, update the pull_request table too
-	var pullRequestID sql.NullInt64
+	var pullRequestID db.NullInt64
 	if strings.EqualFold(notification.SubjectType, "PullRequest") && subjectPayload.Valid {
 		repo, repoErr := s.repositoryService.GetRepositoryByID(
 			ctx,
@@ -761,7 +760,7 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 
 		if pr, prErr := s.upsertPullRequestFromSubject(ctx, userID, repo.ID, subjectPayload.RawMessage); prErr == nil &&
 			pr != nil {
-			pullRequestID = sql.NullInt64{Int64: pr.ID, Valid: true}
+			pullRequestID = db.NullInt64{Int64: pr.ID, Valid: true}
 		} else if prErr != nil {
 			// Log but don't fail - PR metadata update is optional
 			s.logger.Warn(
@@ -774,13 +773,13 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	}
 
 	// Extract author and subject metadata from fresh subject data
-	var authorLogin sql.NullString
-	var authorID sql.NullInt64
-	var subjectNumber sql.NullInt32
-	var subjectState sql.NullString
-	var subjectMerged sql.NullBool
-	var subjectStateReason sql.NullString
-	var subjectDraft sql.NullBool
+	var authorLogin db.NullString
+	var authorID db.NullInt64
+	var subjectNumber db.NullInt32
+	var subjectState db.NullString
+	var subjectMerged db.NullBool
+	var subjectStateReason db.NullString
+	var subjectDraft db.NullBool
 	// Use existing title as default; override if fresh subject data has one
 	subjectTitle := notification.SubjectTitle
 	if subjectPayload.Valid {

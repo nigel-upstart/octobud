@@ -334,7 +334,7 @@ func (s *Service) UpdateView(
 		if nameTrimmed == "" {
 			return models.View{}, ErrNameCannotBeEmpty
 		}
-		params.Name = sql.NullString{String: nameTrimmed, Valid: true}
+		params.Name = db.NullString{String: nameTrimmed, Valid: true}
 
 		slug := models.Slugify(nameTrimmed)
 		if slug == "" {
@@ -347,21 +347,21 @@ func (s *Service) UpdateView(
 				ErrSlugReserved,
 			)
 		}
-		params.Slug = sql.NullString{String: slug, Valid: true}
+		params.Slug = db.NullString{String: slug, Valid: true}
 	}
 	if description != nil {
-		params.Description = sql.NullString{String: strings.TrimSpace(*description), Valid: true}
+		params.Description = db.NullString{String: strings.TrimSpace(*description), Valid: true}
 	}
 	if icon != nil {
 		iconTrimmed := strings.TrimSpace(*icon)
 		if iconTrimmed == "" {
-			params.Icon = sql.NullString{Valid: false}
+			params.Icon = db.NullString{Valid: false}
 		} else {
-			params.Icon = sql.NullString{String: iconTrimmed, Valid: true}
+			params.Icon = db.NullString{String: iconTrimmed, Valid: true}
 		}
 	}
 	if isDefault != nil {
-		params.IsDefault = sql.NullBool{Bool: *isDefault, Valid: true}
+		params.IsDefault = db.NullBool{Bool: *isDefault, Valid: true}
 	}
 	if queryStr != nil {
 		queryTrimmed := strings.TrimSpace(*queryStr)
@@ -372,7 +372,7 @@ func (s *Service) UpdateView(
 		if _, err := query.ParseAndValidate(queryTrimmed); err != nil {
 			return models.View{}, errors.Join(ErrInvalidQuery, err)
 		}
-		params.Query = sql.NullString{String: queryTrimmed, Valid: true}
+		params.Query = db.NullString{String: queryTrimmed, Valid: true}
 	}
 
 	view, err := s.queries.UpdateView(ctx, userID, params)
@@ -420,7 +420,7 @@ func (s *Service) DeleteView(
 	linkedRules, err := s.queries.GetRulesByViewID(
 		ctx,
 		userID,
-		sql.NullString{String: viewID, Valid: true},
+		db.NullString{String: viewID, Valid: true},
 	)
 	if err != nil {
 		return 0, errors.Join(ErrFailedToCheckLinkedRules, err)

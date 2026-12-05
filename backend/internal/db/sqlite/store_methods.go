@@ -33,7 +33,7 @@ func (s *Store) GetNotificationByGithubID(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.GetNotificationByGithubID(ctx, GetNotificationByGithubIDParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -51,7 +51,7 @@ func (s *Store) GetNotificationByID(
 	userID string,
 	id int64,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.GetNotificationByID(ctx, GetNotificationByIDParams{
 			UserID: userID,
 			ID:     id,
@@ -86,7 +86,7 @@ func (s *Store) MarkNotificationRead(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.MarkNotificationRead(ctx, MarkNotificationReadParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -103,7 +103,7 @@ func (s *Store) MarkNotificationUnread(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.MarkNotificationUnread(ctx, MarkNotificationUnreadParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -120,7 +120,7 @@ func (s *Store) ArchiveNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.ArchiveNotification(ctx, ArchiveNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -137,7 +137,7 @@ func (s *Store) UnarchiveNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UnarchiveNotification(ctx, UnarchiveNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -154,7 +154,7 @@ func (s *Store) MuteNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.MuteNotification(ctx, MuteNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -171,7 +171,7 @@ func (s *Store) UnmuteNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UnmuteNotification(ctx, UnmuteNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -194,7 +194,7 @@ func (s *Store) SnoozeNotification(
 	if snoozedUntil.Valid {
 		effectiveSortDate = snoozedUntil.String
 	}
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.SnoozeNotification(ctx, SnoozeNotificationParams{
 			SnoozedUntil:      snoozedUntil,
 			EffectiveSortDate: effectiveSortDate,
@@ -213,7 +213,7 @@ func (s *Store) UnsnoozeNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UnsnoozeNotification(ctx, UnsnoozeNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -230,7 +230,7 @@ func (s *Store) StarNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.StarNotification(ctx, StarNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -247,7 +247,7 @@ func (s *Store) UnstarNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UnstarNotification(ctx, UnstarNotificationParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -264,7 +264,7 @@ func (s *Store) MarkNotificationFiltered(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.MarkNotificationFiltered(ctx, MarkNotificationFilteredParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -281,7 +281,7 @@ func (s *Store) MarkNotificationUnfiltered(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.MarkNotificationUnfiltered(ctx, MarkNotificationUnfilteredParams{
 			UserID:   userID,
 			GithubID: githubID,
@@ -298,7 +298,7 @@ func (s *Store) UpdateTimelineLastSeenAt(
 	ctx context.Context,
 	userID, githubID, timestamp string,
 ) (db.Notification, error) {
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UpdateTimelineLastSeenAt(ctx, UpdateTimelineLastSeenAtParams{
 			TimelineLastSeenAt: sql.NullString{String: timestamp, Valid: timestamp != ""},
 			UserID:             userID,
@@ -339,7 +339,7 @@ func (s *Store) BulkSnoozeNotifications(
 		strings.Join(placeholders, ","),
 	)
 	var result sql.Result
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, query, args...)
 		return execErr
@@ -480,7 +480,7 @@ func (s *Store) bulkUpdate(
 		strings.Join(placeholders, ","),
 	)
 	var result sql.Result
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, query, args...)
 		return execErr
@@ -604,7 +604,7 @@ func (s *Store) BulkUnstarNotificationsByQuery(
 
 // GetTag gets a tag by ID
 func (s *Store) GetTag(ctx context.Context, userID, id string) (db.Tag, error) {
-	t, err := db.RetryOnBusy(ctx, func() (Tag, error) {
+	t, err := retry(ctx, func() (Tag, error) {
 		return s.q.GetTag(ctx, GetTagParams{
 			UserID: userID,
 			ID:     id,
@@ -618,7 +618,7 @@ func (s *Store) GetTag(ctx context.Context, userID, id string) (db.Tag, error) {
 
 // GetTagByName gets a tag by name
 func (s *Store) GetTagByName(ctx context.Context, userID, name string) (db.Tag, error) {
-	t, err := db.RetryOnBusy(ctx, func() (Tag, error) {
+	t, err := retry(ctx, func() (Tag, error) {
 		return s.q.GetTagByName(ctx, GetTagByNameParams{
 			UserID: userID,
 			Name:   name,
@@ -632,7 +632,7 @@ func (s *Store) GetTagByName(ctx context.Context, userID, name string) (db.Tag, 
 
 // ListAllTags lists all tags
 func (s *Store) ListAllTags(ctx context.Context, userID string) ([]db.Tag, error) {
-	tags, err := db.RetryOnBusy(ctx, func() ([]Tag, error) {
+	tags, err := retry(ctx, func() ([]Tag, error) {
 		return s.q.ListAllTags(ctx, userID)
 	})
 	if err != nil {
@@ -651,13 +651,13 @@ func (s *Store) UpsertTag(
 	userID string,
 	arg db.UpsertTagParams,
 ) (db.Tag, error) {
-	t, err := db.RetryOnBusy(ctx, func() (Tag, error) {
+	t, err := retry(ctx, func() (Tag, error) {
 		return s.q.UpsertTag(ctx, UpsertTagParams{
 			UserID:      userID,
 			Name:        arg.Name,
 			Slug:        arg.Slug,
-			Color:       arg.Color,
-			Description: arg.Description,
+			Color:       fromNullString(arg.Color),
+			Description: fromNullString(arg.Description),
 		})
 	})
 	if err != nil {
@@ -672,14 +672,14 @@ func (s *Store) UpdateTag(
 	userID string,
 	arg db.UpdateTagParams,
 ) (db.Tag, error) {
-	t, err := db.RetryOnBusy(ctx, func() (Tag, error) {
+	t, err := retry(ctx, func() (Tag, error) {
 		return s.q.UpdateTag(ctx, UpdateTagParams{
 			UserID:      userID,
 			ID:          arg.ID,
 			Name:        arg.Name,
 			Slug:        arg.Slug,
-			Color:       arg.Color,
-			Description: arg.Description,
+			Color:       fromNullString(arg.Color),
+			Description: fromNullString(arg.Description),
 		})
 	})
 	if err != nil {
@@ -690,7 +690,7 @@ func (s *Store) UpdateTag(
 
 // DeleteTag deletes a tag
 func (s *Store) DeleteTag(ctx context.Context, userID, id string) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.DeleteTag(ctx, DeleteTagParams{
 			UserID: userID,
 			ID:     id,
@@ -704,7 +704,7 @@ func (s *Store) UpdateTagDisplayOrder(
 	userID string,
 	arg db.UpdateTagDisplayOrderParams,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateTagDisplayOrder(ctx, UpdateTagDisplayOrderParams{
 			UserID:       userID,
 			ID:           arg.ID,
@@ -719,7 +719,7 @@ func (s *Store) ListTagsForEntity(
 	userID string,
 	arg db.ListTagsForEntityParams,
 ) ([]db.Tag, error) {
-	tags, err := db.RetryOnBusy(ctx, func() ([]Tag, error) {
+	tags, err := retry(ctx, func() ([]Tag, error) {
 		return s.q.ListTagsForEntity(ctx, ListTagsForEntityParams{
 			UserID:     userID,
 			EntityType: arg.EntityType,
@@ -742,7 +742,7 @@ func (s *Store) AssignTagToEntity(
 	userID string,
 	arg db.AssignTagToEntityParams,
 ) (db.TagAssignment, error) {
-	ta, err := db.RetryOnBusy(ctx, func() (TagAssignment, error) {
+	ta, err := retry(ctx, func() (TagAssignment, error) {
 		return s.q.AssignTagToEntity(ctx, AssignTagToEntityParams{
 			UserID:     userID,
 			TagID:      arg.TagID,
@@ -762,7 +762,7 @@ func (s *Store) RemoveTagAssignment(
 	userID string,
 	arg db.RemoveTagAssignmentParams,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.RemoveTagAssignment(ctx, RemoveTagAssignmentParams{
 			UserID:     userID,
 			TagID:      arg.TagID,
@@ -774,7 +774,7 @@ func (s *Store) RemoveTagAssignment(
 
 // GetView gets a view by ID
 func (s *Store) GetView(ctx context.Context, userID, id string) (db.View, error) {
-	v, err := db.RetryOnBusy(ctx, func() (View, error) {
+	v, err := retry(ctx, func() (View, error) {
 		return s.q.GetView(ctx, GetViewParams{
 			UserID: userID,
 			ID:     id,
@@ -792,7 +792,7 @@ func (s *Store) ListViewRepositoryDefaults(
 	ctx context.Context,
 	userID string,
 ) (map[string][]int64, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]ViewRepositoryDefault, error) {
+	rows, err := retry(ctx, func() ([]ViewRepositoryDefault, error) {
 		return s.q.ListViewRepositoryDefaults(ctx, userID)
 	})
 	if err != nil {
@@ -818,7 +818,7 @@ func (s *Store) SetViewRepositoryDefault(
 	repositoryIDs []int64,
 ) error {
 	if len(repositoryIDs) == 0 {
-		return db.RetryVoidOnBusy(ctx, func() error {
+		return retryVoid(ctx, func() error {
 			return s.q.DeleteViewRepositoryDefault(ctx, DeleteViewRepositoryDefaultParams{
 				UserID:  userID,
 				ViewKey: viewKey,
@@ -829,7 +829,7 @@ func (s *Store) SetViewRepositoryDefault(
 	if err != nil {
 		return err
 	}
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpsertViewRepositoryDefault(ctx, UpsertViewRepositoryDefaultParams{
 			UserID:        userID,
 			ViewKey:       viewKey,
@@ -844,7 +844,7 @@ func (s *Store) GetViewRepositoryDefault(
 	ctx context.Context,
 	userID, viewKey string,
 ) ([]int64, error) {
-	row, err := db.RetryOnBusy(ctx, func() (ViewRepositoryDefault, error) {
+	row, err := retry(ctx, func() (ViewRepositoryDefault, error) {
 		return s.q.GetViewRepositoryDefault(ctx, GetViewRepositoryDefaultParams{
 			UserID:  userID,
 			ViewKey: viewKey,
@@ -868,7 +868,7 @@ func (s *Store) GetViewRepositoryDefault(
 
 // ListViews lists all views
 func (s *Store) ListViews(ctx context.Context, userID string) ([]db.View, error) {
-	views, err := db.RetryOnBusy(ctx, func() ([]View, error) {
+	views, err := retry(ctx, func() ([]View, error) {
 		return s.q.ListViews(ctx, userID)
 	})
 	if err != nil {
@@ -900,15 +900,15 @@ func (s *Store) CreateView(
 		isDefault = v
 	}
 
-	v, err := db.RetryOnBusy(ctx, func() (View, error) {
+	v, err := retry(ctx, func() (View, error) {
 		return s.q.CreateView(ctx, CreateViewParams{
 			UserID:       userID,
 			Name:         arg.Name,
 			Slug:         arg.Slug,
-			Description:  arg.Description,
+			Description:  fromNullString(arg.Description),
 			IsDefault:    isDefault,
-			Icon:         arg.Icon,
-			Query:        arg.Query,
+			Icon:         fromNullString(arg.Icon),
+			Query:        fromNullString(arg.Query),
 			DisplayOrder: 0,
 		})
 	})
@@ -933,15 +933,15 @@ func (s *Store) UpdateView(
 		}
 	}
 
-	v, err := db.RetryOnBusy(ctx, func() (View, error) {
+	v, err := retry(ctx, func() (View, error) {
 		return s.q.UpdateView(ctx, UpdateViewParams{
 			UserID:      userID,
 			ID:          arg.ID,
-			Name:        arg.Name,
-			Slug:        arg.Slug,
-			Description: arg.Description,
-			Icon:        arg.Icon,
-			Query:       arg.Query,
+			Name:        fromNullString(arg.Name),
+			Slug:        fromNullString(arg.Slug),
+			Description: fromNullString(arg.Description),
+			Icon:        fromNullString(arg.Icon),
+			Query:       fromNullString(arg.Query),
 			IsDefault:   isDefault,
 		})
 	})
@@ -953,7 +953,7 @@ func (s *Store) UpdateView(
 
 // DeleteView deletes a view
 func (s *Store) DeleteView(ctx context.Context, userID, id string) (int64, error) {
-	return db.RetryOnBusy(ctx, func() (int64, error) {
+	return retry(ctx, func() (int64, error) {
 		return s.q.DeleteView(ctx, DeleteViewParams{
 			UserID: userID,
 			ID:     id,
@@ -967,7 +967,7 @@ func (s *Store) UpdateViewOrder(
 	userID string,
 	arg db.UpdateViewOrderParams,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateViewOrder(ctx, UpdateViewOrderParams{
 			UserID:       userID,
 			ID:           arg.ID,
@@ -980,12 +980,12 @@ func (s *Store) UpdateViewOrder(
 func (s *Store) GetRulesByViewID(
 	ctx context.Context,
 	userID string,
-	viewID sql.NullString,
+	viewID db.NullString,
 ) ([]db.Rule, error) {
-	rules, err := db.RetryOnBusy(ctx, func() ([]Rule, error) {
+	rules, err := retry(ctx, func() ([]Rule, error) {
 		return s.q.GetRulesByViewID(ctx, GetRulesByViewIDParams{
 			UserID: userID,
-			ViewID: viewID,
+			ViewID: fromNullString(viewID),
 		})
 	})
 	if err != nil {
@@ -1002,7 +1002,7 @@ func (s *Store) GetRulesByViewID(
 
 // GetRule gets a rule by ID
 func (s *Store) GetRule(ctx context.Context, userID, id string) (db.Rule, error) {
-	r, err := db.RetryOnBusy(ctx, func() (Rule, error) {
+	r, err := retry(ctx, func() (Rule, error) {
 		return s.q.GetRule(ctx, GetRuleParams{
 			UserID: userID,
 			ID:     id,
@@ -1016,7 +1016,7 @@ func (s *Store) GetRule(ctx context.Context, userID, id string) (db.Rule, error)
 
 // ListRules lists all rules
 func (s *Store) ListRules(ctx context.Context, userID string) ([]db.Rule, error) {
-	rules, err := db.RetryOnBusy(ctx, func() ([]Rule, error) {
+	rules, err := retry(ctx, func() ([]Rule, error) {
 		return s.q.ListRules(ctx, userID)
 	})
 	if err != nil {
@@ -1031,7 +1031,7 @@ func (s *Store) ListRules(ctx context.Context, userID string) ([]db.Rule, error)
 
 // ListEnabledRulesOrdered lists all enabled rules ordered by display order
 func (s *Store) ListEnabledRulesOrdered(ctx context.Context, userID string) ([]db.Rule, error) {
-	rules, err := db.RetryOnBusy(ctx, func() ([]Rule, error) {
+	rules, err := retry(ctx, func() ([]Rule, error) {
 		return s.q.ListEnabledRulesOrdered(ctx, userID)
 	})
 	if err != nil {
@@ -1050,13 +1050,13 @@ func (s *Store) CreateRule(
 	userID string,
 	arg db.CreateRuleParams,
 ) (db.Rule, error) {
-	r, err := db.RetryOnBusy(ctx, func() (Rule, error) {
+	r, err := retry(ctx, func() (Rule, error) {
 		return s.q.CreateRule(ctx, CreateRuleParams{
 			UserID:       userID,
 			Name:         arg.Name,
-			Description:  arg.Description,
-			Query:        arg.Query,
-			ViewID:       arg.ViewID,
+			Description:  fromNullString(arg.Description),
+			Query:        fromNullString(arg.Query),
+			ViewID:       fromNullString(arg.ViewID),
 			Enabled:      boolToInt64(arg.Enabled),
 			Actions:      string(arg.Actions),
 			DisplayOrder: int64(arg.DisplayOrder),
@@ -1093,22 +1093,22 @@ func (s *Store) UpdateRule(
 	// Handle clearing fields
 	query := arg.Query
 	if arg.ClearQuery.Valid && arg.ClearQuery.Bool {
-		query = sql.NullString{}
+		query = db.NullString{}
 	}
 
 	viewID := arg.ViewID
 	if arg.ClearViewID.Valid && arg.ClearViewID.Bool {
-		viewID = sql.NullString{}
+		viewID = db.NullString{}
 	}
 
-	r, err := db.RetryOnBusy(ctx, func() (Rule, error) {
+	r, err := retry(ctx, func() (Rule, error) {
 		return s.q.UpdateRule(ctx, UpdateRuleParams{
 			UserID:      userID,
 			ID:          arg.ID,
 			Name:        name,
-			Description: arg.Description,
-			Query:       query,
-			ViewID:      viewID,
+			Description: fromNullString(arg.Description),
+			Query:       fromNullString(query),
+			ViewID:      fromNullString(viewID),
 			Enabled:     enabled,
 			Actions:     actions,
 		})
@@ -1121,7 +1121,7 @@ func (s *Store) UpdateRule(
 
 // DeleteRule deletes a rule
 func (s *Store) DeleteRule(ctx context.Context, userID, id string) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.DeleteRule(ctx, DeleteRuleParams{
 			UserID: userID,
 			ID:     id,
@@ -1135,7 +1135,7 @@ func (s *Store) UpdateRuleOrder(
 	userID string,
 	arg db.UpdateRuleOrderParams,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateRuleOrder(ctx, UpdateRuleOrderParams{
 			UserID:       userID,
 			ID:           arg.ID,
@@ -1152,7 +1152,7 @@ func (s *Store) GetRepositoryByID(
 	userID string,
 	id int64,
 ) (db.Repository, error) {
-	r, err := db.RetryOnBusy(ctx, func() (Repository, error) {
+	r, err := retry(ctx, func() (Repository, error) {
 		return s.q.GetRepositoryByID(ctx, GetRepositoryByIDParams{
 			UserID: userID,
 			ID:     id,
@@ -1166,7 +1166,7 @@ func (s *Store) GetRepositoryByID(
 
 // ListRepositories lists all repositories
 func (s *Store) ListRepositories(ctx context.Context, userID string) ([]db.Repository, error) {
-	repos, err := db.RetryOnBusy(ctx, func() ([]Repository, error) {
+	repos, err := retry(ctx, func() ([]Repository, error) {
 		return s.q.ListRepositories(ctx, userID)
 	})
 	if err != nil {
@@ -1185,10 +1185,10 @@ func (s *Store) UpsertRepository(
 	userID string,
 	arg db.UpsertRepositoryParams,
 ) (db.Repository, error) {
-	// Handle Archived which can be interface{} or sql.NullBool
+	// Handle Archived which can be interface{} or db.NullBool
 	var archived sql.NullInt64
 	switch v := arg.Archived.(type) {
-	case sql.NullBool:
+	case db.NullBool:
 		archived = fromNullBool(v)
 	case bool:
 		if v {
@@ -1198,29 +1198,29 @@ func (s *Store) UpsertRepository(
 		}
 	}
 
-	r, err := db.RetryOnBusy(ctx, func() (Repository, error) {
+	r, err := retry(ctx, func() (Repository, error) {
 		return s.q.UpsertRepository(ctx, UpsertRepositoryParams{
 			UserID:         userID,
-			GithubID:       arg.GithubID,
-			NodeID:         arg.NodeID,
+			GithubID:       fromNullInt64(arg.GithubID),
+			NodeID:         fromNullString(arg.NodeID),
 			Name:           arg.Name,
 			FullName:       arg.FullName,
-			OwnerLogin:     arg.OwnerLogin,
-			OwnerID:        arg.OwnerID,
+			OwnerLogin:     fromNullString(arg.OwnerLogin),
+			OwnerID:        fromNullInt64(arg.OwnerID),
 			Private:        fromNullBool(arg.Private),
-			Description:    arg.Description,
-			HtmlUrl:        arg.HTMLURL,
+			Description:    fromNullString(arg.Description),
+			HtmlUrl:        fromNullString(arg.HTMLURL),
 			Fork:           fromNullBool(arg.Fork),
-			Visibility:     arg.Visibility,
-			DefaultBranch:  arg.DefaultBranch,
+			Visibility:     fromNullString(arg.Visibility),
+			DefaultBranch:  fromNullString(arg.DefaultBranch),
 			Archived:       archived,
 			Disabled:       fromNullBool(arg.Disabled),
 			PushedAt:       formatNullTime(arg.PushedAt),
 			CreatedAt:      formatNullTime(arg.CreatedAt),
 			UpdatedAt:      formatNullTime(arg.UpdatedAt),
 			Raw:            fromNullRawMessage(arg.Raw),
-			OwnerAvatarUrl: arg.OwnerAvatarURL,
-			OwnerHtmlUrl:   arg.OwnerHTMLURL,
+			OwnerAvatarUrl: fromNullString(arg.OwnerAvatarURL),
+			OwnerHtmlUrl:   fromNullString(arg.OwnerHTMLURL),
 		})
 	})
 	if err != nil {
@@ -1237,19 +1237,19 @@ func (s *Store) UpsertPullRequest(
 	userID string,
 	arg db.UpsertPullRequestParams,
 ) (db.PullRequest, error) {
-	pr, err := db.RetryOnBusy(ctx, func() (PullRequest, error) {
+	pr, err := retry(ctx, func() (PullRequest, error) {
 		return s.q.UpsertPullRequest(ctx, UpsertPullRequestParams{
 			UserID:       userID,
 			RepositoryID: arg.RepositoryID,
-			GithubID:     arg.GithubID,
-			NodeID:       arg.NodeID,
+			GithubID:     fromNullInt64(arg.GithubID),
+			NodeID:       fromNullString(arg.NodeID),
 			Number:       int64(arg.Number),
-			Title:        arg.Title,
-			State:        arg.State,
+			Title:        fromNullString(arg.Title),
+			State:        fromNullString(arg.State),
 			Draft:        fromNullBool(arg.Draft),
 			Merged:       fromNullBool(arg.Merged),
-			AuthorLogin:  arg.AuthorLogin,
-			AuthorID:     arg.AuthorID,
+			AuthorLogin:  fromNullString(arg.AuthorLogin),
+			AuthorID:     fromNullInt64(arg.AuthorID),
 			CreatedAt:    formatNullTime(arg.CreatedAt),
 			UpdatedAt:    formatNullTime(arg.UpdatedAt),
 			ClosedAt:     formatNullTime(arg.ClosedAt),
@@ -1267,7 +1267,7 @@ func (s *Store) UpsertPullRequest(
 
 // GetSyncState gets a sync state
 func (s *Store) GetSyncState(ctx context.Context, userID string) (db.GetSyncStateRow, error) {
-	ss, err := db.RetryOnBusy(ctx, func() (SyncState, error) {
+	ss, err := retry(ctx, func() (SyncState, error) {
 		return s.q.GetSyncState(ctx, userID)
 	})
 	if err != nil {
@@ -1282,11 +1282,11 @@ func (s *Store) UpsertSyncState(
 	userID string,
 	arg db.UpsertSyncStateParams,
 ) (db.UpsertSyncStateRow, error) {
-	ss, err := db.RetryOnBusy(ctx, func() (SyncState, error) {
+	ss, err := retry(ctx, func() (SyncState, error) {
 		return s.q.UpsertSyncState(ctx, UpsertSyncStateParams{
 			UserID:                     userID,
 			LastSuccessfulPoll:         formatNullTime(arg.LastSuccessfulPoll),
-			LastNotificationEtag:       arg.LastNotificationEtag,
+			LastNotificationEtag:       fromNullString(arg.LastNotificationEtag),
 			LatestNotificationAt:       formatNullTime(arg.LatestNotificationAt),
 			InitialSyncCompletedAt:     formatNullTime(arg.InitialSyncCompletedAt),
 			OldestNotificationSyncedAt: formatNullTime(arg.OldestNotificationSyncedAt),
@@ -1308,7 +1308,7 @@ func (s *Store) UpsertNotification(
 ) (db.Notification, error) {
 	// Check if notification already exists to implement smart status updates
 	var existingNotif *Notification
-	existing, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	existing, err := retry(ctx, func() (Notification, error) {
 		return s.q.GetNotificationByGithubID(ctx, GetNotificationByGithubIDParams{
 			UserID:   userID,
 			GithubID: arg.GithubID,
@@ -1323,31 +1323,31 @@ func (s *Store) UpsertNotification(
 		effectiveSortDate = formatTime(arg.GithubUpdatedAt.Time)
 	}
 
-	n, err := db.RetryOnBusy(ctx, func() (Notification, error) {
+	n, err := retry(ctx, func() (Notification, error) {
 		return s.q.UpsertNotification(ctx, UpsertNotificationParams{
 			UserID:                  userID,
 			GithubID:                arg.GithubID,
 			RepositoryID:            arg.RepositoryID,
-			PullRequestID:           arg.PullRequestID,
+			PullRequestID:           fromNullInt64(arg.PullRequestID),
 			SubjectType:             arg.SubjectType,
 			SubjectTitle:            arg.SubjectTitle,
-			SubjectUrl:              arg.SubjectURL,
-			SubjectLatestCommentUrl: arg.SubjectLatestCommentURL,
-			Reason:                  arg.Reason,
+			SubjectUrl:              fromNullString(arg.SubjectURL),
+			SubjectLatestCommentUrl: fromNullString(arg.SubjectLatestCommentURL),
+			Reason:                  fromNullString(arg.Reason),
 			GithubUnread:            fromNullBool(arg.GithubUnread),
 			GithubUpdatedAt:         formatNullTime(arg.GithubUpdatedAt),
 			GithubLastReadAt:        formatNullTime(arg.GithubLastReadAt),
-			GithubUrl:               arg.GithubURL,
-			GithubSubscriptionUrl:   arg.GithubSubscriptionURL,
+			GithubUrl:               fromNullString(arg.GithubURL),
+			GithubSubscriptionUrl:   fromNullString(arg.GithubSubscriptionURL),
 			Payload:                 fromNullRawMessage(arg.Payload),
 			SubjectRaw:              fromNullRawMessage(arg.SubjectRaw),
 			SubjectFetchedAt:        formatNullTime(arg.SubjectFetchedAt),
-			AuthorLogin:             arg.AuthorLogin,
-			AuthorID:                arg.AuthorID,
+			AuthorLogin:             fromNullString(arg.AuthorLogin),
+			AuthorID:                fromNullInt64(arg.AuthorID),
 			SubjectNumber:           fromNullInt32(arg.SubjectNumber),
-			SubjectState:            arg.SubjectState,
+			SubjectState:            fromNullString(arg.SubjectState),
 			SubjectMerged:           fromNullBool(arg.SubjectMerged),
-			SubjectStateReason:      arg.SubjectStateReason,
+			SubjectStateReason:      fromNullString(arg.SubjectStateReason),
 			SubjectDraft:            fromNullBool(arg.SubjectDraft),
 			EffectiveSortDate:       effectiveSortDate,
 		})
@@ -1358,7 +1358,7 @@ func (s *Store) UpsertNotification(
 
 	// Apply smart status updates
 	if existingNotif != nil && s.shouldResetStatusOnSync(existingNotif, arg) {
-		if resetErr := db.RetryVoidOnBusy(ctx, func() error {
+		if resetErr := retryVoid(ctx, func() error {
 			return s.q.ResetNotificationStatusOnSync(ctx, ResetNotificationStatusOnSyncParams{
 				UserID:   userID,
 				GithubID: arg.GithubID,
@@ -1367,7 +1367,7 @@ func (s *Store) UpsertNotification(
 			return db.Notification{},
 				fmt.Errorf("failed to reset notification status: %w", resetErr)
 		}
-		n, err = db.RetryOnBusy(ctx, func() (Notification, error) {
+		n, err = retry(ctx, func() (Notification, error) {
 			return s.q.GetNotificationByGithubID(ctx, GetNotificationByGithubIDParams{
 				UserID:   userID,
 				GithubID: arg.GithubID,
@@ -1405,21 +1405,21 @@ func (s *Store) UpdateNotificationSubject(
 	userID string,
 	arg db.UpdateNotificationSubjectParams,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateNotificationSubject(ctx, UpdateNotificationSubjectParams{
 			UserID:             userID,
 			GithubID:           arg.GithubID,
 			SubjectTitle:       arg.SubjectTitle,
 			SubjectRaw:         fromNullRawMessage(arg.SubjectRaw),
 			SubjectFetchedAt:   formatNullTime(arg.SubjectFetchedAt),
-			PullRequestID:      arg.PullRequestID,
+			PullRequestID:      fromNullInt64(arg.PullRequestID),
 			SubjectNumber:      fromNullInt32(arg.SubjectNumber),
-			SubjectState:       arg.SubjectState,
+			SubjectState:       fromNullString(arg.SubjectState),
 			SubjectMerged:      fromNullBool(arg.SubjectMerged),
-			SubjectStateReason: arg.SubjectStateReason,
+			SubjectStateReason: fromNullString(arg.SubjectStateReason),
 			SubjectDraft:       fromNullBool(arg.SubjectDraft),
-			AuthorLogin:        arg.AuthorLogin,
-			AuthorID:           arg.AuthorID,
+			AuthorLogin:        fromNullString(arg.AuthorLogin),
+			AuthorID:           fromNullInt64(arg.AuthorID),
 		})
 	})
 }
@@ -1428,7 +1428,7 @@ func (s *Store) UpdateNotificationSubject(
 
 // GetUser gets a user by ID
 func (s *Store) GetUser(ctx context.Context) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.GetUser(ctx)
 	})
 	if err != nil {
@@ -1439,7 +1439,7 @@ func (s *Store) GetUser(ctx context.Context) (db.User, error) {
 
 // CreateUser creates a new user
 func (s *Store) CreateUser(ctx context.Context) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.CreateUser(ctx)
 	})
 	if err != nil {
@@ -1453,10 +1453,10 @@ func (s *Store) UpdateUserGitHubIdentity(
 	ctx context.Context,
 	arg db.UpdateUserGitHubIdentityParams,
 ) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.UpdateUserGitHubIdentity(ctx, UpdateUserGitHubIdentityParams{
-			GithubUserID:   arg.GithubUserID,
-			GithubUsername: arg.GithubUsername,
+			GithubUserID:   fromNullString(arg.GithubUserID),
+			GithubUsername: fromNullString(arg.GithubUsername),
 		})
 	})
 	if err != nil {
@@ -1470,7 +1470,7 @@ func (s *Store) UpdateUserSyncSettings(
 	ctx context.Context,
 	syncSettings db.NullRawMessage,
 ) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.UpdateUserSyncSettings(ctx, fromNullRawMessage(syncSettings))
 	})
 	if err != nil {
@@ -1482,10 +1482,10 @@ func (s *Store) UpdateUserSyncSettings(
 // UpdateUserGitHubToken updates the GitHub token for a user
 func (s *Store) UpdateUserGitHubToken(
 	ctx context.Context,
-	githubTokenEncrypted sql.NullString,
+	githubTokenEncrypted db.NullString,
 ) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
-		return s.q.UpdateUserGitHubToken(ctx, githubTokenEncrypted)
+	u, err := retry(ctx, func() (User, error) {
+		return s.q.UpdateUserGitHubToken(ctx, fromNullString(githubTokenEncrypted))
 	})
 	if err != nil {
 		return db.User{}, err
@@ -1495,7 +1495,7 @@ func (s *Store) UpdateUserGitHubToken(
 
 // ClearUserGitHubToken clears the GitHub token for a user
 func (s *Store) ClearUserGitHubToken(ctx context.Context) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.ClearUserGitHubToken(ctx)
 	})
 	if err != nil {
@@ -1507,10 +1507,10 @@ func (s *Store) ClearUserGitHubToken(ctx context.Context) (db.User, error) {
 // UpdateUserRetentionSettings updates the retention settings for a user
 func (s *Store) UpdateUserRetentionSettings(
 	ctx context.Context,
-	retentionSettings sql.NullString,
+	retentionSettings db.NullString,
 ) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
-		return s.q.UpdateUserRetentionSettings(ctx, retentionSettings)
+	u, err := retry(ctx, func() (User, error) {
+		return s.q.UpdateUserRetentionSettings(ctx, fromNullString(retentionSettings))
 	})
 	if err != nil {
 		return db.User{}, err
@@ -1523,7 +1523,7 @@ func (s *Store) UpdateUserUpdateSettings(
 	ctx context.Context,
 	updateSettings db.NullRawMessage,
 ) (db.User, error) {
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.UpdateUserUpdateSettings(ctx, fromNullRawMessage(updateSettings))
 	})
 	if err != nil {
@@ -1535,10 +1535,10 @@ func (s *Store) UpdateUserUpdateSettings(
 // UpdateUserMutedUntil updates the muted until time for a user
 func (s *Store) UpdateUserMutedUntil(
 	ctx context.Context,
-	mutedUntil sql.NullTime,
+	mutedUntil db.NullTime,
 ) (db.User, error) {
 	mutedUntilStr := formatNullTime(mutedUntil)
-	u, err := db.RetryOnBusy(ctx, func() (User, error) {
+	u, err := retry(ctx, func() (User, error) {
 		return s.q.UpdateUserMutedUntil(ctx, mutedUntilStr)
 	})
 	if err != nil {
@@ -1551,7 +1551,7 @@ func (s *Store) UpdateUserMutedUntil(
 
 // GetStorageStats gets storage stats
 func (s *Store) GetStorageStats(ctx context.Context, userID string) (db.StorageStats, error) {
-	stats, err := db.RetryOnBusy(ctx, func() (GetStorageStatsRow, error) {
+	stats, err := retry(ctx, func() (GetStorageStatsRow, error) {
 		return s.q.GetStorageStats(ctx, GetStorageStatsParams{
 			UserID:   userID,
 			UserID_2: userID,
@@ -1576,7 +1576,7 @@ func (s *Store) CountEligibleForCleanup(
 	userID string,
 	params db.CleanupParams,
 ) (int64, error) {
-	return db.RetryOnBusy(ctx, func() (int64, error) {
+	return retry(ctx, func() (int64, error) {
 		return s.q.CountEligibleForCleanup(ctx, CountEligibleForCleanupParams{
 			UserID:         userID,
 			ProtectStarred: boolToInt64(params.ProtectStarred),
@@ -1592,7 +1592,7 @@ func (s *Store) DeleteOldArchivedNotifications(
 	userID string,
 	params db.CleanupParams,
 ) (int64, error) {
-	return db.RetryOnBusy(ctx, func() (int64, error) {
+	return retry(ctx, func() (int64, error) {
 		return s.q.DeleteOldArchivedNotifications(ctx, DeleteOldArchivedNotificationsParams{
 			UserID:         userID,
 			ProtectStarred: boolToInt64(params.ProtectStarred),
@@ -1605,7 +1605,7 @@ func (s *Store) DeleteOldArchivedNotifications(
 
 // DeleteOrphanedPullRequests deletes orphaned pull requests
 func (s *Store) DeleteOrphanedPullRequests(ctx context.Context, userID string) (int64, error) {
-	return db.RetryOnBusy(ctx, func() (int64, error) {
+	return retry(ctx, func() (int64, error) {
 		return s.q.DeleteOrphanedPullRequests(ctx, DeleteOrphanedPullRequestsParams{
 			UserID:   userID,
 			UserID_2: userID,
@@ -1618,7 +1618,7 @@ func (s *Store) DeleteOrphanedPullRequests(ctx context.Context, userID string) (
 // Also clears sync settings so the user must set up sync again
 // Preserves: tags, views, rules, users
 func (s *Store) DeleteAllGitHubData(ctx context.Context, userID string) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		// Use a transaction to ensure all deletes happen atomically
 		tx, err := s.dbConn.BeginTx(ctx, nil)
 		if err != nil {
@@ -1687,7 +1687,7 @@ func (s *Store) ListNotificationsForEnrichment(
 	targetVersion int32,
 	batchSize int32,
 ) ([]db.EnrichmentRow, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]ListNotificationsForEnrichmentRow, error) {
+	rows, err := retry(ctx, func() ([]ListNotificationsForEnrichmentRow, error) {
 		return s.q.ListNotificationsForEnrichment(ctx, ListNotificationsForEnrichmentParams{
 			UserID:        userID,
 			TargetVersion: int64(targetVersion),
@@ -1717,7 +1717,7 @@ func (s *Store) UpdateNotificationEnrichmentVersion(
 	notificationID int64,
 	version int32,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateNotificationEnrichmentVersion(
 			ctx,
 			UpdateNotificationEnrichmentVersionParams{
@@ -1738,7 +1738,7 @@ func (s *Store) UpdateNotificationDraft(
 	if draft {
 		draftInt = 1
 	}
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		return s.q.UpdateNotificationDraft(ctx, UpdateNotificationDraftParams{
 			SubjectDraft: sql.NullInt64{Int64: draftInt, Valid: true},
 			ID:           notificationID,
@@ -1755,7 +1755,7 @@ func (s *Store) ReplaceNotificationMetadata(
 	notificationID int64,
 	metadata db.NotificationMetadata,
 ) error {
-	return db.RetryVoidOnBusy(ctx, func() error {
+	return retryVoid(ctx, func() error {
 		tx, err := s.dbConn.BeginTx(ctx, nil)
 		if err != nil {
 			return err
@@ -1832,7 +1832,7 @@ func (s *Store) GetNotificationLabels(
 	ctx context.Context,
 	notificationID int64,
 ) ([]db.NotificationLabel, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]GetNotificationLabelsRow, error) {
+	rows, err := retry(ctx, func() ([]GetNotificationLabelsRow, error) {
 		return s.q.GetNotificationLabels(ctx, notificationID)
 	})
 	if err != nil {
@@ -1850,7 +1850,7 @@ func (s *Store) GetNotificationAssignees(
 	ctx context.Context,
 	notificationID int64,
 ) ([]db.NotificationAssignee, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]GetNotificationAssigneesRow, error) {
+	rows, err := retry(ctx, func() ([]GetNotificationAssigneesRow, error) {
 		return s.q.GetNotificationAssignees(ctx, notificationID)
 	})
 	if err != nil {
@@ -1872,7 +1872,7 @@ func (s *Store) GetNotificationReviewers(
 	ctx context.Context,
 	notificationID int64,
 ) ([]db.NotificationReviewer, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]GetNotificationReviewersRow, error) {
+	rows, err := retry(ctx, func() ([]GetNotificationReviewersRow, error) {
 		return s.q.GetNotificationReviewers(ctx, notificationID)
 	})
 	if err != nil {
@@ -1895,7 +1895,7 @@ func (s *Store) GetNotificationTeamReviewers(
 	ctx context.Context,
 	notificationID int64,
 ) ([]db.NotificationTeamReviewer, error) {
-	rows, err := db.RetryOnBusy(ctx, func() ([]GetNotificationTeamReviewersRow, error) {
+	rows, err := retry(ctx, func() ([]GetNotificationTeamReviewersRow, error) {
 		return s.q.GetNotificationTeamReviewers(ctx, notificationID)
 	})
 	if err != nil {

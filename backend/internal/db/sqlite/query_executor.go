@@ -119,7 +119,7 @@ func countNotificationsByRepository(
 		" ORDER BY unread DESC, total DESC, lower(r.full_name) ASC"
 
 	var rows *sql.Rows
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var queryErr error
 		rows, queryErr = s.dbConn.QueryContext(ctx, countQuery, args...)
 		return queryErr
@@ -137,15 +137,18 @@ func countNotificationsByRepository(
 	counts := make([]db.RepositoryNotificationCount, 0)
 	for rows.Next() {
 		var c db.RepositoryNotificationCount
-		var name, fullName sql.NullString
+		var name, fullName, ownerLogin, ownerAvatarURL, htmlURL sql.NullString
 		if scanErr := rows.Scan(
-			&c.RepositoryID, &name, &fullName, &c.OwnerLogin,
-			&c.OwnerAvatarURL, &c.HTMLURL, &c.Total, &c.Unread,
+			&c.RepositoryID, &name, &fullName, &ownerLogin,
+			&ownerAvatarURL, &htmlURL, &c.Total, &c.Unread,
 		); scanErr != nil {
 			return nil, fmt.Errorf("failed to scan repository count: %w", scanErr)
 		}
 		c.Name = name.String
 		c.FullName = fullName.String
+		c.OwnerLogin = toNullString(ownerLogin)
+		c.OwnerAvatarURL = toNullString(ownerAvatarURL)
+		c.HTMLURL = toNullString(htmlURL)
 		counts = append(counts, c)
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
@@ -182,7 +185,7 @@ func listNotificationsFromQuery(
 
 	// Execute query
 	var rows *sql.Rows
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var queryErr error
 		rows, queryErr = s.dbConn.QueryContext(ctx, selectQuery, args...)
 		return queryErr
@@ -261,7 +264,7 @@ func listNotificationsFromQuery(
 	// Get total count
 	countQuery := "SELECT COUNT(*) FROM notifications n" + joins + where
 	var total int64
-	err = db.RetryVoidOnBusy(ctx, func() error {
+	err = retryVoid(ctx, func() error {
 		return s.dbConn.QueryRowContext(ctx, countQuery, args...).Scan(&total)
 	})
 	if err != nil {
@@ -291,7 +294,7 @@ func bulkUpdateByQuery(
 		setClause, joins, where,
 	)
 	var result sql.Result
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, sqlQuery, args...)
 		return execErr
@@ -328,7 +331,7 @@ func bulkSnoozeByQuery(
 		where,
 	)
 	var result sql.Result
-	err := db.RetryVoidOnBusy(ctx, func() error {
+	err := retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, sqlQuery, args...)
 		return execErr

@@ -25,7 +25,7 @@ import (
 func (s *Store) UpdatePullRequestLifecycle(
 	ctx context.Context, previous *db.Notification, state string, merged, draft bool,
 ) (bool, error) {
-	return db.RetryOnBusy(ctx, func() (bool, error) {
+	return retry(ctx, func() (bool, error) {
 		result, err := s.dbConn.ExecContext(ctx, `
 			UPDATE notifications SET
 				subject_state = ?, subject_merged = ?, subject_draft = ?,
@@ -36,7 +36,8 @@ func (s *Store) UpdatePullRequestLifecycle(
 				AND subject_state IS ? AND subject_merged IS ? AND subject_draft IS ?`,
 			state, merged, draft, state, strconv.FormatBool(merged), strconv.FormatBool(draft),
 			previous.UserID, previous.ID, formatNullTime(previous.SubjectFetchedAt),
-			previous.SubjectState, previous.SubjectMerged, previous.SubjectDraft)
+			fromNullString(previous.SubjectState), fromNullBool(previous.SubjectMerged),
+			fromNullBool(previous.SubjectDraft))
 		if err != nil {
 			return false, err
 		}

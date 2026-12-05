@@ -20,22 +20,22 @@ package sync
 // persists.
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
 
 // ExtractAuthorFromSubject extracts author login and ID from subject JSON.
 // Works for PRs, Issues, and other GitHub entities that have a "user" or "sender" field.
-func ExtractAuthorFromSubject(subjectJSON json.RawMessage) (sql.NullString, sql.NullInt64) {
+func ExtractAuthorFromSubject(subjectJSON json.RawMessage) (db.NullString, db.NullInt64) {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullString{}, sql.NullInt64{}
+		return db.NullString{}, db.NullInt64{}
 	}
 
 	// Try "user" field first (PRs, Issues, etc.)
@@ -48,20 +48,20 @@ func ExtractAuthorFromSubject(subjectJSON json.RawMessage) (sql.NullString, sql.
 		return extractUserFields(sender)
 	}
 
-	return sql.NullString{}, sql.NullInt64{}
+	return db.NullString{}, db.NullInt64{}
 }
 
 // extractUserFields extracts login and ID from a user/sender object
-func extractUserFields(user map[string]interface{}) (sql.NullString, sql.NullInt64) {
-	var login sql.NullString
-	var id sql.NullInt64
+func extractUserFields(user map[string]interface{}) (db.NullString, db.NullInt64) {
+	var login db.NullString
+	var id db.NullInt64
 
 	if loginVal, ok := user["login"].(string); ok && loginVal != "" {
-		login = sql.NullString{String: loginVal, Valid: true}
+		login = db.NullString{String: loginVal, Valid: true}
 	}
 
 	if idVal, ok := user["id"].(float64); ok {
-		id = sql.NullInt64{Int64: int64(idVal), Valid: true}
+		id = db.NullInt64{Int64: int64(idVal), Valid: true}
 	}
 
 	return login, id
@@ -69,83 +69,83 @@ func extractUserFields(user map[string]interface{}) (sql.NullString, sql.NullInt
 
 // ExtractSubjectNumber extracts the subject number from subject JSON.
 // Works for PRs and Issues which have a "number" field.
-func ExtractSubjectNumber(subjectJSON json.RawMessage) sql.NullInt32 {
+func ExtractSubjectNumber(subjectJSON json.RawMessage) db.NullInt32 {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullInt32{}
+		return db.NullInt32{}
 	}
 
 	// Try "number" field (PRs, Issues, etc.)
 	if numberVal, ok := data["number"].(float64); ok {
 		// Convert to int32 (SQLite INTEGER maps to int32)
 		// GitHub PR/issue numbers are well within int32 range
-		return sql.NullInt32{Int32: int32(numberVal), Valid: true}
+		return db.NullInt32{Int32: int32(numberVal), Valid: true}
 	}
 
-	return sql.NullInt32{}
+	return db.NullInt32{}
 }
 
 // ExtractSubjectState extracts the subject state from subject JSON.
 // Works for PRs and Issues which have a "state" field (e.g., "open", "closed").
-func ExtractSubjectState(subjectJSON json.RawMessage) sql.NullString {
+func ExtractSubjectState(subjectJSON json.RawMessage) db.NullString {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullString{}
+		return db.NullString{}
 	}
 
 	// Try "state" field (PRs, Issues, etc.)
 	if stateVal, ok := data["state"].(string); ok && stateVal != "" {
-		return sql.NullString{String: stateVal, Valid: true}
+		return db.NullString{String: stateVal, Valid: true}
 	}
 
-	return sql.NullString{}
+	return db.NullString{}
 }
 
 // ExtractSubjectMerged extracts the merged status from subject JSON.
 // Works for Pull Requests which have a "merged" field (boolean).
-func ExtractSubjectMerged(subjectJSON json.RawMessage) sql.NullBool {
+func ExtractSubjectMerged(subjectJSON json.RawMessage) db.NullBool {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullBool{}
+		return db.NullBool{}
 	}
 
 	// Try "merged" field (PRs only)
 	if mergedVal, ok := data["merged"].(bool); ok {
-		return sql.NullBool{Bool: mergedVal, Valid: true}
+		return db.NullBool{Bool: mergedVal, Valid: true}
 	}
 
-	return sql.NullBool{}
+	return db.NullBool{}
 }
 
 // ExtractSubjectTitle extracts the title from subject JSON.
 // Works for PRs, Issues, and Discussions which all have a "title" field.
-func ExtractSubjectTitle(subjectJSON json.RawMessage) sql.NullString {
+func ExtractSubjectTitle(subjectJSON json.RawMessage) db.NullString {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullString{}
+		return db.NullString{}
 	}
 
 	if titleVal, ok := data["title"].(string); ok && titleVal != "" {
-		return sql.NullString{String: titleVal, Valid: true}
+		return db.NullString{String: titleVal, Valid: true}
 	}
 
-	return sql.NullString{}
+	return db.NullString{}
 }
 
 // ExtractSubjectStateReason extracts the state_reason from subject JSON.
 // Works for Issues which have a "state_reason" field (e.g., "completed", "not_planned").
-func ExtractSubjectStateReason(subjectJSON json.RawMessage) sql.NullString {
+func ExtractSubjectStateReason(subjectJSON json.RawMessage) db.NullString {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullString{}
+		return db.NullString{}
 	}
 
 	// Try "state_reason" field (Issues only)
 	if reasonVal, ok := data["state_reason"].(string); ok && reasonVal != "" {
-		return sql.NullString{String: reasonVal, Valid: true}
+		return db.NullString{String: reasonVal, Valid: true}
 	}
 
-	return sql.NullString{}
+	return db.NullString{}
 }
 
 // PullRequestData represents extracted pull request data from GitHub API responses.
@@ -258,17 +258,17 @@ type TeamData struct {
 
 // ExtractSubjectDraft extracts the draft status from subject JSON.
 // Works for Pull Requests which have a "draft" field (boolean).
-func ExtractSubjectDraft(subjectJSON json.RawMessage) sql.NullBool {
+func ExtractSubjectDraft(subjectJSON json.RawMessage) db.NullBool {
 	var data map[string]interface{}
 	if err := json.Unmarshal(subjectJSON, &data); err != nil {
-		return sql.NullBool{}
+		return db.NullBool{}
 	}
 
 	if draftVal, ok := data["draft"].(bool); ok {
-		return sql.NullBool{Bool: draftVal, Valid: true}
+		return db.NullBool{Bool: draftVal, Valid: true}
 	}
 
-	return sql.NullBool{}
+	return db.NullBool{}
 }
 
 // ExtractSubjectLabels extracts the labels array from subject JSON.

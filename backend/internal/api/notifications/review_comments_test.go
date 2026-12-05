@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -45,7 +44,7 @@ func TestHandler_handleGetReviewComments(t *testing.T) {
 		ID:          1,
 		GithubID:    testGithubID,
 		SubjectType: "PullRequest",
-		SubjectURL: sql.NullString{
+		SubjectURL: db.NullString{
 			String: "https://api.github.com/repos/owner/repo/pulls/42",
 			Valid:  true,
 		},

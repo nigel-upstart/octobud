@@ -525,8 +525,8 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 							RepositoryID: 3,
 							Name:         "Zeta",
 							FullName:     "org/Zeta",
-							OwnerLogin:   sql.NullString{String: "org", Valid: true},
-							OwnerAvatarURL: sql.NullString{
+							OwnerLogin:   db.NullString{String: "org", Valid: true},
+							OwnerAvatarURL: db.NullString{
 								String: "https://avatars/org",
 								Valid:  true,
 							},

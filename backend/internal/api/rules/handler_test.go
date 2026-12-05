@@ -92,7 +92,7 @@ func TestHandler_handleListRules(t *testing.T) {
 					{
 						ID:           "1",
 						Name:         "Test Rule",
-						Query:        sql.NullString{String: "is:unread", Valid: true},
+						Query:        db.NullString{String: "is:unread", Valid: true},
 						Actions:      actionsJSON,
 						Enabled:      true,
 						DisplayOrder: 100,
@@ -176,7 +176,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 				dbRule := db.Rule{
 					ID:           "1",
 					Name:         "Test Rule",
-					Query:        sql.NullString{String: "is:unread", Valid: true},
+					Query:        db.NullString{String: "is:unread", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -330,7 +330,7 @@ func TestHandler_handleCreateRule(t *testing.T) {
 				m.EXPECT().CreateRule(gomock.Any(), "test-user-id", gomock.Any()).Return(db.Rule{
 					ID:           "1",
 					Name:         "Test Rule",
-					Query:        sql.NullString{String: "is:unread", Valid: true},
+					Query:        db.NullString{String: "is:unread", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -468,7 +468,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 				m.EXPECT().UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).Return(db.Rule{
 					ID:           "1",
 					Name:         "Updated Rule",
-					Query:        sql.NullString{String: "is:unread", Valid: true},
+					Query:        db.NullString{String: "is:unread", Valid: true},
 					Actions:      actionsJSON,
 					Enabled:      true,
 					DisplayOrder: 100,
@@ -832,7 +832,7 @@ func TestHandler_handleUpdateRule_applyToExisting(t *testing.T) {
 	mockStore.EXPECT().UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).Return(db.Rule{
 		ID:           "1",
 		Name:         "Test Rule",
-		Query:        sql.NullString{String: "is:unread", Valid: true},
+		Query:        db.NullString{String: "is:unread", Valid: true},
 		Actions:      actionsJSON,
 		Enabled:      true,
 		DisplayOrder: 100,
@@ -882,7 +882,7 @@ func TestHandler_handleUpdateRule_applyToExistingNotSet(t *testing.T) {
 	mockStore.EXPECT().UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).Return(db.Rule{
 		ID:           "1",
 		Name:         "Test Rule",
-		Query:        sql.NullString{String: "is:unread", Valid: true},
+		Query:        db.NullString{String: "is:unread", Valid: true},
 		Actions:      actionsJSON,
 		Enabled:      true,
 		DisplayOrder: 100,

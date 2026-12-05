@@ -526,12 +526,12 @@ func TestRefreshSubjectData_ExtractsAuthor(t *testing.T) {
 		GithubID:     "notif-123",
 		RepositoryID: 1,
 		SubjectType:  "Issue", // Not a PullRequest, so GetRepositoryByID won't be called
-		SubjectURL: sql.NullString{
+		SubjectURL: db.NullString{
 			String: "https://api.github.com/repos/owner/test-repo/issues/1",
 			Valid:  true,
 		},
-		SubjectFetchedAt: sql.NullTime{Valid: false},
-		AuthorLogin:      sql.NullString{Valid: false},
+		SubjectFetchedAt: db.NullTime{Valid: false},
+		AuthorLogin:      db.NullString{Valid: false},
 	}
 	mockNotification.EXPECT().
 		GetByGithubID(gomock.Any(), "test-user-id", "notif-123").
@@ -578,32 +578,32 @@ func TestRefreshSubjectData_WasMissing(t *testing.T) {
 
 	tests := []struct {
 		name            string
-		subjectFetched  sql.NullTime
-		authorLogin     sql.NullString
+		subjectFetched  db.NullTime
+		authorLogin     db.NullString
 		expectedMissing bool
 	}{
 		{
 			name:            "both missing returns true",
-			subjectFetched:  sql.NullTime{Valid: false},
-			authorLogin:     sql.NullString{Valid: false},
+			subjectFetched:  db.NullTime{Valid: false},
+			authorLogin:     db.NullString{Valid: false},
 			expectedMissing: true,
 		},
 		{
 			name:            "subjectFetched missing returns true",
-			subjectFetched:  sql.NullTime{Valid: false},
-			authorLogin:     sql.NullString{String: "testuser", Valid: true},
+			subjectFetched:  db.NullTime{Valid: false},
+			authorLogin:     db.NullString{String: "testuser", Valid: true},
 			expectedMissing: true,
 		},
 		{
 			name:            "authorLogin missing returns true",
-			subjectFetched:  sql.NullTime{Time: time.Now(), Valid: true},
-			authorLogin:     sql.NullString{Valid: false},
+			subjectFetched:  db.NullTime{Time: time.Now(), Valid: true},
+			authorLogin:     db.NullString{Valid: false},
 			expectedMissing: true,
 		},
 		{
 			name:            "both present returns false",
-			subjectFetched:  sql.NullTime{Time: time.Now(), Valid: true},
-			authorLogin:     sql.NullString{String: "testuser", Valid: true},
+			subjectFetched:  db.NullTime{Time: time.Now(), Valid: true},
+			authorLogin:     db.NullString{String: "testuser", Valid: true},
 			expectedMissing: false,
 		},
 	}
@@ -626,7 +626,7 @@ func TestRefreshSubjectData_WasMissing(t *testing.T) {
 				GithubID:     "notif-123",
 				RepositoryID: 1,
 				SubjectType:  "Issue", // Not a PullRequest, so GetRepositoryByID won't be called
-				SubjectURL: sql.NullString{
+				SubjectURL: db.NullString{
 					String: "https://api.github.com/repos/owner/test-repo/issues/1",
 					Valid:  true,
 				},

@@ -94,12 +94,12 @@ func (s *Service) CreateTag(
 		return db.Tag{}, ErrInvalidTagName
 	}
 
-	var colorNull, descriptionNull sql.NullString
+	var colorNull, descriptionNull db.NullString
 	if color != nil && *color != "" {
-		colorNull = sql.NullString{String: *color, Valid: true}
+		colorNull = db.NullString{String: *color, Valid: true}
 	}
 	if description != nil && *description != "" {
-		descriptionNull = sql.NullString{String: *description, Valid: true}
+		descriptionNull = db.NullString{String: *description, Valid: true}
 	}
 
 	tag, err := s.queries.UpsertTag(ctx, userID, db.UpsertTagParams{
@@ -126,12 +126,12 @@ func (s *Service) UpdateTag(
 		return db.Tag{}, ErrInvalidTagName
 	}
 
-	var colorNull, descriptionNull sql.NullString
+	var colorNull, descriptionNull db.NullString
 	if color != nil && *color != "" {
-		colorNull = sql.NullString{String: *color, Valid: true}
+		colorNull = db.NullString{String: *color, Valid: true}
 	}
 	if description != nil && *description != "" {
-		descriptionNull = sql.NullString{String: *description, Valid: true}
+		descriptionNull = db.NullString{String: *description, Valid: true}
 	}
 
 	tag, err := s.queries.UpdateTag(ctx, userID, db.UpdateTagParams{

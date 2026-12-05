@@ -42,8 +42,8 @@ func TestApplyRuleHandler_SuccessWithRuleQuery(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{String: "is:unread", Valid: true},
-		ViewID:  sql.NullString{Valid: false},
+		Query:   db.NullString{String: "is:unread", Valid: true},
+		ViewID:  db.NullString{Valid: false},
 		Actions: json.RawMessage(`{"markRead": true}`),
 	}
 
@@ -92,15 +92,15 @@ func TestApplyRuleHandler_SuccessWithViewQuery(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{Valid: false},
-		ViewID:  sql.NullString{String: viewID, Valid: true},
+		Query:   db.NullString{Valid: false},
+		ViewID:  db.NullString{String: viewID, Valid: true},
 		Actions: json.RawMessage(`{"archive": true}`),
 	}
 
 	view := db.View{
 		ID:    viewID,
 		Name:  "Test View",
-		Query: sql.NullString{String: "is:unread", Valid: true},
+		Query: db.NullString{String: "is:unread", Valid: true},
 	}
 
 	notifications := []db.Notification{
@@ -137,7 +137,7 @@ func TestApplyRuleHandler_DisabledRule(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: false, // Disabled
-		Query:   sql.NullString{String: "is:unread", Valid: true},
+		Query:   db.NullString{String: "is:unread", Valid: true},
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -178,8 +178,8 @@ func TestApplyRuleHandler_ViewNotFound(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{Valid: false},
-		ViewID:  sql.NullString{String: viewID, Valid: true},
+		Query:   db.NullString{Valid: false},
+		ViewID:  db.NullString{String: viewID, Valid: true},
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -205,14 +205,14 @@ func TestApplyRuleHandler_ViewWithoutQuery(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{Valid: false},
-		ViewID:  sql.NullString{String: viewID, Valid: true},
+		Query:   db.NullString{Valid: false},
+		ViewID:  db.NullString{String: viewID, Valid: true},
 	}
 
 	view := db.View{
 		ID:    viewID,
 		Name:  "Test View",
-		Query: sql.NullString{Valid: false}, // No query
+		Query: db.NullString{Valid: false}, // No query
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -235,8 +235,8 @@ func TestApplyRuleHandler_RuleWithoutQueryOrView(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{Valid: false}, // No query
-		ViewID:  sql.NullString{Valid: false}, // No view
+		Query:   db.NullString{Valid: false}, // No query
+		ViewID:  db.NullString{Valid: false}, // No view
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -258,8 +258,8 @@ func TestApplyRuleHandler_QueryBuildError(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{String: "badfield:value", Valid: true}, // Unknown field
-		ViewID:  sql.NullString{Valid: false},
+		Query:   db.NullString{String: "badfield:value", Valid: true}, // Unknown field
+		ViewID:  db.NullString{Valid: false},
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -281,8 +281,8 @@ func TestApplyRuleHandler_ListNotificationsError(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{String: "is:unread", Valid: true},
-		ViewID:  sql.NullString{Valid: false},
+		Query:   db.NullString{String: "is:unread", Valid: true},
+		ViewID:  db.NullString{Valid: false},
 	}
 
 	mockStore.EXPECT().GetRule(gomock.Any(), "test-user-id", ruleID).Return(rule, nil)
@@ -306,8 +306,8 @@ func TestApplyRuleHandler_EmptyNotifications(t *testing.T) {
 		ID:      ruleID,
 		Name:    "Test Rule",
 		Enabled: true,
-		Query:   sql.NullString{String: "is:unread", Valid: true},
-		ViewID:  sql.NullString{Valid: false},
+		Query:   db.NullString{String: "is:unread", Valid: true},
+		ViewID:  db.NullString{Valid: false},
 	}
 
 	queryResult := db.ListNotificationsFromQueryResult{
