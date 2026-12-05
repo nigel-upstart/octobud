@@ -129,6 +129,39 @@ Open `http://localhost:5173`
 
 </details>
 
+## Terminal Inbox (Preview)
+
+With Octobud already running and connected to GitHub, build the terminal client:
+
+```bash
+make build-tui
+./bin/octobud-tui
+```
+
+Or open it beside your current pane in [Rex](https://www.superlogical.com/rex):
+
+```bash
+rex split --split=right -c "$PWD" -- "$PWD/bin/octobud-tui"
+```
+
+The terminal uses the same notifications, saved views, and query syntax as the desktop app. It shows a side-by-side preview in wide panes and opens the preview on demand in narrow panes. Use **↑/↓** to navigate, **click either line of a notification** to select it, the **trackpad/mouse wheel** to scroll the content under the pointer (in the list it moves item by item and continues onto the next or previous page), **Space/Shift+Space** or **Page Down/Up** to page through it, **Home/End** to jump to the top/bottom, **Enter** to focus the preview, **Left Arrow**, **Backspace**, or **Esc** to return to notifications, **v** to switch views, **/** to edit the query, and **?** for triage shortcuts. Press **r** to pick up changes from the running app. Use `--url http://127.0.0.1:8080` for the development backend.
+
+Status dots are purple for merged PRs, gray for drafts/closed PRs, blue for open PRs ready for review, and red for reported failed checks. Text labels repeat the status; filled/hollow dots mean unread/read. Check rollups require the backend from this checkout, are cached for up to five minutes, and remain **unknown** when unavailable (including older backends)—pending or blocked does not mean failed.
+
+PR preview headers in both the terminal and GUI show reviewers with **✓ approved**, **✗ changes requested**, **◇ commented**, or **○ awaiting response**, followed—when there are conversation comments—by **X comments / N unresolved**. They also show nonzero check categories such as **4/10 passed · 2 running · 3 failed · 1 waiting**. Reviewer states come from the latest Octobud sync. Checks include GitHub check runs and legacy commit statuses on the latest commit; skipped/neutral runs count as passing (non-blocking). Totals are the sum of the displayed categories. Unknown and partially returned counts are labeled explicitly, never assumed to be zero. Check summaries require the updated backend.
+
+The TUI inherits terminal colors and queries the actual background to adjust its explicit colors to a WCAG AA normal-text contrast target of **4.5:1**. It follows terminal light/dark notifications where supported, refreshes on focus, and rechecks every three seconds for custom theme changes. Without color-query support it inherits terminal colors instead of guessing. This is contrast targeting, not a claim of full WCAG conformance; terminal color conversion, transparency, and assistive-technology support remain terminal-dependent.
+
+**j/k** remain optional navigation aliases. In Rex, press **x** to pause in-app mouse handling, drag to highlight text, and press **⌘C** to copy. Press **Esc** to restore normal clicks and scrolling. Open the query (`/`) or command (`:`) field and press **⌘V** to paste; nothing is submitted until you press **Enter**. In other terminals, use their usual copy and paste shortcuts.
+
+Use **`:merge`** from the list or preview to merge using an allowed repository method, enable auto-merge if blocked, or join the **target branch's merge queue** when required. Queue branches are never directly merged: eligible PRs are enqueued normally (no jumping), already queued PRs are left alone, and pending requirements use GitHub's merge-when-ready behavior. The footer reports the actual outcome. GitHub still enforces permissions and branch requirements.
+
+Use **`:view save`** to save the current query (and repository selection) as a view shared with the desktop app. It shows your views and prompts for a name; reusing a custom view's name asks **y/n** before overwriting, and built-in views can't be overwritten.
+
+The terminal inbox **updates itself**: the backend streams a signal whenever its data changes (new notifications from sync, rules, or actions taken in the desktop app), and the TUI quietly reloads the current page, keeping your selection, preview, and scroll position. A pane in the background waits and reloads once when you return to it. There is no polling; **r** still forces a refresh.
+
+Account setup and settings still live in the desktop app. The terminal client doesn't start a second backend or need a separate GitHub token.
+
 ## After Installation
 
 When you first launch Octobud, you'll be guided through setup:

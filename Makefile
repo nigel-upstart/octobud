@@ -1,6 +1,6 @@
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate build run tray-icon build-macos build-macos-unsigned
+.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate build build-tui run tray-icon build-macos build-macos-unsigned
 
 .DEFAULT_GOAL := help
 
@@ -26,6 +26,7 @@ help:
 	@echo ""
 	@echo "Build:"
 	@echo "  make build              - Build self-contained Octobud binary (macOS)"
+	@echo "  make build-tui          - Build the terminal client (uses the running backend)"
 	@echo "  make build-macos        - Build signed macOS .app + .pkg installer"
 	@echo "  make build-macos-unsigned - Build unsigned macOS .app + .pkg (for testing)"
 	@echo "  make run                - Build and run Octobud locally"
@@ -151,6 +152,10 @@ build: frontend-install
 	@echo "  Binary: bin/octobud"
 	@echo ""
 	@echo "Run with: ./bin/octobud"
+
+# Build the terminal client without building frontend assets.
+build-tui:
+	cd backend && go build -o ../bin/octobud-tui ./cmd/octobud-tui
 
 # Build and run Octobud locally
 run: build
