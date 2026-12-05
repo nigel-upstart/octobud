@@ -356,6 +356,7 @@ func TestQueue_NackWithDelay(t *testing.T) {
 
 		// Use a very small minDelay that will be smaller than the calculated backoff
 		minDelay := 100 * time.Millisecond
+		before := time.Now().UTC()
 		err = queue.NackWithDelay(ctx, job.ID, errors.New("temporary error"), minDelay)
 		require.NoError(t, err)
 
@@ -368,11 +369,13 @@ func TestQueue_NackWithDelay(t *testing.T) {
 		scheduled, err := time.Parse(time.RFC3339, scheduledAt)
 		require.NoError(t, err)
 
-		// First attempt backoff should be around 1s-3s with jitter (base 2s ±50%)
-		// Should be more than 100ms (the minDelay)
-		delay := time.Until(scheduled)
-		require.True(t, delay > minDelay,
-			"delay should be greater than minDelay, got %v", delay)
+		// The first backoff is 1s-3s (base 2s ±50%), well over minDelay. The
+		// queue stores whole seconds, which can trim up to a second, so compare
+		// at that precision: at least the 1s minimum backoff after Nack started.
+		earliest := before.Truncate(time.Second).Add(time.Second)
+		require.False(t, scheduled.Before(earliest),
+			"job should use the calculated backoff (>= 1s), got %v for Nack at %v",
+			scheduled, before)
 	})
 }
 
