@@ -63,18 +63,18 @@ func NewSQLite(t *testing.T) *TestServer {
 	}
 
 	// Enable foreign keys and WAL mode
-	if _, err := dbConn.Exec("PRAGMA foreign_keys = ON"); err != nil {
+	if _, err = dbConn.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to enable foreign keys: %v", err)
 	}
 
 	// Run migrations
-	if err := goose.SetDialect("sqlite3"); err != nil {
+	if err = goose.SetDialect("sqlite3"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to set goose dialect: %v", err)
 	}
 	goose.SetBaseFS(sqlite.MigrationsFS)
-	if err := goose.Up(dbConn, "migrations"); err != nil {
+	if err = goose.Up(dbConn, "migrations"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to run SQLite migrations: %v", err)
 	}
@@ -91,7 +91,7 @@ func NewSQLite(t *testing.T) *TestServer {
 
 	// Initialize user record with GitHub identity
 	authService := core.Auth
-	if err := authService.EnsureUser(ctx); err != nil {
+	if err = authService.EnsureUser(ctx); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to ensure user: %v", err)
 	}
@@ -100,7 +100,7 @@ func NewSQLite(t *testing.T) *TestServer {
 	// Use a test GitHub user ID and username
 	testUserID := "test-user-12345"
 	testUsername := "testuser"
-	if err := authService.UpdateGitHubIdentity(ctx, testUserID, testUsername); err != nil {
+	if err = authService.UpdateGitHubIdentity(ctx, testUserID, testUsername); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to set GitHub identity: %v", err)
 	}
