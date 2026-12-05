@@ -57,9 +57,9 @@ Structure the backend as a hexagon, with dependencies pointing inward:
 | Layer | Packages (today) | May depend on |
 |---|---|---|
 | Domain | `internal/models`, `internal/query/...` | Standard library (no I/O) |
-| Application | `internal/core/...`, `internal/sync`, `internal/jobs/...` | Domain; ports it owns |
+| Application | `internal/core/...`, `internal/sync`, `internal/jobs/...` | Domain; ports it owns (including the store port, `internal/db`) |
 | Driving adapters | `internal/api/...`, `internal/server`, `internal/changes` | Application services |
-| Driven adapters | `internal/db/sqlite`, `internal/github`, `internal/xcrypto`, `internal/osactions`, `internal/tray` | Domain; the ports they implement |
+| Driven adapters | `internal/db/sqlite/...`, `internal/github`, `internal/xcrypto`, `internal/osactions`, `internal/tray` | Domain; the ports they implement |
 | Clients | GUI (`frontend/`), TUI (`clients/tui`, its own Go module) | The API contract only |
 | Composition root | `cmd/octobud` | Everything |
 
@@ -119,7 +119,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 |---|---|
 | `adr-boundaries` | This ADR and the boundary test (done). |
 | `api-contract` | Generate the OpenAPI contract from Go; contract tests; TUI and GUI use generated types (done; see [API contract](#api-contract)). |
-| `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications. |
+| `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications (done; see [Domain types](#domain-types)). |
 | `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types (done). |
 | `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers. |
 | `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
@@ -182,6 +182,51 @@ The TUI's help documents the query syntax, which the backend owns. Since the
 TUI can't import `internal/query`, its `help_test.go` writes every documented
 query to `clients/tui/internal/tui/testdata/help-queries.txt` (and fails when
 that file is stale), and the backend's `internal/query` test parses each line.
+
+## Domain types
+
+After `domain-types`, no domain or application package imports
+`database/sql`, and the domain imports nothing from persistence.
+
+- **Domain.** `internal/models` depends only on the standard library.
+  Optional values are pointers (`models.SyncState` and `models.User.MutedUntil`
+  hold `*time.Time`); JSON shapes didn't change.
+- **Store port.** `internal/db` is the application's persistence port: the
+  `Store` interface and the records and parameters it exchanges
+  (`db.Notification`, `db.UpsertNotificationParams`, ...). Nullable fields use
+  port-owned types (`db.NullString`, `NullInt64`, `NullInt32`, `NullBool`,
+  `NullTime`, `NullRawMessage`) with the same field names as `sql.Null*`, so
+  code that reads `.String` or `.Valid` didn't change. Missing records are
+  `db.ErrNotFound`. Conversion between records and domain types lives in
+  `internal/db/domain.go`: `ToModel` methods on records, `Ptr` and `OrEmpty`
+  accessors on the null types, and constructors such as `db.TimePtr` and
+  `db.NonBlankString`. They're methods where possible, so a handler holding a
+  record can convert it without importing the port. Only `factory.go`, which
+  opens the connection for the composition root, still imports
+  `database/sql`.
+- **SQLite adapter.** `internal/db/sqlite` maps sqlc rows to port records and
+  back, including null values (`store.go`), and reports missing rows with an
+  error that matches both `db.ErrNotFound` and `sql.ErrNoRows` and keeps the
+  driver's message. The application checks `db.ErrNotFound`; some HTTP
+  handlers (`api/notifications`, `api/tags`) still check `sql.ErrNoRows` on
+  errors passed through services. They move to domain errors in
+  `app-services`, after which the adapter can stop matching `sql.ErrNoRows`.
+- **Query language.** `internal/query` parses and validates a query and
+  returns a `query.NotificationQuery`: the syntax tree, the default lifecycle
+  filters it implies (inbox, muted-only or none), optional repository and
+  notification restrictions, and paging. The store port takes that type.
+  The SQL compiler is part of the adapter, `internal/db/sqlite/sqlquery`, and
+  its tests still check the exact SQL. `query/eval` and the action hints
+  evaluate `models.Notification`. Values the validator accepts but no store can
+  run (`merged:` and `draft:` values) still fail in `BuildQuery` with
+  `ErrSQLGenerationFailed`, so they stay invalid-query errors.
+- **Boundary test.** `internal/db/sqlite/...` counts as the SQLite adapter, so
+  `sqlquery` gets the adapter rules.
+
+Not done here: services still pass store records (`db.Notification`, ...)
+around and return them to handlers. Records are plain Go types owned by the
+port, so this doesn't break the rules above, but replacing them with domain
+entities in service signatures belongs to `app-services`.
 
 ## Consequences
 
