@@ -71,6 +71,7 @@ type Handler struct {
 	diagnosticsH   *diagnostics.Handler
 
 	updateService         *update.Service
+	storageCleanup        jobs.StorageCleanup
 	tokenManager          apiuser.TokenManagerInterface
 	oauthClient           *coregithub.OAuthClient
 	navigationBroadcaster *navigation.Broadcaster
@@ -112,6 +113,14 @@ func WithSyncService(
 func WithScheduler(scheduler jobs.Scheduler) HandlerOption {
 	return func(h *Handler) {
 		h.scheduler = scheduler
+	}
+}
+
+// WithStorageCleanup enables the storage statistics, retention settings and
+// cleanup routes under /api/user.
+func WithStorageCleanup(cleanup jobs.StorageCleanup) HandlerOption {
+	return func(h *Handler) {
+		h.storageCleanup = cleanup
 	}
 }
 
@@ -216,6 +225,9 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	// Wire up scheduler and sync state
 	if h.scheduler != nil {
 		h.userH = h.userH.WithScheduler(h.scheduler)
+	}
+	if h.storageCleanup != nil {
+		h.userH = h.userH.WithStorageCleanup(h.storageCleanup)
 	}
 	h.userH = h.userH.WithSyncStateService(syncStateSvc)
 

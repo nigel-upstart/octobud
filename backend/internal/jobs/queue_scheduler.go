@@ -72,13 +72,6 @@ type QueueScheduler struct {
 	onChange func()
 }
 
-// SQLiteScheduler is the scheduler's former name.
-//
-// Deprecated: use QueueScheduler. Kept so internal/api/user, which type-asserts
-// to it, builds unchanged; remove it when that handler stops reaching for the
-// concrete scheduler.
-type SQLiteScheduler = QueueScheduler
-
 // applyRuleJob contains the data needed to apply a rule
 type applyRuleJob struct {
 	UserID string
@@ -717,8 +710,9 @@ func (s *QueueScheduler) changed() {
 	}
 }
 
-// GetCleanupHandler returns the cleanup handler for API access
-func (s *QueueScheduler) GetCleanupHandler() *handlers.CleanupNotificationsHandler {
+// StorageCleanup returns the cleanup use case the scheduler runs
+// periodically, for the storage and retention routes.
+func (s *QueueScheduler) StorageCleanup() StorageCleanup {
 	return s.cleanupNotificationsHandler
 }
 

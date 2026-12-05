@@ -328,6 +328,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	diagnosticsLogDir := filepath.Join(cfg.dataDir, "logs")
 	opts := []api.HandlerOption{
 		api.WithScheduler(scheduler),
+		api.WithStorageCleanup(scheduler.StorageCleanup()),
 		api.WithUpdateService(updateService),
 		api.WithTokenManager(tokenManager),
 		api.WithOAuthClient(coregithub.NewOAuthClient(github.NewDeviceFlowClient())),

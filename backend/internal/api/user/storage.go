@@ -22,7 +22,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
-	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
@@ -70,7 +69,7 @@ type CleanupResponse struct {
 // HandleGetStorageStats handles GET /api/user/storage-stats
 func (h *Handler) HandleGetStorageStats(w http.ResponseWriter, r *http.Request) {
 	// Get cleanup handler from scheduler
-	cleanupHandler := h.getCleanupHandler()
+	cleanupHandler := h.storageCleanup
 	if cleanupHandler == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "Cleanup handler not configured")
 		return
@@ -129,7 +128,7 @@ func (h *Handler) HandleGetStorageStats(w http.ResponseWriter, r *http.Request) 
 
 // HandleGetRetentionSettings handles GET /api/user/retention-settings
 func (h *Handler) HandleGetRetentionSettings(w http.ResponseWriter, r *http.Request) {
-	cleanupHandler := h.getCleanupHandler()
+	cleanupHandler := h.storageCleanup
 	if cleanupHandler == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "Cleanup handler not configured")
 		return
@@ -189,7 +188,7 @@ func (h *Handler) HandleUpdateRetentionSettings(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	cleanupHandler := h.getCleanupHandler()
+	cleanupHandler := h.storageCleanup
 	if cleanupHandler == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "Cleanup handler not configured")
 		return
@@ -250,7 +249,7 @@ func (h *Handler) HandleRunCleanup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cleanupHandler := h.getCleanupHandler()
+	cleanupHandler := h.storageCleanup
 	if cleanupHandler == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "Cleanup handler not configured")
 		return
@@ -284,7 +283,7 @@ func (h *Handler) HandleRunCleanup(w http.ResponseWriter, r *http.Request) {
 
 // HandleGetEligibleForCleanup handles GET /api/user/cleanup-preview
 func (h *Handler) HandleGetEligibleForCleanup(w http.ResponseWriter, r *http.Request) {
-	cleanupHandler := h.getCleanupHandler()
+	cleanupHandler := h.storageCleanup
 	if cleanupHandler == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "Cleanup handler not configured")
 		return
@@ -326,18 +325,4 @@ func (h *Handler) HandleGetEligibleForCleanup(w http.ResponseWriter, r *http.Req
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, CountResponse{Count: count})
-}
-
-// getCleanupHandler retrieves the cleanup handler from the scheduler
-func (h *Handler) getCleanupHandler() *jobs.CleanupNotificationsHandler {
-	if h.scheduler == nil {
-		return nil
-	}
-
-	// Type assert to SQLiteScheduler to access GetCleanupHandler
-	if sqliteScheduler, ok := h.scheduler.(*jobs.SQLiteScheduler); ok {
-		return sqliteScheduler.GetCleanupHandler()
-	}
-
-	return nil
 }

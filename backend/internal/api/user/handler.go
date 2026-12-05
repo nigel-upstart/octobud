@@ -38,13 +38,14 @@ import (
 
 // Handler handles user-related HTTP routes
 type Handler struct {
-	logger        *zap.Logger
-	authSvc       authsvc.AuthService
-	scheduler     jobs.Scheduler             // For queueing sync jobs
-	syncStateSvc  syncstate.SyncStateService // For sync state operations
-	tokenManager  TokenManagerInterface      // For GitHub token management
-	updateService *update.Service            // For update checking
-	osActionsSvc  osactions.Service          // For OS-specific actions (restart, browser tabs, etc.)
+	logger         *zap.Logger
+	authSvc        authsvc.AuthService
+	scheduler      jobs.Scheduler             // For queueing sync jobs
+	storageCleanup jobs.StorageCleanup        // For storage stats, retention and cleanup
+	syncStateSvc   syncstate.SyncStateService // For sync state operations
+	tokenManager   TokenManagerInterface      // For GitHub token management
+	updateService  *update.Service            // For update checking
+	osActionsSvc   osactions.Service          // For OS-specific actions (restart, browser tabs, etc.)
 }
 
 // New creates a new user handler
@@ -61,6 +62,12 @@ func New(
 // WithScheduler sets the scheduler for queueing jobs.
 func (h *Handler) WithScheduler(scheduler jobs.Scheduler) *Handler {
 	h.scheduler = scheduler
+	return h
+}
+
+// WithStorageCleanup sets the storage and retention use case.
+func (h *Handler) WithStorageCleanup(cleanup jobs.StorageCleanup) *Handler {
+	h.storageCleanup = cleanup
 	return h
 }
 
