@@ -26,7 +26,7 @@ func TestPaletteContrast(t *testing.T) {
 	}
 	for _, bg := range backgrounds {
 		p := newPalette(bg)
-		for _, style := range []lipgloss.Style{p.brand, p.muted, p.attention, p.failure, p.merged, p.draft, p.ready, p.success} {
+		for _, style := range []lipgloss.Style{p.brand, p.muted, p.attention, p.failure, p.merged, p.draft, p.closed, p.ready, p.success} {
 			fg := style.GetForeground()
 			require.NotNil(t, fg)
 			require.GreaterOrEqual(
@@ -124,4 +124,35 @@ func TestStatusPriorityAndNonColorLabels(t *testing.T) {
 	require.Equal(t, "○", ansi.Strip(m.statusDot(n)))
 	n.Merged, n.State = false, "open"
 	require.Equal(t, "Checks: unknown", m.checkLine(n))
+}
+
+func TestDraftAndClosedDotsDiffer(t *testing.T) {
+	for name, bg := range map[string]color.Color{
+		"black":       color.Black,
+		"white":       color.White,
+		"github dark": color.NRGBA{R: 0x0d, G: 0x11, B: 0x17, A: 255},
+		"solarized":   color.NRGBA{R: 0xfd, G: 0xf6, B: 0xe3, A: 255},
+	} {
+		p := newPalette(bg)
+		draft, closed := p.draft.GetForeground(), p.closed.GetForeground()
+		require.GreaterOrEqual(t, contrast(draft, bg), draftContrast, name)
+		require.GreaterOrEqual(t, contrast(closed, bg), minContrast, name)
+		// Drafts stand out; closed PRs recede, but both stay readable.
+		require.Greater(t, contrast(draft, bg), contrast(closed, bg)+1.5, name)
+		require.GreaterOrEqual(t, contrast(draft, closed), 1.3, "%s: the grays must look different", name)
+	}
+
+	// Unknown terminal colors: closed is dimmed relative to drafts.
+	p := newPalette(nil)
+	require.True(t, p.closed.GetFaint())
+	require.False(t, p.draft.GetFaint())
+
+	m := newModel(t.Context(), nil, nil)
+	m.background = color.Black
+	m.updateTheme()
+	draft := notification{Type: typePullRequest, State: "open", Draft: true}
+	closed := notification{Type: typePullRequest, State: "closed"}
+	require.NotEqual(t, m.statusDot(draft), m.statusDot(closed))
+	require.Equal(t, "Draft", draft.statusLabel())
+	require.Equal(t, "Closed", closed.statusLabel(), "status isn't color-only")
 }

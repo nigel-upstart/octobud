@@ -14,23 +14,37 @@ import (
 
 type palette struct {
 	brand, heading, muted, selected, attention, failure lipgloss.Style
-	merged, draft, ready, success                       lipgloss.Style
+	merged, draft, closed, ready, success               lipgloss.Style
 }
 
+// Status contrast targets. Closed PRs sit at the readable minimum; drafts are
+// raised to AAA so the two grays are easy to tell apart on light and dark themes.
+const (
+	minContrast   = 4.5
+	draftContrast = 7.0
+)
+
 func newPalette(background color.Color) palette {
-	style := func(hex string) lipgloss.Style {
+	styleAt := func(hex string, target float64) lipgloss.Style {
 		s := lipgloss.NewStyle()
 		if background != nil {
-			s = s.Foreground(contrasting(lipgloss.Color(hex), background))
+			s = s.Foreground(contrastingAt(lipgloss.Color(hex), background, target))
 		}
 		return s
+	}
+	style := func(hex string) lipgloss.Style { return styleAt(hex, minContrast) }
+	closed := style("#737373")
+	if background == nil {
+		// Without the terminal's colors, dim closed PRs relative to drafts.
+		closed = closed.Faint(true)
 	}
 	// Before OSC 11 replies, inherit terminal colors rather than guessing a mode.
 	return palette{
 		brand: style("#2563eb").Bold(true), heading: lipgloss.NewStyle().Bold(true),
 		muted: style("#737373"), selected: lipgloss.NewStyle().Reverse(true),
 		attention: style("#a16207"), failure: style("#dc2626"),
-		merged: style("#9333ea"), draft: style("#737373"), ready: style("#2563eb"),
+		merged: style("#9333ea"), draft: styleAt("#737373", draftContrast), closed: closed,
+		ready:   style("#2563eb"),
 		success: style("#15803d"),
 	}
 }
@@ -55,7 +69,13 @@ func contrast(a, b color.Color) float64 {
 }
 
 func contrasting(foreground, background color.Color) color.Color {
-	if contrast(foreground, background) >= 4.5 {
+	return contrastingAt(foreground, background, minContrast)
+}
+
+// contrastingAt returns foreground, or the nearest color toward black or white
+// that reaches target contrast against background.
+func contrastingAt(foreground, background color.Color, target float64) color.Color {
+	if contrast(foreground, background) >= target {
 		return foreground
 	}
 	// Move toward the higher-contrast endpoint, preserving hue as far as possible.
@@ -73,7 +93,7 @@ func contrasting(foreground, background color.Color) color.Color {
 			)
 		}
 		candidate := color.NRGBA{R: mix(r, end.R), G: mix(g, end.G), B: mix(b, end.B), A: 255}
-		if contrast(candidate, background) >= 4.5 {
+		if contrast(candidate, background) >= target {
 			return candidate
 		}
 	}

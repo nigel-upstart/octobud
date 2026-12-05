@@ -387,7 +387,7 @@ var helpLines = []string{
 	" q          Quit from inbox",
 	" j/k        Optional ↑/↓ aliases",
 	"",
-	" Dot: purple merged · gray draft/closed",
+	" Dot: purple merged · gray draft · dim gray closed",
 	"      blue ready for review · red checks failed",
 	" Filled = unread · hollow = read",
 	" Check data may be cached or unavailable.",

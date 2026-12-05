@@ -62,8 +62,10 @@ func (m *model) statusDot(n notification) string {
 	switch n.statusKind() {
 	case statusMerged:
 		style = m.styles.merged
-	case statusDraft, statusClosed:
+	case statusDraft:
 		style = m.styles.draft
+	case statusClosed:
+		style = m.styles.closed
 	case statusReady:
 		style = m.styles.ready
 	case statusFailed:
