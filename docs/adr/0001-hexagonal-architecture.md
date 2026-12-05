@@ -121,7 +121,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `api-contract` | Generate the OpenAPI contract from Go; contract tests; TUI and GUI use generated types (done; see [API contract](#api-contract)). |
 | `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications (done; see [Domain types](#domain-types)). |
 | `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types (done). |
-| `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers. |
+| `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers (done; see [Application services](#application-services)). |
 | `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
 | `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters (done; see [Job queue](#job-queue)). |
 | `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist. |
@@ -197,7 +197,8 @@ After `domain-types`, no domain or application package imports
   port-owned types (`db.NullString`, `NullInt64`, `NullInt32`, `NullBool`,
   `NullTime`, `NullRawMessage`) with the same field names as `sql.Null*`, so
   code that reads `.String` or `.Valid` didn't change. Missing records are
-  `db.ErrNotFound`. Conversion between records and domain types lives in
+  `db.ErrNotFound`, which is the domain's `models.ErrNotFound` (see
+  [Application services](#application-services)). Conversion between records and domain types lives in
   `internal/db/domain.go`: `ToModel` methods on records, `Ptr` and `OrEmpty`
   accessors on the null types, and constructors such as `db.TimePtr` and
   `db.NonBlankString`. They're methods where possible, so a handler holding a
@@ -206,11 +207,9 @@ After `domain-types`, no domain or application package imports
   `database/sql`.
 - **SQLite adapter.** `internal/db/sqlite` maps sqlc rows to port records and
   back, including null values (`store.go`), and reports missing rows with an
-  error that matches both `db.ErrNotFound` and `sql.ErrNoRows` and keeps the
-  driver's message. The application checks `db.ErrNotFound`; some HTTP
-  handlers (`api/notifications`, `api/tags`) still check `sql.ErrNoRows` on
-  errors passed through services. They move to domain errors in
-  `app-services`, after which the adapter can stop matching `sql.ErrNoRows`.
+  error that matches only `db.ErrNotFound` and keeps the driver's message.
+  `sql.ErrNoRows` doesn't leave the adapter. (Until `app-services` it also
+  matched `sql.ErrNoRows` for handlers that still checked it.)
 - **Query language.** `internal/query` parses and validates a query and
   returns a `query.NotificationQuery`: the syntax tree, the default lifecycle
   filters it implies (inbox, muted-only or none), optional repository and
@@ -225,8 +224,73 @@ After `domain-types`, no domain or application package imports
 
 Not done here: services still pass store records (`db.Notification`, ...)
 around and return them to handlers. Records are plain Go types owned by the
-port, so this doesn't break the rules above, but replacing them with domain
-entities in service signatures belongs to `app-services`.
+port, so this doesn't break the rules above. `app-services` gave the use cases
+it moved domain-typed results; see [Application services](#application-services)
+for what still returns records.
+
+## Application services
+
+After `app-services`, the PR, timeline and user handlers decode a request,
+call an application service, and encode the response. No handler package
+imports the store port, and the notifications and user handlers hold neither
+the store nor a GitHub client.
+
+- **Pull requests** (`internal/core/pullrequest`).
+  - `LifecycleService.Refresh` is the PR status refresh behind
+    `POST /api/notifications/pull-request-lifecycle`. It owns the
+    concurrency rules the handler had: one refresh at a time behind a
+    `TryLock` gate (callers that can't take it get `RetryAfter` instead of
+    waiting), at most one GitHub request per 2 s, a 5-minute cache of
+    statuses and check/comment rollups per user and notification, a backoff
+    of at least a minute after GitHub fails, and conditional persistence
+    (a status is saved only if the stored snapshot is unchanged). It returns
+    `Changed` only when a status was saved; the handler signals the change
+    notifier on it, so the route still signals itself.
+  - `ActionService` approves, merges (or queues, or enables auto-merge) and
+    changes the draft state, and saves outcomes GitHub confirmed
+    synchronously (merged, ready, draft) right away.
+  - Ports: `NotificationStore` (load a user's notification, conditional
+    status update; `db.Store` implements it), `LifecycleFetcher` and
+    `GitHubActions` (the GitHub adapter implements them; `internal/api`
+    picks `GitHubActions` off the client).
+- **Timeline** (`internal/core/timeline`). `Service` serves the timeline,
+  inline review comments (threaded by review into `models.ReviewComment`)
+  and PR commit authors (`models.CommitAuthor`) of a user's notification,
+  through its own `GitHub` port (timeline, discussion comments, review
+  comments, commits) and `NotificationStore` port, instead of the wide
+  `internal/github/interfaces` client. It still locates subjects with
+  `sync.ExtractSubjectInfo`.
+- **Notifications** (`internal/core/notification`). Bulk tag changes take a
+  `models.BulkOperationTarget` and resolve it (IDs or query) in the service.
+- **User** (`internal/core/auth`). `DeleteAllGitHubData` replaces the user
+  handler's direct store call.
+- **Errors.** Handlers branch on application and domain errors only:
+  `models.ErrNotFound` (the store's `db.ErrNotFound` is the same value, so
+  services pass store errors through), each service's sentinels (such as
+  `pullrequest.ErrNotPullRequest`, `timeline.ErrForbidden`), and the domain's
+  declined-change errors. GitHub failures of PR actions match
+  `pullrequest.ErrGitHubActionFailed` and keep GitHub's message.
+- **Tests.** Use-case tests live with the services and use small in-memory
+  fakes or mocks of the ports, not `net/http`; the PR status tests include
+  overlapping and concurrent callers and run under `-race`. Handler tests
+  mock the service interfaces (`pullrequest.LifecycleRefresher`,
+  `pullrequest.ActionRunner`, `timeline.TimelineService`) and check status
+  codes, messages and JSON. The contract tests still run the real handlers.
+
+Still open after `app-services`:
+
+- Change publishing stays in HTTP (the middleware, and the PR status handler
+  acting on `Changed`); `change-events-port` moves it into services.
+- `internal/api` builds the services from the store and GitHub client
+  (`internal/api -> internal/db`, `composition-root`).
+- The diagnostics handler still holds the GitHub client for
+  `FetchRateLimit`; it needs a small application service (`composition-root`
+  or later).
+- Some service methods the handlers call still return store records:
+  `NotificationService` (`GetByGithubID` for the refresh-subject existence
+  check, single-notification actions whose results handlers discard) and
+  `TagService` (handlers convert with `ToModel`). Moving those signatures to
+  domain types is incremental work for whichever step next touches them.
 
 ## Job queue
 
