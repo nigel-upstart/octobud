@@ -36,6 +36,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/changes"
 	config "github.com/octobud-hq/octobud/backend/internal/config"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
+	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
@@ -71,6 +72,7 @@ type Handler struct {
 	diagnosticsH   *diagnostics.Handler
 
 	tokenManager          apiuser.TokenManagerInterface
+	oauthClient           *coregithub.OAuthClient
 	navigationBroadcaster *navigation.Broadcaster
 	changes               *changes.Notifier
 
@@ -119,6 +121,14 @@ func WithScheduler(scheduler jobs.Scheduler) HandlerOption {
 func WithTokenManager(tokenManager apiuser.TokenManagerInterface) HandlerOption {
 	return func(h *Handler) {
 		h.tokenManager = tokenManager
+	}
+}
+
+// WithOAuthClient configures the GitHub OAuth Device Flow client. Together
+// with WithTokenManager, this enables the OAuth endpoints.
+func WithOAuthClient(oauthClient *coregithub.OAuthClient) HandlerOption {
+	return func(h *Handler) {
+		h.oauthClient = oauthClient
 	}
 }
 
@@ -201,7 +211,9 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	if h.tokenManager != nil {
 		h.userH = h.userH.WithTokenManager(h.tokenManager)
 		// Create OAuth handler with token manager
-		h.oauthH = oauth.New(logger, h.tokenManager)
+		if h.oauthClient != nil {
+			h.oauthH = oauth.New(logger, h.tokenManager, h.oauthClient)
+		}
 	}
 
 	// Wire up update service

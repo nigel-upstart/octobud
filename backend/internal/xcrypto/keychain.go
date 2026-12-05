@@ -62,9 +62,3 @@ func (k *keychainWithService) DeleteToken(_, account string) error {
 func (k *keychainWithService) TokenExists(_, account string) (bool, error) {
 	return k.keychain.TokenExists(k.service, account)
 }
-
-// GetKeychainAccount returns the keychain account name for a GitHub username.
-// This namespaces tokens by username to support future multi-account profiles.
-func GetKeychainAccount(username string) string {
-	return "github_" + username
-}

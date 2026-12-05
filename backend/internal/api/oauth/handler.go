@@ -47,10 +47,14 @@ type Handler struct {
 }
 
 // New creates a new OAuth handler
-func New(logger *zap.Logger, tokenManager TokenManager) *Handler {
+func New(
+	logger *zap.Logger,
+	tokenManager TokenManager,
+	oauthClient *coregithub.OAuthClient,
+) *Handler {
 	return &Handler{
 		logger:       logger,
-		oauthClient:  coregithub.NewOAuthClient(),
+		oauthClient:  oauthClient,
 		tokenManager: tokenManager,
 	}
 }

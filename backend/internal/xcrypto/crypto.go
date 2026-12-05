@@ -154,25 +154,3 @@ func (e *Encryptor) Decrypt(encoded string) (string, error) {
 
 	return string(plaintext), nil
 }
-
-// MaskToken returns a masked version of a token for display purposes.
-// Shows the prefix (e.g., "ghp_") and last 4 characters.
-func MaskToken(token string) string {
-	if token == "" {
-		return ""
-	}
-
-	// Handle GitHub PAT formats
-	if strings.HasPrefix(token, "ghp_") && len(token) > 8 {
-		return "ghp_****" + token[len(token)-4:]
-	}
-	if strings.HasPrefix(token, "github_pat_") && len(token) > 15 {
-		return "github_pat_****" + token[len(token)-4:]
-	}
-
-	// Generic masking for other tokens
-	if len(token) <= 8 {
-		return "****"
-	}
-	return token[:4] + "****" + token[len(token)-4:]
-}

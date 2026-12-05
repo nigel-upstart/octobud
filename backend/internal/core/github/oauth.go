@@ -17,18 +17,17 @@ package github
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
-	"strings"
-	"time"
+
+	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
 
 // OAuthClientID is the OAuth client ID for Octobud - this is public and safe to embed
 const OAuthClientID = "Ov23ct48TupzSLIkHEzO"
+
+// oauthScope is the scope requested by the device flow.
+const oauthScope = "notifications repo"
 
 // Error definitions.
 var (
@@ -38,84 +37,24 @@ var (
 	ErrAccessDenied         = errors.New("access_denied")
 )
 
-// DeviceCodeResponse represents the response from GitHub's device code endpoint
-type DeviceCodeResponse struct {
-	DeviceCode      string `json:"device_code"`
-	UserCode        string `json:"user_code"`
-	VerificationURI string `json:"verification_uri"`
-	ExpiresIn       int    `json:"expires_in"`
-	Interval        int    `json:"interval"`
-}
-
-// AccessTokenResponse represents the response from GitHub's access token endpoint
-type AccessTokenResponse struct {
-	AccessToken string `json:"access_token"`
-	TokenType   string `json:"token_type"`
-	Scope       string `json:"scope"`
-	Error       string `json:"error,omitempty"`
-}
-
-// OAuthClient handles GitHub OAuth Device Flow operations
+// OAuthClient runs GitHub's OAuth Device Flow for Octobud's OAuth app. The
+// HTTP requests go through a DeviceFlowClient port.
 type OAuthClient struct {
-	httpClient *http.Client
-	clientID   string
+	flow     DeviceFlowClient
+	clientID string
 }
 
-// NewOAuthClient creates a new OAuth client
-func NewOAuthClient() *OAuthClient {
+// NewOAuthClient creates a new OAuth client that sends requests through flow.
+func NewOAuthClient(flow DeviceFlowClient) *OAuthClient {
 	return &OAuthClient{
-		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+		flow:     flow,
 		clientID: OAuthClientID,
 	}
 }
 
 // RequestDeviceCode initiates the Device Flow by requesting a device code
-func (c *OAuthClient) RequestDeviceCode(ctx context.Context) (*DeviceCodeResponse, error) {
-	data := url.Values{}
-	data.Set("client_id", c.clientID)
-	data.Set("scope", "notifications repo")
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		"POST",
-		"https://github.com/login/device/code",
-		strings.NewReader(data.Encode()),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to request device code: %w", err)
-	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			// Error closing response body - log if we had a logger, but can't return it
-			_ = closeErr
-		}
-	}()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %w", err)
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub returned status %d: %s", resp.StatusCode, string(body))
-	}
-
-	var deviceCode DeviceCodeResponse
-	if err := json.Unmarshal(body, &deviceCode); err != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	return &deviceCode, nil
+func (c *OAuthClient) RequestDeviceCode(ctx context.Context) (*types.DeviceCodeResponse, error) {
+	return c.flow.RequestDeviceCode(ctx, c.clientID, oauthScope)
 }
 
 // PollForAccessToken polls GitHub for the access token after user authorizes
@@ -123,44 +62,10 @@ func (c *OAuthClient) RequestDeviceCode(ctx context.Context) (*DeviceCodeRespons
 func (c *OAuthClient) PollForAccessToken(
 	ctx context.Context,
 	deviceCode string,
-) (*AccessTokenResponse, error) {
-	data := url.Values{}
-	data.Set("client_id", c.clientID)
-	data.Set("device_code", deviceCode)
-	data.Set("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		"POST",
-		"https://github.com/login/oauth/access_token",
-		strings.NewReader(data.Encode()),
-	)
+) (*types.AccessTokenResponse, error) {
+	tokenResp, err := c.flow.RequestAccessToken(ctx, c.clientID, deviceCode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to poll for token: %w", err)
-	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			// Error closing response body - log if we had a logger, but can't return it
-			_ = closeErr
-		}
-	}()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %w", err)
-	}
-
-	var tokenResp AccessTokenResponse
-	if err := json.Unmarshal(body, &tokenResp); err != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", err)
+		return nil, err
 	}
 
 	// Check for error responses
@@ -178,7 +83,7 @@ func (c *OAuthClient) PollForAccessToken(
 		if tokenResp.AccessToken == "" {
 			return nil, errors.New("received empty access token")
 		}
-		return &tokenResp, nil
+		return tokenResp, nil
 	default:
 		return nil, fmt.Errorf("OAuth error: %s", tokenResp.Error)
 	}

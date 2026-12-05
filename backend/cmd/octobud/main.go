@@ -251,6 +251,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		encryptor,
 		keychain,
 		githubClient,
+		github.NewTokenValidator(),
 		authService,
 		logger,
 	)
@@ -327,6 +328,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	opts := []api.HandlerOption{
 		api.WithScheduler(scheduler),
 		api.WithTokenManager(tokenManager),
+		api.WithOAuthClient(coregithub.NewOAuthClient(github.NewDeviceFlowClient())),
 		api.WithSyncService(store, githubClient, logger),
 		api.WithNavigationBroadcaster(navBroadcaster),
 		api.WithChangeNotifier(changeNotifier),

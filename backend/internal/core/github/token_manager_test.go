@@ -58,7 +58,7 @@ func newTestManager(t *testing.T) (*TokenManager, githubinterfaces.TokenObserver
 		Times(1)
 
 	// store/encryptor/keychain/authService are unused by the paths under test.
-	m := NewTokenManager(nil, nil, nil, mockClient, nil, zap.NewNop())
+	m := NewTokenManager(nil, nil, nil, mockClient, nil, nil, zap.NewNop())
 	if observer == nil {
 		t.Fatal("NewTokenManager did not register a token observer")
 	}
@@ -234,7 +234,7 @@ func TestStartKeychainRecovery_NoopWhenNoPriorUser(t *testing.T) {
 	mockStore := dbmocks.NewMockStore(ctrl)
 	mockStore.EXPECT().GetUser(gomock.Any()).Return(db.User{}, nil).Times(1)
 
-	m := NewTokenManager(mockStore, nil, nil, mockClient, nil, zap.NewNop())
+	m := NewTokenManager(mockStore, nil, nil, mockClient, nil, nil, zap.NewNop())
 
 	m.StartKeychainRecovery(context.Background())
 
@@ -268,7 +268,7 @@ func TestStartKeychainRecovery_RetriesUntilStopped(t *testing.T) {
 		}).
 		MinTimes(2)
 
-	m := NewTokenManager(mockStore, nil, nil, mockClient, nil, zap.NewNop())
+	m := NewTokenManager(mockStore, nil, nil, mockClient, nil, nil, zap.NewNop())
 	// Tight backoff so the test runs in milliseconds, but not so tight that
 	// CI scheduler jitter starves the loop within the polling window.
 	m.recoveryBackoff = []time.Duration{5 * time.Millisecond}
