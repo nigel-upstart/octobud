@@ -42,6 +42,20 @@ func (m *MockAuthService) EXPECT() *MockAuthServiceMockRecorder {
 	return m.recorder
 }
 
+// DeleteAllGitHubData mocks base method.
+func (m *MockAuthService) DeleteAllGitHubData(ctx context.Context, userID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAllGitHubData", ctx, userID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteAllGitHubData indicates an expected call of DeleteAllGitHubData.
+func (mr *MockAuthServiceMockRecorder) DeleteAllGitHubData(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAllGitHubData", reflect.TypeOf((*MockAuthService)(nil).DeleteAllGitHubData), ctx, userID)
+}
+
 // EnsureUser mocks base method.
 func (m *MockAuthService) EnsureUser(ctx context.Context) error {
 	m.ctrl.T.Helper()

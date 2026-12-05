@@ -210,7 +210,6 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 		h.userH = h.userH.WithScheduler(h.scheduler)
 	}
 	h.userH = h.userH.WithSyncStateService(syncStateSvc)
-	h.userH = h.userH.WithStore(store)
 
 	// Wire up token manager
 	if h.tokenManager != nil {

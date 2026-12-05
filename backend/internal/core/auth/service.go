@@ -48,6 +48,10 @@ type AuthService interface {
 	HasSyncSettings(ctx context.Context) (bool, error)
 	HasGitHubIdentity(ctx context.Context) (bool, error)
 	UpdateUserMutedUntil(ctx context.Context, mutedUntil *time.Time) (*models.User, error)
+	// DeleteAllGitHubData deletes everything synced from GitHub for the user
+	// (notifications, pull requests, repositories, tag assignments, sync
+	// state) and clears the sync settings. Tags, views and rules are kept.
+	DeleteAllGitHubData(ctx context.Context, userID string) error
 }
 
 // Service provides business logic for authentication operations
@@ -262,4 +266,12 @@ func (s *Service) UpdateUserMutedUntil(
 		UpdateSettings:    updateSettings,
 		MutedUntil:        updatedUser.MutedUntil.Ptr(),
 	}, nil
+}
+
+// DeleteAllGitHubData implements AuthService.
+func (s *Service) DeleteAllGitHubData(ctx context.Context, userID string) error {
+	if err := s.queries.DeleteAllGitHubData(ctx, userID); err != nil {
+		return fmt.Errorf("failed to delete GitHub data: %w", err)
+	}
+	return nil
 }

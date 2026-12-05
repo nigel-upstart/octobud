@@ -32,7 +32,6 @@ import (
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 )
@@ -41,7 +40,6 @@ import (
 type Handler struct {
 	logger        *zap.Logger
 	authSvc       authsvc.AuthService
-	store         db.Store                   // For database operations
 	scheduler     jobs.Scheduler             // For queueing sync jobs
 	syncStateSvc  syncstate.SyncStateService // For sync state operations
 	tokenManager  TokenManagerInterface      // For GitHub token management
@@ -90,12 +88,6 @@ type TokenManagerInterface interface {
 // WithTokenManager sets the token manager for GitHub token operations
 func (h *Handler) WithTokenManager(tm TokenManagerInterface) *Handler {
 	h.tokenManager = tm
-	return h
-}
-
-// WithStore sets the database store for database operations
-func (h *Handler) WithStore(store db.Store) *Handler {
-	h.store = store
 	return h
 }
 
@@ -307,18 +299,13 @@ func (h *Handler) HandleClearGitHubToken(w http.ResponseWriter, r *http.Request)
 
 // HandleDeleteAllGitHubData handles DELETE /api/user/github-data
 func (h *Handler) HandleDeleteAllGitHubData(w http.ResponseWriter, r *http.Request) {
-	if h.store == nil {
-		helpers.WriteError(w, http.StatusInternalServerError, "Database store not configured")
-		return
-	}
-
 	ctx := r.Context()
 	userID, ok := helpers.RequireUserID(ctx, w, h.authSvc)
 	if !ok {
 		return
 	}
 
-	err := h.store.DeleteAllGitHubData(ctx, userID)
+	err := h.authSvc.DeleteAllGitHubData(ctx, userID)
 	if err != nil {
 		h.logger.Error("failed to delete all GitHub data", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to delete GitHub data")
