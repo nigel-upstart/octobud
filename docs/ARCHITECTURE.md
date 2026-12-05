@@ -16,14 +16,14 @@ The application runs as a single binary with an embedded frontend, accessible vi
 The backend is moving to a hexagonal (ports and adapters) architecture. See
 [ADR 0001](adr/0001-hexagonal-architecture.md) for the layers, dependency
 rules, and migration plan. `internal/architecture` enforces the rules in
-`go test ./...`.
+`go test ./...`; its allowlist of known violations is empty.
 
 ## Project Structure
 
 ```
 octobud/
 ├── backend/              # Go backend
-│   ├── cmd/octobud/     # Main entry point
+│   ├── cmd/octobud/     # Main entry point and composition root
 │   ├── internal/
 │   │   ├── api/         # HTTP handlers
 │   │   ├── architecture/ # Import-boundary test (ADR 0001)
@@ -52,6 +52,15 @@ octobud/
 ```
 
 ## Backend Architecture
+
+### Composition Root
+
+`cmd/octobud` is the only production code that wires adapters to ports. It
+opens the SQLite store, builds the GitHub adapters (API client, release
+client for update checks, OAuth device flow), the application services and
+the scheduler, and hands the services to the HTTP API as `api.Services`.
+It also connects the menu bar tray to the API's navigation stream (the tray's
+`Navigator` port). Handlers never construct services or touch the store.
 
 ### Database Layer
 
@@ -83,6 +92,7 @@ Key tables:
 - **TokenManager**: Manages GitHub token storage (Keychain on macOS, encrypted SQLite elsewhere)
 - **SyncService**: Handles syncing notifications from GitHub API
 - **JobScheduler**: Background job queue for async operations
+- **UpdateService**: Checks for new releases through a `ReleaseSource` port (GitHub adapter)
 - **QueryEngine**: Parses and evaluates notification queries
 
 ### GitHub Integration

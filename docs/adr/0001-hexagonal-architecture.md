@@ -92,10 +92,14 @@ boundary.
 ### Enforcement
 
 `internal/architecture` contains a test, run by `go test ./...`, that checks
-every production import in the backend module against these rules. Existing
-violations are listed in an allowlist, each tagged with the step that removes
-it. The test fails on any new violation **and** on allowlist entries that no
-longer occur, so the list can only shrink. The goal is an empty allowlist.
+every production import in the backend module against these rules. During
+the migration, existing violations were listed in an allowlist, each tagged
+with the step that removed it; the test fails on any violation not listed
+**and** on allowlist entries that no longer occur, so the list could only
+shrink. Since `composition-root` the allowlist is empty: every production
+import follows the rules, and a new violation fails the test. Generated mocks
+and the integration harness (`backend/integration/...`), which wire real
+adapters on purpose, are not checked.
 
 The clients are outside the backend module. The TUI is its own module,
 `clients/tui`, with a test that fails if its `go.mod` requires or replaces the
@@ -124,7 +128,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers (done; see [Application services](#application-services)). |
 | `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
 | `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters (done; see [Job queue](#job-queue)). |
-| `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist. |
+| `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist (done; see [Composition root](#composition-root)). |
 | `tui-module` | Move the TUI into its own Go module (done: `clients/tui`; see [Enforcement](#enforcement)). |
 
 `api-contract`, `domain-types`, and `github-port` can proceed in parallel.
@@ -281,11 +285,12 @@ Still open after `app-services`:
 
 - Change publishing stays in HTTP (the middleware, and the PR status handler
   acting on `Changed`); `change-events-port` moves it into services.
-- `internal/api` builds the services from the store and GitHub client
-  (`internal/api -> internal/db`, `composition-root`).
-- The diagnostics handler still holds the GitHub client for
-  `FetchRateLimit`; it needs a small application service (`composition-root`
-  or later).
+- `internal/api` built the services from the store and GitHub client;
+  `composition-root` moved that to `cmd/octobud`.
+- The diagnostics handler reads GitHub rate limits through its own narrow
+  port, `diagnostics.RateLimitFetcher`, which the GitHub adapter implements
+  (since `composition-root`; before, it held the whole client interface).
+  It's a read-only passthrough, so it has no application service.
 - Some service methods the handlers call still return store records:
   `NotificationService` (`GetByGithubID` for the refresh-subject existence
   check, single-notification actions whose results handlers discard) and
@@ -313,10 +318,45 @@ SQLite adapter.
   satisfies `jobs.JobQueue`.
 - **Scheduler.** `jobs.QueueScheduler` (formerly `SQLiteScheduler`) takes
   the queue through `QueueSchedulerConfig.JobQueue`; `cmd/octobud` passes
-  `jobqueue.New(dbConn)`. Its tests use the real adapter. A deprecated alias
-  `jobs.SQLiteScheduler` remains because `internal/api/user` type-asserts to
-  the concrete scheduler for the cleanup handler; it goes when that handler
-  stops doing so (`app-services` or `composition-root`).
+  `jobqueue.New(dbConn)`. Its tests use the real adapter. The deprecated
+  alias `jobs.SQLiteScheduler` went in `composition-root`, when the user
+  handler stopped type-asserting to the concrete scheduler (see
+  [Composition root](#composition-root)).
+
+## Composition root
+
+After `composition-root`, `cmd/octobud` is the only production code that
+wires adapters to ports, and the boundary allowlist is empty.
+
+- **API services.** `api.NewHandler` takes an `api.Services` struct of
+  application services (auth, notifications, repositories, tags, views,
+  rules, sync state, timeline, PR lifecycle and actions, sync, scheduler,
+  storage cleanup, update checker, OS actions, rate limits) instead of the
+  store, and no longer builds any. `cmd/octobud` builds them from the SQLite
+  store and the GitHub adapter, sharing the instances the scheduler uses.
+  Options remain for HTTP features that are optional route groups: the token
+  manager, OAuth, the navigation stream, the change stream and diagnostics.
+  A nil service leaves its routes registered; they answer with the same
+  errors as before.
+- **Test wiring.** The integration harness (`integration/testserver`) and
+  the contract tests (`internal/api/contract`) build their own `Services`;
+  tests that only walk routes pass an empty `api.Services{}`.
+- **Update checker.** `internal/core/update` owns a `ReleaseSource` port
+  (`LatestRelease(ctx, includePrereleases)`), and compares versions and picks
+  the platform asset. `internal/github.ReleaseClient` implements it with the
+  same GitHub Releases requests, User-Agent, timeout and error messages; the
+  wire types are `types.Release` and `types.ReleaseAsset`
+  (`internal/github/types`). `update` no longer imports `net/http`.
+- **Tray.** `internal/tray` (a driven adapter) declares the `Navigator` port
+  it uses to send the GUI to a path. The API's `navigation.Broadcaster`
+  satisfies it structurally (asserted in the navigation tests), and
+  `cmd/octobud` passes it with `Tray.SetNavigator`. The tray no longer
+  imports a driving adapter.
+- **Storage cleanup.** `jobs.StorageCleanup` is the retention use case
+  behind the storage routes (stats, retention settings, manual cleanup).
+  The cleanup handler implements it, and `QueueScheduler.StorageCleanup`
+  returns the instance the scheduler runs, so the user handler no longer
+  type-asserts to the concrete scheduler.
 
 ## Consequences
 
@@ -325,4 +365,5 @@ SQLite adapter.
 - Adding or changing a client (or replacing SQLite or GitHub access) touches
   one adapter and, if needed, the contract.
 - More types and mapping code: domain entities duplicate some row fields.
-- During migration, the allowlist documents the remaining debt explicitly.
+- During migration, the allowlist documented the remaining debt explicitly;
+  it's now empty.
