@@ -26,6 +26,7 @@ octobud/
 │   ├── cmd/octobud/     # Main entry point and composition root
 │   ├── internal/
 │   │   ├── api/         # HTTP handlers
+│   │   ├── app/         # Builds the application services (composition root)
 │   │   ├── architecture/ # Import-boundary test (ADR 0001)
 │   │   ├── changes/     # Change notifications and the /api/events stream
 │   │   ├── core/        # Business logic services

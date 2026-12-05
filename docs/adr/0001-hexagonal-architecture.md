@@ -61,7 +61,7 @@ Structure the backend as a hexagon, with dependencies pointing inward:
 | Driving adapters | `internal/api/...`, `internal/server`, `internal/changes` | Application services |
 | Driven adapters | `internal/db/sqlite/...`, `internal/github`, `internal/xcrypto`, `internal/osactions`, `internal/tray` | Domain; the ports they implement |
 | Clients | GUI (`frontend/`), TUI (`clients/tui`, its own Go module) | The API contract only |
-| Composition root | `cmd/octobud` | Everything |
+| Composition root | `cmd/octobud`; the service builder `internal/app` | Everything (`internal/app`: everything but concrete adapters, which its callers pass in) |
 
 Rules that follow:
 
@@ -126,7 +126,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications (done; see [Domain types](#domain-types)). |
 | `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types (done). |
 | `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers (done; see [Application services](#application-services)). |
-| `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
+| `change-events-port` | Services and jobs publish changes; remove the HTTP middleware (done; see [Change events](#change-events)). |
 | `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters (done; see [Job queue](#job-queue)). |
 | `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist (done; see [Composition root](#composition-root)). |
 | `tui-module` | Move the TUI into its own Go module (done: `clients/tui`; see [Enforcement](#enforcement)). |
@@ -248,8 +248,8 @@ the store nor a GitHub client.
     statuses and check/comment rollups per user and notification, a backoff
     of at least a minute after GitHub fails, and conditional persistence
     (a status is saved only if the stored snapshot is unchanged). It returns
-    `Changed` only when a status was saved; the handler signals the change
-    notifier on it, so the route still signals itself.
+    `Changed` only when a status was saved, and only then publishes a change
+    (see [Change events](#change-events)).
   - `ActionService` approves, merges (or queues, or enables auto-merge) and
     changes the draft state, and saves outcomes GitHub confirmed
     synchronously (merged, ready, draft) right away.
@@ -283,8 +283,9 @@ the store nor a GitHub client.
 
 Still open after `app-services`:
 
-- Change publishing stays in HTTP (the middleware, and the PR status handler
-  acting on `Changed`); `change-events-port` moves it into services.
+- Change publishing stayed in HTTP (the middleware, and the PR status
+  handler acting on `Changed`); `change-events-port` moved it into services
+  (see [Change events](#change-events)).
 - `internal/api` built the services from the store and GitHub client;
   `composition-root` moved that to `cmd/octobud`.
 - The diagnostics handler reads GitHub rate limits through its own narrow
@@ -338,9 +339,20 @@ wires adapters to ports, and the boundary allowlist is empty.
   manager, OAuth, the navigation stream, the change stream and diagnostics.
   A nil service leaves its routes registered; they answer with the same
   errors as before.
-- **Test wiring.** The integration harness (`integration/testserver`) and
-  the contract tests (`internal/api/contract`) build their own `Services`;
-  tests that only walk routes pass an empty `api.Services{}`.
+- **Service builder.** Since `change-events-port`, `internal/app` builds
+  the application services: `app.NewCore(store, github, logger, changes)`
+  returns them (the sync service only with a GitHub client),
+  `Core.API()` the `api.Services` it built, and `Core.NewScheduler` the
+  scheduler on the same instances. Callers add what comes from other
+  adapters (scheduler, storage cleanup, update checker, OS actions). It
+  takes ports, never concrete adapters; a boundary rule
+  (`builder-takes-adapters`) enforces that, and the core and adapters may
+  not import it.
+- **Test wiring.** The integration harness (`integration/testserver`), the
+  contract tests (`internal/api/contract`) and the change tests
+  (`internal/api/publish_test.go`) build their services with
+  `app.NewCore`, as `cmd/octobud` does; tests that only walk routes pass an
+  empty `api.Services{}`.
 - **Update checker.** `internal/core/update` owns a `ReleaseSource` port
   (`LatestRelease(ctx, includePrereleases)`), and compares versions and picks
   the platform asset. `internal/github.ReleaseClient` implements it with the
@@ -357,6 +369,79 @@ wires adapters to ports, and the boundary allowlist is empty.
   The cleanup handler implements it, and `QueueScheduler.StorageCleanup`
   returns the instance the scheduler runs, so the user handler no longer
   type-asserts to the concrete scheduler.
+
+## Change events
+
+After `change-events-port`, clients learn about changes from the code that
+made them. No HTTP middleware infers changes from successful requests, and no
+route is exempt.
+
+- **Port.** `core/change.Publisher` (`Changed()`, non-blocking, safe for
+  concurrent use, no payload) is owned by the application. `change.Discard`
+  ignores changes; `change.Or` turns a nil publisher into it. Services and
+  job handlers default to `Discard` and take a publisher with
+  `WithChanges`; `app.NewCore` requires one (nil panics; `change.Discard`
+  opts out) and gives it to every service it builds.
+  `core/change/changetest.Recorder` counts changes in tests.
+- **Adapters.** `changes.Notifier` implements the port (driven side: it
+  coalesces bursts into one event per window) and serves the SSE stream at
+  `/api/events` (driving side). The stream format is unchanged.
+- **Wiring.** `cmd/octobud` creates one notifier, passes it to
+  `app.NewCore` as the publisher, and serves it with
+  `api.WithChangeNotifier`, which only mounts `/api/events`. The core gives
+  it to every publishing service, the sync service shared by the API and
+  the scheduler, and the scheduler (`QueueSchedulerConfig.Changes`,
+  formerly the `OnChange` hook), which passes it to its job handlers. The
+  integration and contract harnesses wire it the same way.
+- **Publish points.** Each publishes after the write succeeds:
+  - `notification.Service`: single actions (read, unread, archive,
+    unarchive, mute, unmute, snooze, unsnooze, star, unstar, unfilter,
+    timeline seen), tag assign/remove/by-name (once, even when it creates
+    the tag),
+    and bulk updates and bulk tag changes that affected any notification.
+    `UpsertNotification` and `UpdateNotificationSubject` don't publish;
+    the sync use cases that call them do.
+  - `tag.Service`, `view.Service`, `rules.Service`: create, update, delete,
+    reorder (a reorder that fails midway publishes the part it saved), and
+    view repository defaults. A view delete declined for linked rules
+    publishes nothing.
+  - `auth.Service`: the global mute (`UpdateUserMutedUntil`), which the
+    clients show, and `DeleteAllGitHubData`. Sync, update and retention
+    settings, the GitHub token and identity, and restarts don't change what
+    clients display, so they don't publish (the sync jobs they trigger do).
+  - `pullrequest.ActionService`: only when it saved a confirmed outcome
+    (merged, ready for review, draft). Approve, queue and auto-merge save
+    nothing.
+  - `pullrequest.LifecycleService.Refresh`: only when it saved a status.
+    Clients refresh statuses after every reload, so publishing otherwise
+    would make them reload forever.
+  - `sync.Service`: `ProcessNotification` (the sync job), `RefreshSubjectData`,
+    and `EnrichNotificationBatch` when it enriched any.
+  - Job handlers: rule application when it changed a notification, rules
+    applied to one notification when one matched, sync-older when it moved
+    the sync window back, and cleanup (scheduled or `POST /user/cleanup`)
+    when it deleted notifications, including a cleanup that fails after
+    deleting some.
+  - Reads never publish. Writes may publish when the stored value didn't
+    actually change (for example archiving an archived notification), where
+    detecting that would cost an extra read.
+- **Tests.** `internal/api/publish_test.go` builds the API with
+  `app.NewCore` on the real router, SQLite store and notifier, and requests
+  every write route in `contract.Routes` (it fails on a new write route
+  until a test requests it or lists why not; the GitHub token, OAuth and
+  restart routes are listed). Each must publish exactly once and reach the
+  stream as one event; reads, unchanged and cached PR status refreshes,
+  rejected writes, writes that match nothing and the non-display settings
+  must publish nothing. `internal/app` tests check the publisher is
+  required and reaches the services. Service tests (`core/pullrequest`,
+  `sync`, `jobs/handlers`) cover the publish conditions with
+  `changetest.Recorder`.
+
+Still open after `change-events-port`: the services' own constructors keep
+the publisher optional (`WithChanges`, defaulting to `Discard`) so their
+unit tests stay small. Production and the test harnesses build through
+`app.NewCore`, which requires it; code that builds a publishing service
+directly must remember `WithChanges`.
 
 ## Consequences
 
