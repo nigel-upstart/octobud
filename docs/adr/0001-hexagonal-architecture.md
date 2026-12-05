@@ -89,6 +89,15 @@ an allowlist, each tagged with the step that removes it. The test fails on any
 new violation **and** on allowlist entries that no longer occur, so the list
 can only shrink. The goal is an empty allowlist.
 
+### Formatting and vetting
+
+Go code is checked only with the Go toolchain's own tools: `gofmt -s` for
+formatting and `go vet` (all default analyzers, including the build-tagged
+integration tests). `make format` and `make lint` run them, and CI fails on any
+finding. golangci-lint and its third-party formatters (`gofumpt`, `goimports`,
+`golines`) were removed in favor of the official tools. Every refactoring step
+must leave `make lint` clean.
+
 ## Migration plan
 
 Each step preserves behavior, ships on its own, and can be reverted alone.

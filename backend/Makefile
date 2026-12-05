@@ -6,7 +6,6 @@ GO_TOOL_BIN := $(if $(GOBIN),$(GOBIN),$(GOPATH_BIN))
 SQLC := $(GO_TOOL_BIN)/sqlc
 MOCKGEN := $(GO_TOOL_BIN)/mockgen
 GOOSE := $(GO_TOOL_BIN)/goose
-GOLANGCI_LINT := $(GO_TOOL_BIN)/golangci-lint
 
 .PHONY: install-tools dev test test-integration lint format generate-sqlc generate-mocks generate
 
@@ -14,14 +13,12 @@ GOLANGCI_LINT := $(GO_TOOL_BIN)/golangci-lint
 GOOSE_VERSION := v3.27.0
 SQLC_VERSION := v1.30.0
 MOCKGEN_VERSION := v0.6.0
-GOLANGCI_LINT_VERSION := v2.7.0
 
 install-tools:
 	@echo "Installing Go tooling..."
 	go install github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION)
 	go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
 	go install go.uber.org/mock/mockgen@$(MOCKGEN_VERSION)
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
 dev:
 	CGO_ENABLED=1 go run ./cmd/octobud --no-open
@@ -38,22 +35,26 @@ test-integration:
 	@echo "Running integration tests..."
 	CGO_ENABLED=1 go test -tags=test,integration -v ./integration/...
 
+# Lint with the Go toolchain's own tools: gofmt (simplified) and go vet,
+# including the build-tagged integration tests.
 lint:
-	@echo "Running golangci-lint..."
-	@if ! command -v $(GOLANGCI_LINT) > /dev/null; then \
-		echo "Error: golangci-lint is not installed. Run 'make install-tools' first."; \
+	@mkdir -p web/dist
+	@touch web/dist/.gitkeep
+	@echo "Checking gofmt -s..."
+	@unformatted="$$(gofmt -s -l .)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "These files need formatting (run 'make format'):"; \
+		echo "$$unformatted"; \
 		exit 1; \
 	fi
-	$(GOLANGCI_LINT) run
+	@echo "Running go vet..."
+	go vet ./...
+	go vet -tags=test,integration ./integration/...
 	@echo "✓ Linting complete"
 
 format:
-	@echo "Formatting with golangci-lint --fix..."
-	@if ! command -v $(GOLANGCI_LINT) > /dev/null; then \
-		echo "Error: golangci-lint is not installed. Run 'make install-tools' first."; \
-		exit 1; \
-	fi
-	$(GOLANGCI_LINT) run --fix
+	@echo "Formatting with gofmt -s..."
+	gofmt -s -w .
 	@echo "✓ Formatting complete"
 
 generate-sqlc:

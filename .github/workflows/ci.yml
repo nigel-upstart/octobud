@@ -20,10 +20,6 @@ jobs:
         with:
           go-version: '1.26'
 
-      - name: Install Go tools
-        working-directory: ./backend
-        run: make install-tools
-
       - name: Check formatting
         working-directory: ./backend
         run: |
