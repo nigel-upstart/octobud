@@ -108,7 +108,7 @@ func TestStatusEnrichment(t *testing.T) {
 			require.Equal(t, 2, items[0].Comments.Unresolved)
 		} else {
 			require.Empty(t, items[0].ChecksState)
-			require.Equal(t, "checks unknown", items[0].checkLabel())
+			require.Nil(t, items[0].Checks, "unavailable checks stay unknown")
 		}
 		require.Equal(t, statusUnknown, items[1].statusKind())
 	}

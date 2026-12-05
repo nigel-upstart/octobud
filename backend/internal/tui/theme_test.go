@@ -123,5 +123,5 @@ func TestStatusPriorityAndNonColorLabels(t *testing.T) {
 	n.Read = true
 	require.Equal(t, "○", ansi.Strip(m.statusDot(n)))
 	n.Merged, n.State = false, "open"
-	require.Equal(t, "checks unknown", n.checkLabel())
+	require.Equal(t, "Checks: unknown", m.checkLine(n))
 }

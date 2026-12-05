@@ -53,23 +53,6 @@ func (n notification) statusLabel() string {
 	}
 }
 
-func (n notification) checkLabel() string {
-	if n.Type != typePullRequest || n.statusKind() == statusMerged ||
-		n.statusKind() == statusClosed {
-		return ""
-	}
-	switch strings.ToUpper(n.ChecksState) {
-	case "SUCCESS":
-		return "checks passed"
-	case "PENDING", "EXPECTED":
-		return "checks pending"
-	case "FAILURE", "ERROR":
-		return "checks failed"
-	default:
-		return "checks unknown"
-	}
-}
-
 func (m *model) statusDot(n notification) string {
 	dot := "●"
 	if n.Read {
