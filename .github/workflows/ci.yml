@@ -92,20 +92,11 @@ jobs:
           cache-dependency-path: |
             clients/tui/go.sum
             clients/tui/tools/go.sum
+            tools/strictvet/go.sum
 
-      - name: Check formatting
-        working-directory: ./clients/tui
-        run: |
-          unformatted="$(gofmt -s -l .)"
-          if [ -n "$unformatted" ]; then
-            echo "Error: The following files need formatting (run 'make format-tui'):"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Vet
-        working-directory: ./clients/tui
-        run: go vet ./...
+      # gofmt -s, go vet and strictvet on non-test code.
+      - name: Lint
+        run: make lint-tui
 
       - name: Run tests
         working-directory: ./clients/tui

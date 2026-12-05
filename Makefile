@@ -119,8 +119,8 @@ lint-frontend:
 	@cd frontend && npm run lint || (echo "⚠ ESLint found issues" && exit 1)
 	@echo "✓ Frontend linting complete"
 
-# The terminal client is its own Go module, checked like the backend: only
-# gofmt -s and go vet.
+# The terminal client is its own Go module, checked like the backend: gofmt -s,
+# go vet, and strictvet (tools/strictvet) on non-test code.
 lint-tui:
 	@echo "Linting terminal client..."
 	@cd clients/tui && unformatted="$$(gofmt -s -l .)"; \
@@ -130,6 +130,8 @@ lint-tui:
 		exit 1; \
 	fi
 	cd clients/tui && go vet ./...
+	go build -C tools/strictvet -o $(CURDIR)/bin/strictvet .
+	cd clients/tui && $(CURDIR)/bin/strictvet -test=false ./...
 	@echo "✓ Terminal client linting complete"
 
 test: test-backend test-frontend test-tui

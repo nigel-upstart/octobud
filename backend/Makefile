@@ -35,8 +35,13 @@ test-integration:
 	@echo "Running integration tests..."
 	CGO_ENABLED=1 go test -tags=test,integration -v ./integration/...
 
-# Lint with the Go toolchain's own tools: gofmt (simplified) and go vet,
-# including the build-tagged integration tests.
+# The strict vet tool, built from its own module (../tools/strictvet) so the
+# golang.org/x/tools version it pins doesn't touch this module's dependencies.
+STRICTVET := $(CURDIR)/bin/strictvet
+
+# Lint with the Go toolchain's own tools: gofmt (simplified), go vet
+# (including the build-tagged integration tests), and strictvet (go vet's
+# analyzers plus stricter official passes) on non-test code.
 lint:
 	@mkdir -p web/dist
 	@touch web/dist/.gitkeep
@@ -50,6 +55,10 @@ lint:
 	@echo "Running go vet..."
 	go vet ./...
 	go vet -tags=test,integration ./integration/...
+	@echo "Running strict vet on non-test code..."
+	go build -C ../tools/strictvet -o $(STRICTVET) .
+	$(STRICTVET) -test=false ./...
+	GOFLAGS="$$GOFLAGS -tags=test,integration" $(STRICTVET) -test=false ./integration/...
 	@echo "✓ Linting complete"
 
 format:
