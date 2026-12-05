@@ -14,35 +14,19 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { apiErrorFromResponse, fetchWithAuth } from "./fetch";
+import type { components } from "./generated/openapi";
 
-export interface CheckSummary {
-	passed: number;
-	running: number;
-	failed: number;
-	waiting: number;
-	total: number;
-	partial?: boolean;
-}
+type Schemas = components["schemas"];
 
-export interface CommentSummary {
-	total: number;
-	unresolved: number;
-	partial?: boolean;
-}
+export type CheckSummary = Schemas["TypesCheckSummary"];
+export type CommentSummary = Schemas["TypesCommentSummary"];
+export type PullRequestLifecycle = Schemas["TypesPullRequestLifecycle"];
 
-export interface PullRequestLifecycle {
-	state: string;
-	merged: boolean;
-	draft: boolean;
-	checksState?: string;
-	checks?: CheckSummary;
-	comments?: CommentSummary;
-}
-
-interface LifecycleResponse {
+type LifecycleRequest = Schemas["NotificationsPullRequestLifecycleRequest"];
+// `statuses` is nullable in the spec (a Go map), but the handler always sets it.
+type LifecycleResponse = Schemas["NotificationsPullRequestLifecycleResponse"] & {
 	statuses: Record<string, PullRequestLifecycle>;
-	retryAfterMs?: number;
-}
+};
 
 export async function refreshPullRequestLifecycles(
 	githubIds: string[],
@@ -51,7 +35,7 @@ export async function refreshPullRequestLifecycles(
 	const response = await fetchWithAuth("/api/notifications/pull-request-lifecycle", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ githubIds }),
+		body: JSON.stringify({ githubIds } satisfies LifecycleRequest),
 		signal,
 	});
 	if (!response.ok)

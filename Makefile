@@ -1,6 +1,6 @@
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate build build-tui run tray-icon build-macos build-macos-unsigned
+.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate generate-api build build-tui run tray-icon build-macos build-macos-unsigned
 
 .DEFAULT_GOAL := help
 
@@ -11,7 +11,8 @@ help:
 	@echo "Setup & Installation:"
 	@echo "  make setup              - Complete first-time setup"
 	@echo "  make install-tools      - Install Go tools (goose, sqlc, mockgen)"
-	@echo "  make generate           - Generate code (sqlc, mocks)"
+	@echo "  make generate           - Generate code (sqlc, mocks, API contract and types)"
+	@echo "  make generate-api       - Regenerate api/openapi.json and the GUI/TUI API types"
 	@echo "  make frontend-install   - Install frontend npm dependencies"
 	@echo ""
 	@echo "Development (hot reload):"
@@ -168,7 +169,14 @@ run: build
 generate:
 	@echo "Generating code..."
 	$(MAKE) -C backend generate
+	cd frontend && npm run generate:api
 	@echo "✓ Code generation complete"
+
+# Regenerate the API contract from the Go handlers, then the TUI's Go types
+# and the GUI's TypeScript types from the contract.
+generate-api:
+	$(MAKE) -C backend generate-api
+	cd frontend && npm run generate:api
 
 # Regenerate tray icon from baby_octo.png (22x22 for macOS menu bar)
 tray-icon:
