@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 
-	"github.com/octobud-hq/octobud/backend/internal/tui"
+	"github.com/octobud-hq/octobud/clients/tui/internal/tui"
 )
 
 func main() {

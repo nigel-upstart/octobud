@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/tui/apitypes"
+	"github.com/octobud-hq/octobud/clients/tui/internal/tui/apitypes"
 )
 
 const (

@@ -64,10 +64,10 @@ generate-mocks:
 	@echo "Generating mocks..."
 	PATH="$(GO_TOOL_BIN):$$PATH" go generate
 
-# Regenerate the API contract (../api/openapi.json) from internal/api/contract,
-# then the TUI client types (internal/tui/apitypes) from the contract.
+# Regenerate the API contract (../api/openapi.json) from internal/api/contract.
+# The clients' types are generated from it by the root Makefile's generate-api.
 generate-api:
-	go generate ./internal/api/contract ./internal/tui/apitypes
+	go generate ./internal/api/contract
 
 generate: generate-sqlc generate-mocks generate-api
 	@echo "Code generation complete"

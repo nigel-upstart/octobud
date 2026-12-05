@@ -1,0 +1,36 @@
+repo:x
+in:inbox
+is:read
+type:x
+reason:x
+org:x
+author:x
+title:x
+label:x
+assignee:x
+reviewer:x
+team_reviewer:x
+tags:x
+state:open
+state_reason:x
+merged:true
+draft:true
+read:true
+archived:true
+muted:true
+snoozed:true
+filtered:true
+updated:<2h
+in:inbox,archive,snoozed,filtered,anywhere
+is:read,unread,starred,snoozed,archived,muted
+type:PullRequest,Issue,Release,Discussion
+reason:review_requested,mention,author,comment,assign,team_mention,subscribed
+state:open,closed
+updated:>7d
+title:"two words"
+a OR b
+-a
+NOT a
+(a OR b) c
+plain text
+in:inbox type:PullRequest draft:false  (reason:mention OR reason:review_requested)  -author:dependabot updated:<1d

@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/octobud-hq/octobud/backend/internal/tui/apitypes"
+	"github.com/octobud-hq/octobud/clients/tui/internal/tui/apitypes"
 )
 
 // viewDefaultMsg reports the result of choosing the startup view.

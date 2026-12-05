@@ -1,6 +1,6 @@
 // Code generators, kept out of the main module so their dependencies don't
-// change the backend's. Run them with `go tool -modfile=tools/go.mod <name>`.
-module github.com/octobud-hq/octobud/backend/tools
+// change the TUI's. Run them with `go tool -modfile=tools/go.mod <name>`.
+module github.com/octobud-hq/octobud/clients/tui/tools
 
 go 1.26.0
 

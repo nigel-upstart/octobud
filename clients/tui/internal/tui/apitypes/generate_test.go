@@ -22,7 +22,7 @@ func TestGeneratedTypesAreUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.CommandContext(t.Context(), "go", "tool", "-modfile=../../../tools/go.mod",
-		"oapi-codegen", "-config", tmpConfig, "../../../../api/openapi.json")
+		"oapi-codegen", "-config", tmpConfig, "../../../../../api/openapi.json")
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("oapi-codegen: %v\n%s", err, output)
 	}
@@ -35,6 +35,6 @@ func TestGeneratedTypesAreUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != string(want) {
-		t.Fatal("apitypes.gen.go is stale; run `make generate-api` in backend/")
+		t.Fatal("apitypes.gen.go is stale; run `make generate-api` from the repository root")
 	}
 }

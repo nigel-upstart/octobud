@@ -13,7 +13,9 @@ import (
 const module = "github.com/octobud-hq/octobud/backend/"
 
 // Layers, as package patterns relative to the module. "x/..." means x and
-// everything below it. See docs/adr/0001-hexagonal-architecture.md.
+// everything below it. See docs/adr/0001-hexagonal-architecture.md. The
+// clients are outside this module: the GUI is frontend/ and the TUI is its
+// own Go module (clients/tui), which tests that it doesn't depend on this one.
 var (
 	domain      = []string{"internal/models", "internal/query/..."}
 	application = []string{"internal/core/...", "internal/sync", "internal/jobs/..."}
@@ -24,8 +26,6 @@ var (
 	}
 	// Driving adapters translate requests into application calls.
 	drivingAdapters = []string{"internal/api/...", "internal/server", "internal/changes"}
-	// Clients are separate programs that only speak the HTTP/SSE API.
-	clients = []string{"internal/tui/...", "cmd/octobud-tui"}
 	// Persistence types: the store port and its sqlc row models.
 	persistence = []string{"internal/db/..."}
 	ioPackages  = []string{"net/http", "database/sql"}
@@ -35,23 +35,14 @@ type rule struct {
 	name   string
 	from   []string
 	forbid []string
-	// allow exempts targets that would otherwise match forbid.
-	allow []string
-	why   string
+	why    string
 }
 
 var rules = []rule{
 	{
-		name:   "clients-use-the-api",
-		from:   clients,
-		forbid: []string{"internal/...", "cmd/..."},
-		allow:  clients,
-		why:    "the GUI and TUI may depend only on the HTTP/SSE API contract, never on backend internals",
-	},
-	{
 		name:   "core-has-no-adapters",
 		from:   concat(domain, application),
-		forbid: concat(drivenAdapters, drivingAdapters, clients, []string{"cmd/..."}, ioPackages),
+		forbid: concat(drivenAdapters, drivingAdapters, []string{"cmd/..."}, ioPackages),
 		why: "domain and application code depend on ports they own; " +
 			"adapters, HTTP and SQL stay outside the hexagon",
 	},
@@ -70,13 +61,13 @@ var rules = []rule{
 	{
 		name:   "driving-adapters-call-the-application",
 		from:   drivingAdapters,
-		forbid: concat(persistence, []string{"internal/github"}, clients),
+		forbid: concat(persistence, []string{"internal/github"}),
 		why:    "HTTP handlers call application services; they don't reach into storage or GitHub",
 	},
 	{
 		name:   "driven-adapters-dont-drive",
 		from:   drivenAdapters,
-		forbid: concat(drivingAdapters, clients, application),
+		forbid: concat(drivingAdapters, application),
 		why:    "adapters implement ports and must not call back into handlers or services",
 	},
 }
@@ -171,8 +162,7 @@ func TestImportBoundaries(t *testing.T) {
 				continue
 			}
 			for _, r := range rules {
-				if matches(from, r.from) && matches(to, r.forbid) && !matches(to, r.allow) &&
-					from != to {
+				if matches(from, r.from) && matches(to, r.forbid) && from != to {
 					found[from+" -> "+to] = r.name
 				}
 			}

@@ -19,7 +19,7 @@ package models
 import "testing"
 
 // The TUI derives slugs with its own copy of these rules
-// (backend/internal/tui/saveview_test.go has the same table); keep them in sync.
+// (clients/tui/internal/tui/saveview_test.go has the same table); keep them in sync.
 func TestSlugify(t *testing.T) {
 	for _, tc := range []struct{ name, slug string }{
 		{"", ""},
