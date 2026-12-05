@@ -262,6 +262,8 @@ func TestDraftCommands(t *testing.T) {
 			fmt.Fprint(w, `{"result":"ready_for_review"}`)
 		case "POST /api/notifications/1/pull-request/draft":
 			fmt.Fprint(w, `{"result":"converted_to_draft"}`)
+		case "POST /api/notifications/3/pull-request/ready":
+			http.NotFound(w, r) // An older backend: the route doesn't exist.
 		case "POST /api/notifications/2/pull-request/ready":
 			w.WriteHeader(http.StatusConflict)
 			fmt.Fprint(w, `{"error":"pull request is already ready for review"}`)
@@ -280,6 +282,11 @@ func TestDraftCommands(t *testing.T) {
 		{"1", "ready", "Marked ready for review", false},
 		{"1", " DRAFT ", "Converted to draft", true},
 		{"2", "ready", "pull request is already ready for review (HTTP 409)", false},
+		{
+			"3", "ready",
+			"the running Octobud backend doesn't support :ready yet; restart Octobud to update it",
+			false,
+		},
 	} {
 		m := newModel(t.Context(), api, nil)
 		m.page.Items = []notification{{GitHubID: tc.id, Type: typePullRequest}}

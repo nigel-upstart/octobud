@@ -186,8 +186,17 @@ func responseError(resp *http.Response, path string) error {
 			return fmt.Errorf("%s (HTTP %d)", payload.Error, resp.StatusCode)
 		}
 	}
+	if resp.StatusCode == http.StatusNotFound {
+		// A JSON error means the handler ran (e.g. notification not found);
+		// a plain 404 means this backend doesn't have the route at all.
+		return fmt.Errorf("%w: backend returned HTTP 404 for %s", errMissingRoute, path)
+	}
 	return fmt.Errorf("backend returned HTTP %d for %s", resp.StatusCode, path)
 }
+
+// errMissingRoute marks requests to routes the running backend doesn't have,
+// typically because it's older than this TUI.
+var errMissingRoute = errors.New("missing route")
 
 // saveView creates a view, or overwrites the custom view with id. The repository
 // selection is always sent (even empty) so the saved view matches what's shown.
@@ -342,6 +351,12 @@ func (c *client) pullRequestAction(ctx context.Context, id, action string) (stri
 		"ready_for_review":   "Marked ready for review",
 		"converted_to_draft": "Converted to draft",
 	}[response.Result]
+	if errors.Is(err, errMissingRoute) {
+		return "", fmt.Errorf(
+			"the running Octobud backend doesn't support :%s yet; restart Octobud to update it",
+			action,
+		)
+	}
 	if err == nil && label == "" {
 		return "", errors.New("backend did not confirm the pull request action outcome")
 	}
