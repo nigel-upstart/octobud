@@ -290,8 +290,8 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		store,
 	)
 
-	// Create update service
-	updateService := update.NewService(logger)
+	// Update checks read Octobud's releases on GitHub.
+	updateService := update.NewService(logger, github.NewReleaseClient(logger))
 
 	// Tells connected clients (the terminal inbox) when data changes.
 	changeNotifier := changes.New(changes.DefaultDelay)
@@ -328,6 +328,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	diagnosticsLogDir := filepath.Join(cfg.dataDir, "logs")
 	opts := []api.HandlerOption{
 		api.WithScheduler(scheduler),
+		api.WithUpdateService(updateService),
 		api.WithTokenManager(tokenManager),
 		api.WithOAuthClient(coregithub.NewOAuthClient(github.NewDeviceFlowClient())),
 		api.WithSyncService(store, githubClient, logger),

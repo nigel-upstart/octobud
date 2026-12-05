@@ -18,12 +18,9 @@ package update
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/http"
 	"runtime"
 	"strings"
-	"time"
 
 	"go.uber.org/zap"
 
@@ -31,10 +28,6 @@ import (
 )
 
 const (
-	// DefaultGitHubRepo is the default GitHub repository for Octobud
-	DefaultGitHubRepo = "octobud-hq/octobud"
-	// GitHubReleasesAPI is the base URL for GitHub Releases API
-	GitHubReleasesAPI = "https://api.github.com/repos"
 	// PlatformWindows is the platform identifier for Windows
 	PlatformWindows = "windows"
 	// PlatformLinux is the platform identifier for Linux
@@ -43,28 +36,22 @@ const (
 
 // Service provides update checking functionality
 type Service struct {
-	httpClient *http.Client
-	logger     *zap.Logger
-	repoOwner  string
-	repoName   string
+	releases ReleaseSource
+	logger   *zap.Logger
 }
 
 // NewService creates a new update service
-func NewService(logger *zap.Logger) *Service {
+func NewService(logger *zap.Logger, releases ReleaseSource) *Service {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
 	return &Service{
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
-		logger:    logger,
-		repoOwner: "octobud-hq",
-		repoName:  "octobud",
+		releases: releases,
+		logger:   logger,
 	}
 }
 
-// CheckForUpdates checks for available updates by querying GitHub Releases API
+// CheckForUpdates checks the ReleaseSource for a newer release.
 // Returns Info if a newer version is available, nil otherwise
 func (s *Service) CheckForUpdates(
 	ctx context.Context,
@@ -72,63 +59,15 @@ func (s *Service) CheckForUpdates(
 ) (*Info, error) {
 	currentVersion := version.Get()
 
-	// Query GitHub Releases API
-	// If including prereleases, get all releases and filter; otherwise use /latest endpoint
-	url := fmt.Sprintf("%s/%s/releases/latest", GitHubReleasesAPI, DefaultGitHubRepo)
-	if includePrereleases {
-		// For prereleases, get all releases and find the latest (including prereleases)
-		url = fmt.Sprintf("%s/%s/releases", GitHubReleasesAPI, DefaultGitHubRepo)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, "GET", url, http.NoBody)
+	release, err := s.releases.LatestRelease(ctx, includePrereleases)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		return nil, err
 	}
-
-	// Set User-Agent to identify the application
-	req.Header.Set("User-Agent", "Octobud/"+currentVersion)
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch releases: %w", err)
-	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			s.logger.Warn("failed to close response body", zap.Error(closeErr))
-		}
-	}()
-
-	// Handle 404 for /releases/latest endpoint (no releases exist)
-	if resp.StatusCode == http.StatusNotFound && !includePrereleases {
+	if release == nil {
 		s.logger.Info("No releases found in repository",
 			zap.String("current", currentVersion),
 		)
 		return nil, nil // No releases available, not an error
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub API returned status %d", resp.StatusCode)
-	}
-
-	var release GitHubRelease
-	if includePrereleases {
-		// Parse array of releases and get the first (latest) one
-		var releases []GitHubRelease
-		if decodeErr := json.NewDecoder(resp.Body).Decode(&releases); decodeErr != nil {
-			return nil, fmt.Errorf("failed to decode releases: %w", decodeErr)
-		}
-		if len(releases) == 0 {
-			s.logger.Info("No releases found in repository",
-				zap.String("current", currentVersion),
-			)
-			return nil, nil
-		}
-		release = releases[0]
-	} else {
-		// Parse single latest release
-		if decodeErr := json.NewDecoder(resp.Body).Decode(&release); decodeErr != nil {
-			return nil, fmt.Errorf("failed to decode release: %w", decodeErr)
-		}
 	}
 
 	// Strip 'v' prefix from tag for comparison

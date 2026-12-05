@@ -70,6 +70,7 @@ type Handler struct {
 	oauthH         *oauth.Handler
 	diagnosticsH   *diagnostics.Handler
 
+	updateService         *update.Service
 	tokenManager          apiuser.TokenManagerInterface
 	oauthClient           *coregithub.OAuthClient
 	navigationBroadcaster *navigation.Broadcaster
@@ -111,6 +112,13 @@ func WithSyncService(
 func WithScheduler(scheduler jobs.Scheduler) HandlerOption {
 	return func(h *Handler) {
 		h.scheduler = scheduler
+	}
+}
+
+// WithUpdateService enables update checks (GET /api/user/update-check).
+func WithUpdateService(updateService *update.Service) HandlerOption {
+	return func(h *Handler) {
+		h.updateService = updateService
 	}
 }
 
@@ -221,8 +229,9 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	}
 
 	// Wire up update service
-	updateService := update.NewService(logger)
-	h.userH = h.userH.WithUpdateService(updateService)
+	if h.updateService != nil {
+		h.userH = h.userH.WithUpdateService(h.updateService)
+	}
 
 	// Wire up OS actions service (for restart and browser tab activation)
 	osActionsSvc := osactions.NewService()
