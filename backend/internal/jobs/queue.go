@@ -45,38 +45,21 @@ const (
 
 // Default configuration
 const (
-	DefaultMaxAttempts       = 5
+	DefaultMaxAttempts       = db.DefaultJobMaxAttempts
 	DefaultVisibilityTimeout = 5 * time.Minute
 )
 
 // ErrNoJobAvailable is returned when Dequeue finds no jobs to process
-var ErrNoJobAvailable = errors.New("no job available")
+var ErrNoJobAvailable = db.ErrNoJobAvailable
 
 // Job represents a queued job with its metadata
-type Job struct {
-	ID          int64
-	Queue       string
-	Payload     []byte
-	Attempts    int
-	MaxAttempts int
-	CreatedAt   time.Time
-	ScheduledAt time.Time
-}
+type Job = db.Job
 
 // EnqueueParams contains parameters for enqueueing a new job
-type EnqueueParams struct {
-	Queue       string
-	Payload     []byte
-	MaxAttempts int           // Default: 5
-	Delay       time.Duration // For delayed/scheduled jobs
-}
+type EnqueueParams = db.EnqueueJobParams
 
 // QueueStats contains statistics about the job queue
-type QueueStats struct {
-	Pending    int64
-	Processing int64
-	Failed     int64
-}
+type QueueStats = db.JobQueueStats
 
 // JobQueue provides persistent job queue operations
 type JobQueue interface {
