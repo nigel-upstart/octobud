@@ -76,21 +76,20 @@ var rules = []rule{
 // The test fails on any violation not listed here, and on entries that no
 // longer occur, so this list can only shrink.
 var allowed = map[string]string{
-	"internal/api -> internal/db":                "composition-root",
-	"internal/api/notifications -> internal/db":  "app-services",
-	"internal/api/user -> internal/db":           "app-services",
-	"internal/core/auth -> database/sql":         "domain-types",
-	"internal/core/github -> database/sql":       "domain-types",
-	"internal/core/notification -> database/sql": "domain-types",
-	"internal/core/rules -> database/sql":        "domain-types",
-	"internal/core/syncstate -> database/sql":    "domain-types",
-	"internal/core/tag -> database/sql":          "domain-types",
-	"internal/core/update -> net/http":           "composition-root",
-	"internal/core/view -> database/sql":         "domain-types",
-	"internal/jobs -> database/sql":              "jobs-adapter",
-	"internal/jobs -> internal/db/sqlite":        "jobs-adapter",
-	"internal/jobs/handlers -> database/sql":     "domain-types",
-	"internal/tray -> internal/api/navigation":   "composition-root",
+	"internal/api -> internal/db":               "composition-root",
+	"internal/api/notifications -> internal/db": "app-services",
+	"internal/api/user -> internal/db":          "app-services",
+	"internal/core/auth -> database/sql":        "domain-types",
+	"internal/core/github -> database/sql":      "domain-types",
+	"internal/core/rules -> database/sql":       "domain-types",
+	"internal/core/syncstate -> database/sql":   "domain-types",
+	"internal/core/tag -> database/sql":         "domain-types",
+	"internal/core/update -> net/http":          "composition-root",
+	"internal/core/view -> database/sql":        "domain-types",
+	"internal/jobs -> database/sql":             "jobs-adapter",
+	"internal/jobs -> internal/db/sqlite":       "jobs-adapter",
+	"internal/jobs/handlers -> database/sql":    "domain-types",
+	"internal/tray -> internal/api/navigation":  "composition-root",
 }
 
 func concat(groups ...[]string) []string {

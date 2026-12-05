@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -68,11 +67,11 @@ func TestService_GetByGithubID(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, id).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.ErrorIs(t, err, db.ErrNotFound)
 			},
 		},
 	}
@@ -218,10 +217,10 @@ func TestService_GetTagsForNotification(t *testing.T) {
 			name:           "no rows returns empty slice without error",
 			notificationID: 1,
 			setupMock: func(m *mocks.MockStore, userID string, _ int64) {
-				// sql.ErrNoRows should not be wrapped as an error
+				// db.ErrNotFound should not be wrapped as an error
 				m.EXPECT().
 					ListTagsForEntity(gomock.Any(), userID, gomock.Any()).
-					Return([]db.Tag{}, sql.ErrNoRows)
+					Return([]db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, tags []db.Tag) {
@@ -540,7 +539,7 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 			// Included repositories: 1 is already counted, 9 is unknown, 5 and 4 are appended by name.
 			mockQuerier.EXPECT().
 				GetRepositoryByID(gomock.Any(), testUserID, int64(9)).
-				Return(db.Repository{}, sql.ErrNoRows)
+				Return(db.Repository{}, db.ErrNotFound)
 			mockQuerier.EXPECT().
 				GetRepositoryByID(gomock.Any(), testUserID, int64(5)).
 				Return(db.Repository{ID: 5, FullName: "org/quiet-b"}, nil)

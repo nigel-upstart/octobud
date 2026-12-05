@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 
@@ -79,7 +78,7 @@ func TestService_AssignTag(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, githubID string, _ string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, githubID).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -97,7 +96,7 @@ func TestService_AssignTag(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTag(gomock.Any(), userID, tagID).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -270,7 +269,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 				m.EXPECT().
 					UpsertTag(gomock.Any(), userID, gomock.Any()).
 					Return(newTag, nil)
@@ -298,7 +297,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -335,7 +334,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 				dbError := errors.New("database error")
 				m.EXPECT().
 					UpsertTag(gomock.Any(), userID, gomock.Any()).
@@ -512,7 +511,7 @@ func TestService_RemoveTag(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, githubID string, _ string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, githubID).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {

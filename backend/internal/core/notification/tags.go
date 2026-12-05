@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
@@ -44,7 +43,7 @@ func (s *Service) AssignTag(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)
@@ -53,7 +52,7 @@ func (s *Service) AssignTag(
 	// Verify the tag exists
 	tag, err := s.queries.GetTag(ctx, userID, tagID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrTagNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetTag, err)
@@ -86,7 +85,7 @@ func (s *Service) AssignTagByName(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)
@@ -95,7 +94,7 @@ func (s *Service) AssignTagByName(
 	// Try to get existing tag by name
 	tag, err := s.queries.GetTagByName(ctx, userID, tagName)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			// Tag doesn't exist, create it with auto-generated slug and default color
 			slug := models.Slugify(tagName)
 			if slug == "" {
@@ -146,7 +145,7 @@ func (s *Service) RemoveTag(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)

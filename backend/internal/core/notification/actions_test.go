@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -929,11 +928,11 @@ func TestService_UpdateTimelineLastSeenAt(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string, ts string) {
 				m.EXPECT().
 					UpdateTimelineLastSeenAt(gomock.Any(), userID, id, ts).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.True(t, errors.Is(err, sql.ErrNoRows))
+				require.True(t, errors.Is(err, db.ErrNotFound))
 			},
 		},
 		{

@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
@@ -52,7 +51,7 @@ func (s *Service) BuildResponse(
 		} else {
 			repoValue, err = s.queries.GetRepositoryByID(ctx, userID, notification.RepositoryID)
 			if err != nil {
-				if !errors.Is(err, sql.ErrNoRows) {
+				if !errors.Is(err, db.ErrNotFound) {
 					return models.Notification{}, err
 				}
 				// If not found, repo stays nil
@@ -72,7 +71,7 @@ func (s *Service) BuildResponse(
 		EntityType: "notification",
 		EntityID:   notification.ID,
 	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return models.Notification{}, errors.Join(ErrFailedToFetchTags, err)
 	}
 
@@ -114,7 +113,7 @@ func (s *Service) enrichResponseMetadata(
 	item *models.Notification,
 ) error {
 	labels, err := s.queries.GetNotificationLabels(ctx, notificationID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return errors.Join(ErrFailedToFetchLabels, err)
 	}
 	for _, l := range labels {
@@ -122,7 +121,7 @@ func (s *Service) enrichResponseMetadata(
 	}
 
 	assignees, err := s.queries.GetNotificationAssignees(ctx, notificationID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return errors.Join(ErrFailedToFetchAssignees, err)
 	}
 	for _, a := range assignees {
@@ -133,7 +132,7 @@ func (s *Service) enrichResponseMetadata(
 	}
 
 	reviewers, err := s.queries.GetNotificationReviewers(ctx, notificationID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return errors.Join(ErrFailedToFetchReviewers, err)
 	}
 	for _, r := range reviewers {
@@ -144,7 +143,7 @@ func (s *Service) enrichResponseMetadata(
 	}
 
 	teamReviewers, err := s.queries.GetNotificationTeamReviewers(ctx, notificationID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return errors.Join(ErrFailedToFetchTeamReviewers, err)
 	}
 	for _, t := range teamReviewers {

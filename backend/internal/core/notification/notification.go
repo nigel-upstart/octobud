@@ -18,7 +18,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"sort"
 	"strings"
@@ -251,7 +250,7 @@ func (s *Service) ListRepositoryCounts(
 		}
 		seen[id] = struct{}{}
 		repo, err := s.queries.GetRepositoryByID(ctx, userID, id)
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			continue // unknown or deleted repository: nothing to identify
 		}
 		if err != nil {
@@ -279,7 +278,7 @@ func (s *Service) GetTagsForNotification(
 		EntityType: "notification",
 		EntityID:   notificationID,
 	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return nil, errors.Join(ErrFailedToFetchTags, err)
 	}
 	return tags, nil
