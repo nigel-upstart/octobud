@@ -125,10 +125,14 @@ func (m *model) footer() (status, first, second string) {
 		return "", " Drag to highlight text", " ⌘C copy · Esc back"
 	}
 	if m.screen == pickerScreen {
-		if m.viewsErr != nil {
+		switch {
+		case m.viewsErr != nil:
 			status = m.styles.failure.Render(fit(cleanText(m.viewsErr.Error()), m.width))
+		case m.status != "":
+			status = m.styles.attention.Render(fit(" "+cleanText(m.status), m.width))
 		}
-		return status, " ↑/↓ or wheel move · enter select · esc back", " x select text"
+		return status, " ↑/↓ or wheel move · enter select · * set default · esc back",
+			" x select text"
 	}
 	if m.screen == helpScreen {
 		return "", " ↑/↓ or wheel scroll · PgUp/PgDn page · esc back", " x select text"
@@ -333,6 +337,7 @@ func (m *model) listingViews() bool {
 func (m *model) viewPicker() []string {
 	height := m.contentHeight()
 	start := scrollStart(m.viewCursor, height, len(m.views))
+	defaultSlug := defaultView(m.views)
 	var lines []string
 	for i := start; i < min(start+height, len(m.views)); i++ {
 		v := m.views[i]
@@ -341,6 +346,9 @@ func (m *model) viewPicker() []string {
 			marker = " ● "
 		}
 		count := fmt.Sprintf("%d unread ", v.UnreadCount)
+		if v.Slug == defaultSlug {
+			count = "default · " + count
+		}
 		if v.SystemView && m.screen != pickerScreen {
 			// Built-ins can't be overwritten; say so while choosing a name.
 			count = "built-in · " + count
@@ -367,7 +375,7 @@ var helpLines = []string{
 	" Tab, Enter Focus preview / list",
 	" ←, Esc, ⌫  Back to notifications",
 	" n/p        Next / previous page",
-	" v          Choose a view",
+	" v          Choose a view (* sets the default)",
 	" x          Select text with the mouse",
 	" ⌘C         Copy highlighted text in Rex",
 	" /          Edit the Octobud query",

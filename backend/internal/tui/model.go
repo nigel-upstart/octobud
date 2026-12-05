@@ -424,6 +424,8 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 		m.applyDetail(msg)
 	case viewSavedMsg:
 		cmd = m.applySavedView(msg)
+	case viewDefaultMsg:
+		cmd = m.applyViewDefault(msg)
 	case actionMsg:
 		m.acting = false
 		outcome := msg.label
@@ -540,6 +542,8 @@ func (m *model) pickerKey(key string) tea.Cmd {
 		m.screen = inboxScreen
 	case keyEnter:
 		return m.selectView(m.views[m.viewCursor])
+	case "*":
+		return m.setDefaultView()
 	default:
 		if step, ok := scrollStep(key, m.contentHeight()-1, len(m.views)); ok {
 			m.viewCursor = clampIndex(m.viewCursor+step, len(m.views))
@@ -555,7 +559,7 @@ func (m *model) inboxKey(key string) tea.Cmd {
 	case "?":
 		m.screen, m.helpScroll = helpScreen, 0
 	case "v":
-		m.screen = pickerScreen
+		m.screen, m.status = pickerScreen, ""
 		m.viewCursor = max(
 			0,
 			slices.IndexFunc(m.views, func(v savedView) bool { return v.Slug == m.scope.Slug }),
