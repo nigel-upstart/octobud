@@ -23,6 +23,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query"
@@ -33,6 +34,7 @@ type ApplyRuleHandler struct {
 	store   db.Store
 	matcher *RuleMatcher
 	logger  *zap.Logger
+	changes change.Publisher
 }
 
 // NewApplyRuleHandler creates a new ApplyRuleHandler.
@@ -41,7 +43,14 @@ func NewApplyRuleHandler(store db.Store, logger *zap.Logger) *ApplyRuleHandler {
 		store:   store,
 		matcher: NewRuleMatcher(store),
 		logger:  logger,
+		changes: change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when the rule changed notifications.
+func (h *ApplyRuleHandler) WithChanges(p change.Publisher) *ApplyRuleHandler {
+	h.changes = change.Or(p)
+	return h
 }
 
 // Handle applies a rule to all matching notifications.
@@ -87,6 +96,11 @@ func (h *ApplyRuleHandler) Handle(ctx context.Context, userID, ruleID string) er
 	const pageSize = 100
 	offset := int32(0)
 	totalProcessed := 0
+	defer func() {
+		if totalProcessed > 0 {
+			h.changes.Changed()
+		}
+	}()
 
 	for {
 		dbQuery, err := query.BuildQuery(fullQueryStr, pageSize, offset)

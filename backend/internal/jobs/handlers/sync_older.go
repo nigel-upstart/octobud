@@ -22,6 +22,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
@@ -44,6 +45,7 @@ type SyncOlderHandler struct {
 	syncService sync.SyncOperations
 	enqueuer    NotificationEnqueuer
 	logger      *zap.Logger
+	changes     change.Publisher
 }
 
 // NewSyncOlderHandler creates a new SyncOlderHandler.
@@ -56,7 +58,16 @@ func NewSyncOlderHandler(
 		syncService: syncService,
 		enqueuer:    enqueuer,
 		logger:      logger,
+		changes:     change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when the sync state moved back to the
+// oldest notification synced. The notifications themselves publish as their
+// processing jobs complete.
+func (h *SyncOlderHandler) WithChanges(p change.Publisher) *SyncOlderHandler {
+	h.changes = change.Or(p)
+	return h
 }
 
 // Handle syncs older notifications from GitHub.
@@ -145,6 +156,8 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 			&oldestNotification,
 		); err != nil {
 			h.logger.Warn("failed to update oldest notification timestamp", zap.Error(err))
+		} else {
+			h.changes.Changed()
 		}
 	}
 

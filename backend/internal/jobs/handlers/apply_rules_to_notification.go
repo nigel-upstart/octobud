@@ -21,13 +21,15 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
 // ApplyRulesToNotificationHandler handles applying all enabled rules to a single notification.
 type ApplyRulesToNotificationHandler struct {
-	store  db.Store
-	logger *zap.Logger
+	store   db.Store
+	logger  *zap.Logger
+	changes change.Publisher
 }
 
 // NewApplyRulesToNotificationHandler creates a new ApplyRulesToNotificationHandler.
@@ -36,9 +38,18 @@ func NewApplyRulesToNotificationHandler(
 	logger *zap.Logger,
 ) *ApplyRulesToNotificationHandler {
 	return &ApplyRulesToNotificationHandler{
-		store:  store,
-		logger: logger,
+		store:   store,
+		logger:  logger,
+		changes: change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when a matching rule was applied.
+func (h *ApplyRulesToNotificationHandler) WithChanges(
+	p change.Publisher,
+) *ApplyRulesToNotificationHandler {
+	h.changes = change.Or(p)
+	return h
 }
 
 // ApplyRulesToNotificationJobPayload represents the payload for the job.
@@ -80,7 +91,10 @@ func (h *ApplyRulesToNotificationHandler) Handle(
 
 	// Apply all enabled rules to this notification
 	matcher := NewRuleMatcher(h.store)
-	_, matchErr := matcher.MatchAndApplyRules(ctx, actualUserID, notification.ID)
+	matched, matchErr := matcher.MatchAndApplyRules(ctx, actualUserID, notification.ID)
+	if matched {
+		h.changes.Changed()
+	}
 	if matchErr != nil {
 		// Log the error but don't fail the job - rule application is best-effort
 		h.logger.Debug("failed to apply rules to notification",

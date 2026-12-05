@@ -79,6 +79,9 @@ func (s *Service) EnrichNotificationBatch(
 		}
 	}
 
+	if processed > 0 {
+		s.changes.Changed()
+	}
 	return processed, nil
 }
 

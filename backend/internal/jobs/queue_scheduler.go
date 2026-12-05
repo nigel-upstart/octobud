@@ -25,6 +25,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/core/auth"
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/db"
@@ -67,9 +68,6 @@ type QueueScheduler struct {
 	// Worker pool for notification processing
 	notificationWorkers int
 	workerWg            gosync.WaitGroup
-
-	// onChange is called after jobs that may have written notification data.
-	onChange func()
 }
 
 // applyRuleJob contains the data needed to apply a rule
@@ -89,9 +87,10 @@ type QueueSchedulerConfig struct {
 	SyncInterval  time.Duration
 	AuthService   auth.AuthService
 	UpdateService *update.Service
-	// OnChange, if set, is called after jobs that may have changed notification
-	// data, so connected clients can reconcile. It must not block.
-	OnChange func()
+	// Changes, if set, is told when rule, cleanup and sync-older jobs change
+	// data. Notification processing and enrichment publish through
+	// SyncService, so give it the same publisher.
+	Changes change.Publisher
 }
 
 // Default number of workers for processing notifications concurrently.
@@ -121,11 +120,11 @@ func NewQueueScheduler(cfg QueueSchedulerConfig) *QueueScheduler {
 		stopCh:                 make(chan struct{}),
 		doneCh:                 make(chan struct{}),
 		notificationWorkers:    defaultNotificationWorkers,
-		onChange:               cfg.OnChange,
 	}
 
 	// Initialize handlers
-	s.applyRuleHandler = handlers.NewApplyRuleHandler(cfg.Store, cfg.Logger)
+	s.applyRuleHandler = handlers.NewApplyRuleHandler(cfg.Store, cfg.Logger).
+		WithChanges(cfg.Changes)
 	s.processNotificationHandler = handlers.NewProcessNotificationHandler(
 		cfg.Store,
 		cfg.SyncService,
@@ -136,12 +135,14 @@ func NewQueueScheduler(cfg QueueSchedulerConfig) *QueueScheduler {
 		s,
 		cfg.Logger,
 	)
-	s.syncOlderHandler = handlers.NewSyncOlderHandler(cfg.SyncService, s, cfg.Logger)
-	s.cleanupNotificationsHandler = handlers.NewCleanupNotificationsHandler(cfg.Store, cfg.Logger)
+	s.syncOlderHandler = handlers.NewSyncOlderHandler(cfg.SyncService, s, cfg.Logger).
+		WithChanges(cfg.Changes)
+	s.cleanupNotificationsHandler = handlers.NewCleanupNotificationsHandler(cfg.Store, cfg.Logger).
+		WithChanges(cfg.Changes)
 	s.applyRulesToNotificationHandler = handlers.NewApplyRulesToNotificationHandler(
 		cfg.Store,
 		cfg.Logger,
-	)
+	).WithChanges(cfg.Changes)
 
 	// Initialize update check handler if services are provided
 	if cfg.AuthService != nil && cfg.UpdateService != nil {
@@ -476,7 +477,6 @@ func (s *QueueScheduler) notificationWorker(ctx context.Context, workerID int) {
 			s.logger.Debug("notification job completed",
 				zap.Int64("jobID", job.ID),
 				zap.Int("attempt", job.Attempts))
-			s.changed()
 
 			// Ack removes the job from the queue
 			if ackErr := s.jobQueue.Ack(ctx, job.ID); ackErr != nil {
@@ -558,7 +558,6 @@ func (s *QueueScheduler) applyRulesToNotificationWorker(ctx context.Context) {
 			s.logger.Debug("apply rules to notification job completed",
 				zap.Int64("jobID", job.ID),
 				zap.Int("attempt", job.Attempts))
-			s.changed()
 
 			// Ack removes the job from the queue
 			if ackErr := s.jobQueue.Ack(ctx, job.ID); ackErr != nil {
@@ -620,9 +619,7 @@ func (s *QueueScheduler) doApplyRule(ctx context.Context, job applyRuleJob) {
 	err := s.applyRuleHandler.Handle(ctx, job.UserID, job.RuleID)
 	if err != nil {
 		s.logger.Warn("failed to apply rule", zap.String("ruleID", job.RuleID), zap.Error(err))
-		return
 	}
-	s.changed()
 }
 
 func (s *QueueScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotificationsArgs) {
@@ -642,9 +639,7 @@ func (s *QueueScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotifica
 	})
 	if err != nil {
 		s.logger.Warn("failed to sync older notifications", zap.Error(err))
-		return
 	}
-	s.changed()
 }
 
 // cleanupLoop runs the notification cleanup job daily
@@ -698,15 +693,6 @@ func (s *QueueScheduler) doCleanup(ctx context.Context) {
 		s.logger.Info("daily cleanup completed",
 			zap.Int64("notificationsDeleted", result.NotificationsDeleted),
 			zap.Int64("pullRequestsDeleted", result.PullRequestsDeleted))
-		if result.NotificationsDeleted > 0 {
-			s.changed()
-		}
-	}
-}
-
-func (s *QueueScheduler) changed() {
-	if s.onChange != nil {
-		s.onChange()
 	}
 }
 
@@ -795,9 +781,6 @@ func (s *QueueScheduler) doEnrichment(ctx context.Context) (int64, bool) {
 	if err != nil {
 		s.logger.Warn("enrichment batch failed", zap.Error(err))
 		return 0, false // Error - retry later
-	}
-	if processed > 0 {
-		s.changed()
 	}
 
 	return processed, true

@@ -26,6 +26,7 @@ import (
 	"go.uber.org/mock/gomock"
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change/changetest"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	notificationmocks "github.com/octobud-hq/octobud/backend/internal/core/notification/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
@@ -359,10 +360,14 @@ func TestProcessNotification_RepositoryError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "upsert repository")
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestRefreshSubjectData_NotificationNotFound tests error when notification doesn't exist
@@ -391,10 +396,14 @@ func TestRefreshSubjectData_NotificationNotFound(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	_, err := service.RefreshSubjectData(context.Background(), "test-user-id", "nonexistent")
 
 	require.Error(t, err)
 	require.Equal(t, db.ErrNotFound, err)
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestProcessNotification_RetriableSubjectFetchError tests that retriable errors cause ProcessNotification to fail
@@ -442,10 +451,14 @@ func TestProcessNotification_RetriableSubjectFetchError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "fetch subject")
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestProcessNotification_NonRetriableSubjectFetchError tests that non-retriable errors allow processing to continue
@@ -502,9 +515,13 @@ func TestProcessNotification_NonRetriableSubjectFetchError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.NoError(t, err)
+	require.Equal(t, 1, changes.Count(), "the upserted notification is published")
 }
 
 // TestRefreshSubjectData_ExtractsAuthor tests that RefreshSubjectData extracts and saves author information
@@ -565,10 +582,14 @@ func TestRefreshSubjectData_ExtractsAuthor(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	wasMissing, err := service.RefreshSubjectData(context.Background(), "test-user-id", "notif-123")
 
 	require.NoError(t, err)
 	require.True(t, wasMissing)
+	require.Equal(t, 1, changes.Count(), "the refreshed subject is published")
 }
 
 // TestRefreshSubjectData_WasMissing tests the wasMissing return value
@@ -1222,4 +1243,32 @@ func TestIsInitialSyncComplete(t *testing.T) {
 // timePtr is a helper function to create a pointer to a time.Time
 func timePtr(t time.Time) *time.Time {
 	return &t
+}
+
+// Enrichment batches publish only when they enriched a notification.
+func TestEnrichNotificationBatchPublishesWhenItEnriched(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	store := dbmocks.NewMockStore(ctrl)
+	service := setupSyncService(ctrl, nil, nil, nil, nil, nil, store)
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
+	store.EXPECT().ListNotificationsForEnrichment(gomock.Any(), "user", CurrentEnrichmentVersion, int32(5)).
+		Return(nil, nil)
+	processed, err := service.EnrichNotificationBatch(t.Context(), "user", 5)
+	require.NoError(t, err)
+	require.Zero(t, processed)
+	require.Zero(t, changes.Count(), "nothing to enrich, nothing published")
+
+	store.EXPECT().ListNotificationsForEnrichment(gomock.Any(), "user", CurrentEnrichmentVersion, int32(5)).
+		Return([]db.EnrichmentRow{{ID: 1, GithubID: "a"}, {ID: 2, GithubID: "b"}}, nil)
+	store.EXPECT().UpdateNotificationEnrichmentVersion(gomock.Any(), gomock.Any(), CurrentEnrichmentVersion).
+		Return(nil).Times(2)
+	processed, err = service.EnrichNotificationBatch(t.Context(), "user", 5)
+	require.NoError(t, err)
+	require.Equal(t, int64(2), processed)
+	require.Equal(t, 1, changes.Count(), "a batch publishes once")
+
+	require.Equal(t, service.changes, service.WithClient(nil).(*Service).changes,
+		"a service for another client publishes to the same place")
 }

@@ -23,6 +23,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -32,8 +33,9 @@ const CleanupBatchSize = 100
 
 // CleanupNotificationsHandler handles periodic cleanup of old archived notifications
 type CleanupNotificationsHandler struct {
-	store  db.Store
-	logger *zap.Logger
+	store   db.Store
+	logger  *zap.Logger
+	changes change.Publisher
 }
 
 // NewCleanupNotificationsHandler creates a new CleanupNotificationsHandler
@@ -42,8 +44,25 @@ func NewCleanupNotificationsHandler(
 	logger *zap.Logger,
 ) *CleanupNotificationsHandler {
 	return &CleanupNotificationsHandler{
-		store:  store,
-		logger: logger,
+		store:   store,
+		logger:  logger,
+		changes: change.Discard,
+	}
+}
+
+// WithChanges sets the publisher told when a cleanup deleted notifications.
+func (h *CleanupNotificationsHandler) WithChanges(
+	p change.Publisher,
+) *CleanupNotificationsHandler {
+	h.changes = change.Or(p)
+	return h
+}
+
+// publishDeleted publishes a change if result counts deleted notifications.
+// Deferred, so a cleanup that fails after deleting some still publishes.
+func (h *CleanupNotificationsHandler) publishDeleted(result *CleanupResult) {
+	if result.NotificationsDeleted > 0 {
+		h.changes.Changed()
 	}
 }
 
@@ -61,6 +80,7 @@ func (h *CleanupNotificationsHandler) Handle(
 	userID string,
 ) (*CleanupResult, error) {
 	result := &CleanupResult{}
+	defer h.publishDeleted(result)
 
 	// Get user to check retention settings
 	user, err := h.store.GetUser(ctx)
@@ -171,6 +191,7 @@ func (h *CleanupNotificationsHandler) RunManualCleanup(
 	protectStarred, protectTagged bool,
 ) (*CleanupResult, error) {
 	result := &CleanupResult{}
+	defer h.publishDeleted(result)
 
 	if retentionDays <= 0 {
 		result.Skipped = true

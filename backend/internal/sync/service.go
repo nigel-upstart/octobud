@@ -23,6 +23,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
@@ -160,6 +161,7 @@ type Service struct {
 	pullRequestService  pullrequest.PullRequestService
 	notificationService notification.NotificationService
 	userStore           db.Store // Used only for GetUser (sync settings)
+	changes             change.Publisher
 }
 
 // NewService assembles a Service with the provided dependencies.
@@ -182,7 +184,16 @@ func NewService(
 		pullRequestService:  pullRequestService,
 		notificationService: notificationService,
 		userStore:           userStore,
+		changes:             change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when sync writes notifications:
+// ProcessNotification, RefreshSubjectData, and enrichment batches that
+// enriched any.
+func (s *Service) WithChanges(p change.Publisher) *Service {
+	s.changes = change.Or(p)
+	return s
 }
 
 // WithClient returns a copy of the service with a different GitHub client.
@@ -197,6 +208,7 @@ func (s *Service) WithClient(client GitHubClient) SyncOperations {
 		pullRequestService:  s.pullRequestService,
 		notificationService: s.notificationService,
 		userStore:           s.userStore,
+		changes:             s.changes,
 	}
 }
 

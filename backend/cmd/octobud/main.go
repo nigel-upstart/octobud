@@ -282,6 +282,9 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	pullRequestSvc := pullrequest.NewService(store)
 	notificationSvc := notification.NewService(store)
 
+	// Tells connected clients (the terminal inbox) when data changes.
+	changeNotifier := changes.New(changes.DefaultDelay)
+
 	// Initialize sync service
 	syncService := sync.NewService(
 		logger,
@@ -292,13 +295,10 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		pullRequestSvc,
 		notificationSvc,
 		store,
-	)
+	).WithChanges(changeNotifier)
 
 	// Update checks read Octobud's releases on GitHub.
 	updateService := update.NewService(logger, github.NewReleaseClient(logger))
-
-	// Tells connected clients (the terminal inbox) when data changes.
-	changeNotifier := changes.New(changes.DefaultDelay)
 
 	// Create scheduler with persistent job queue
 	scheduler := jobs.NewQueueScheduler(jobs.QueueSchedulerConfig{
@@ -309,7 +309,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		SyncInterval:  20 * time.Second,
 		AuthService:   authService,
 		UpdateService: updateService,
-		OnChange:      changeNotifier.Changed,
+		Changes:       changeNotifier,
 	})
 
 	// Start scheduler

@@ -435,6 +435,7 @@ func (s *Service) ProcessNotification(
 		)
 	}
 
+	s.changes.Changed()
 	return nil
 }
 
@@ -824,6 +825,7 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	// Replace junction table metadata (labels, assignees, reviewers)
 	s.replaceMetadataFromSubject(ctx, notification, subjectPayload, githubID)
 
+	s.changes.Changed()
 	return wasMissing, nil
 }
 
