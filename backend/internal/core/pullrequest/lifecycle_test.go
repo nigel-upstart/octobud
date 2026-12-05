@@ -28,6 +28,9 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
 
+// The store port implements the narrow port these use cases depend on.
+var _ NotificationStore = db.Store(nil)
+
 // fakeStore is an in-memory NotificationStore. UpdatePullRequestLifecycle
 // applies only when previous is still the stored snapshot, like the adapter.
 type fakeStore struct {

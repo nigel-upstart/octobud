@@ -26,7 +26,6 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
 	timelinesvc "github.com/octobud-hq/octobud/backend/internal/core/timeline"
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
@@ -37,8 +36,7 @@ type Handler struct {
 	notifications notification.NotificationService
 	repositorySvc repository.RepositoryService
 	tagSvc        tag.TagService
-	timelineSvc   *timelinesvc.Service
-	githubClient  githubinterfaces.Client
+	timeline      timelinesvc.TimelineService
 	syncService   sync.SyncOperations
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
@@ -53,8 +51,7 @@ func New(
 	notificationsSvc notification.NotificationService,
 	repositorySvc repository.RepositoryService,
 	tagSvc tag.TagService,
-	timelineSvc *timelinesvc.Service,
-	githubClient githubinterfaces.Client,
+	timelineSvc timelinesvc.TimelineService,
 	syncService sync.SyncOperations,
 	scheduler jobs.Scheduler,
 	authSvc authsvc.AuthService,
@@ -66,8 +63,7 @@ func New(
 		notifications: notificationsSvc,
 		repositorySvc: repositorySvc,
 		tagSvc:        tagSvc,
-		timelineSvc:   timelineSvc,
-		githubClient:  githubClient,
+		timeline:      timelineSvc,
 		syncService:   syncService,
 		scheduler:     scheduler,
 		authSvc:       authSvc,

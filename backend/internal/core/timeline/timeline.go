@@ -25,7 +25,6 @@ import (
 
 	"go.uber.org/zap"
 
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -74,31 +73,6 @@ var FilteredEventTypes = map[string]bool{
 	"issue_type_changed": true,
 }
 
-// TimelineService is the interface for the timeline service.
-//
-
-type TimelineService interface {
-	FetchFilteredTimeline(
-		ctx context.Context,
-		client githubinterfaces.Client,
-		subjectInfo *types.SubjectInfo,
-		subjectType string,
-		perPage, page int,
-	) (*models.TimelineResult, error)
-}
-
-// Service provides timeline business logic operations.
-type Service struct {
-	logger *zap.Logger
-}
-
-// NewService creates a new timeline service with a logger.
-func NewService(logger *zap.Logger) *Service {
-	return &Service{
-		logger: logger,
-	}
-}
-
 // SupportsTimeline returns true if the notification type supports timeline.
 func SupportsTimeline(subjectType string) bool {
 	normalizedType := strings.ToLower(strings.ReplaceAll(subjectType, "_", ""))
@@ -115,13 +89,12 @@ func SupportsTimeline(subjectType string) bool {
 	}
 }
 
-// FetchFilteredTimeline fetches timeline events from GitHub and applies pagination.
+// fetchFilteredTimeline fetches timeline events from GitHub and applies pagination.
 // For REST (issues/PRs), fetches pages forward from page 1, stopping as soon as
 // enough filtered items are collected. For discussions, fetches all via GraphQL.
 // Note: Callers should check SupportsTimeline() before calling this function.
-func (s *Service) FetchFilteredTimeline(
+func (s *Service) fetchFilteredTimeline(
 	ctx context.Context,
-	client githubinterfaces.Client,
 	subjectInfo *types.SubjectInfo,
 	subjectType string,
 	perPage, page int,
@@ -147,7 +120,7 @@ func (s *Service) FetchFilteredTimeline(
 		allItems, hasMorePages, err = fetchDiscussionTimelineEvents(
 			ctx,
 			s.logger,
-			client,
+			s.github,
 			subjectInfo,
 		)
 		if err != nil {
@@ -161,7 +134,7 @@ func (s *Service) FetchFilteredTimeline(
 		// Issues/PRs: fetch REST pages with early stop
 		needed := page * perPage
 		allItems, hasMorePages, err = fetchRESTTimelineEvents(
-			ctx, s.logger, client, subjectInfo, needed,
+			ctx, s.logger, s.github, subjectInfo, needed,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to fetch timeline events: %w", err)
@@ -212,7 +185,7 @@ func (s *Service) FetchFilteredTimeline(
 func fetchRESTTimelineEvents(
 	ctx context.Context,
 	logger *zap.Logger,
-	client githubinterfaces.Client,
+	client GitHub,
 	subjectInfo *types.SubjectInfo,
 	needed int,
 ) ([]models.TimelineItem, bool, error) {
@@ -325,7 +298,7 @@ func fetchRESTTimelineEvents(
 func fetchDiscussionTimelineEvents(
 	ctx context.Context,
 	logger *zap.Logger,
-	client githubinterfaces.Client,
+	client GitHub,
 	subjectInfo *types.SubjectInfo,
 ) ([]models.TimelineItem, bool, error) {
 	const maxCommentsToFetch = 100 // GitHub GraphQL caps `last` at 100

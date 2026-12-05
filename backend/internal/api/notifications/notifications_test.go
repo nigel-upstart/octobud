@@ -56,8 +56,6 @@ func setupTestHandler(
 		notifications: mockNotificationSvc,
 		repositorySvc: mockRepositorySvc,
 		tagSvc:        mockTagSvc,
-		timelineSvc:   nil, // Set in individual tests if needed
-		githubClient:  nil, // Set in individual tests if needed
 		syncService:   mockSyncService,
 		scheduler:     nil, // Set in individual tests if needed
 		authSvc:       mockAuthSvc,

@@ -31,7 +31,6 @@ import (
 func TestFetchFilteredTimeline_SinglePage(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -49,7 +48,7 @@ func TestFetchFilteredTimeline_SinglePage(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -64,7 +63,6 @@ func TestFetchFilteredTimeline_SinglePage(t *testing.T) {
 func TestFetchFilteredTimeline_NewestFirst(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -87,7 +85,7 @@ func TestFetchFilteredTimeline_NewestFirst(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -109,7 +107,6 @@ func TestFetchFilteredTimeline_NewestFirst(t *testing.T) {
 func TestFetchFilteredTimeline_StopsEarly(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -135,7 +132,7 @@ func TestFetchFilteredTimeline_StopsEarly(t *testing.T) {
 		Times(1)
 	// Pages 2 and 1 should NOT be fetched
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 2, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 2, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -150,7 +147,6 @@ func TestFetchFilteredTimeline_StopsEarly(t *testing.T) {
 func TestFetchFilteredTimeline_FetchesMorePages(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -182,7 +178,7 @@ func TestFetchFilteredTimeline_FetchesMorePages(t *testing.T) {
 		Times(1)
 	// Page 1 is reused from probe — no second fetch
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -197,7 +193,6 @@ func TestFetchFilteredTimeline_FetchesMorePages(t *testing.T) {
 func TestFetchFilteredTimeline_CapsToNewestPages(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -230,7 +225,7 @@ func TestFetchFilteredTimeline_CapsToNewestPages(t *testing.T) {
 	}
 	// Pages 2 and 1 should NOT be fetched (page 1 probe is not reused since stopPage=3)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 100, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 100, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -245,7 +240,6 @@ func TestFetchFilteredTimeline_CapsToNewestPages(t *testing.T) {
 
 func TestFetchFilteredTimeline_EmptyTimeline(t *testing.T) {
 	ctx := context.Background()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -258,7 +252,7 @@ func TestFetchFilteredTimeline_EmptyTimeline(t *testing.T) {
 		Return([]types.TimelineEvent{}, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -270,7 +264,6 @@ func TestFetchFilteredTimeline_EmptyTimeline(t *testing.T) {
 func TestFetchFilteredTimeline_SkipsNoTimestamp(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -288,7 +281,7 @@ func TestFetchFilteredTimeline_SkipsNoTimestamp(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -300,7 +293,6 @@ func TestFetchFilteredTimeline_SkipsNoTimestamp(t *testing.T) {
 func TestFetchFilteredTimeline_Pagination(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -322,7 +314,7 @@ func TestFetchFilteredTimeline_Pagination(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 3, 2)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 3, 2)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -337,7 +329,6 @@ func TestFetchFilteredTimeline_Pagination(t *testing.T) {
 func TestFetchFilteredTimeline_FiltersNoisyEvents(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	subjectType := "issue"
 
 	ctrl := gomock.NewController(t)
@@ -356,7 +347,7 @@ func TestFetchFilteredTimeline_FiltersNoisyEvents(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, subjectType, 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -368,7 +359,6 @@ func TestFetchFilteredTimeline_FiltersNoisyEvents(t *testing.T) {
 func TestFetchFilteredTimeline_CrossReferenceSource(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -398,7 +388,7 @@ func TestFetchFilteredTimeline_CrossReferenceSource(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, "issue", 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, "issue", 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -421,7 +411,6 @@ func TestFetchFilteredTimeline_CrossReferenceSource(t *testing.T) {
 func TestFetchFilteredTimeline_ReviewEvent(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	service := NewService(zap.NewNop())
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -443,7 +432,7 @@ func TestFetchFilteredTimeline_ReviewEvent(t *testing.T) {
 		Return(events, 1, nil).
 		Times(1)
 
-	result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, "pull_request", 10, 1)
+	result, err := NewService(zap.NewNop(), nil, client).fetchFilteredTimeline(ctx, subjectInfo, "pull_request", 10, 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

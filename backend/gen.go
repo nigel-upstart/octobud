@@ -22,7 +22,7 @@ package backend
 //go:generate mockgen -source=internal/core/rules/service.go -destination=internal/core/rules/mocks/mock_service.go -package=mocks
 //go:generate mockgen -source=internal/core/view/service.go -destination=internal/core/view/mocks/mock_service.go -package=mocks
 //go:generate mockgen -source=internal/core/tag/service.go -destination=internal/core/tag/mocks/mock_service.go -package=mocks
-//go:generate mockgen -source=internal/core/timeline/timeline.go -destination=internal/core/timeline/mocks/mock_service.go -package=mocks
+//go:generate mockgen -source=internal/core/timeline/service.go -destination=internal/core/timeline/mocks/mock_service.go -package=mocks
 //go:generate mockgen -source=internal/core/syncstate/service.go -destination=internal/core/syncstate/mocks/mock_service.go -package=mocks
 //go:generate mockgen -source=internal/core/auth/service.go -destination=internal/core/auth/mocks/mock_service.go -package=mocks
 //go:generate mockgen -source=internal/core/repository/service.go -destination=internal/core/repository/mocks/mock_service.go -package=mocks

@@ -16,17 +16,11 @@
 package notifications
 
 import (
-	"encoding/json"
-	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
-	"github.com/octobud-hq/octobud/backend/internal/models"
-	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
 // PRCommitAuthor represents a commit author for the pr-commits response.
@@ -51,92 +45,18 @@ func (h *Handler) handleGetPRCommits(
 		return
 	}
 	githubID := chi.URLParam(r, "githubID")
-
-	// Fetch notification from database
-	notification, err := h.notifications.GetByGithubID(ctx, userID, githubID)
-	if err != nil {
-		if errors.Is(err, models.ErrNotFound) {
-			helpers.WriteError(w, http.StatusNotFound, "notification not found")
-			return
-		}
-		h.logger.Error(
-			"failed to fetch notification for pr commits",
-			zap.String("github_id", githubID),
-			zap.Error(errors.Join(ErrFailedToFetchNotification, err)),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch notification")
-		return
-	}
-
-	// Only PR types have commits
-	normalizedType := strings.ToLower(strings.ReplaceAll(notification.SubjectType, "_", ""))
-	if normalizedType != "pullrequest" && normalizedType != "pr" {
-		helpers.WriteJSON(w, http.StatusOK, PRCommitsResponse{
-			Commits: map[string]PRCommitAuthor{},
-		})
-		return
-	}
-
-	// Extract subject info
-	subjectURL := ""
-	if notification.SubjectURL.Valid {
-		subjectURL = notification.SubjectURL.String
-	}
-
-	var subjectRaw json.RawMessage
-	if notification.SubjectRaw.Valid {
-		subjectRaw = notification.SubjectRaw.RawMessage
-	}
-
-	subjectInfo, err := sync.ExtractSubjectInfo(subjectURL, subjectRaw)
-	if err != nil {
-		h.logger.Error(
-			"failed to parse subject info for pr commits",
-			zap.String("github_id", githubID),
-			zap.Error(errors.Join(ErrFailedToParseSubjectInfo, err)),
-		)
-		helpers.WriteError(w, http.StatusBadRequest, "invalid notification subject")
-		return
-	}
-
-	if h.githubClient == nil {
-		h.logger.Error(
-			"GitHub client not configured",
-			zap.String("github_id", githubID),
-			zap.Error(ErrGitHubClientNotConfigured),
-		)
+	if h.timeline == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "GitHub client not configured")
 		return
 	}
-
-	commits, err := h.githubClient.FetchPRCommits(
-		ctx, subjectInfo.Owner, subjectInfo.Repo, subjectInfo.Number,
-	)
+	authors, err := h.timeline.CommitAuthors(ctx, userID, githubID)
 	if err != nil {
-		h.logger.Error(
-			"failed to fetch PR commits",
-			zap.String("github_id", githubID),
-			zap.String("owner", subjectInfo.Owner),
-			zap.String("repo", subjectInfo.Repo),
-			zap.Int("number", subjectInfo.Number),
-			zap.Error(err),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch PR commits")
+		h.writeTimelineError(w, githubID, "PR commits", err)
 		return
 	}
-
-	// Build SHA -> author map
-	result := make(map[string]PRCommitAuthor, len(commits))
-	for _, c := range commits {
-		if c.Author != nil && c.SHA != "" {
-			result[c.SHA] = PRCommitAuthor{
-				Login:     c.Author.Login,
-				AvatarURL: c.Author.AvatarURL,
-			}
-		}
+	commits := make(map[string]PRCommitAuthor, len(authors))
+	for sha, author := range authors {
+		commits[sha] = PRCommitAuthor{Login: author.Login, AvatarURL: author.AvatarURL}
 	}
-
-	helpers.WriteJSON(w, http.StatusOK, PRCommitsResponse{
-		Commits: result,
-	})
+	helpers.WriteJSON(w, http.StatusOK, PRCommitsResponse{Commits: commits})
 }

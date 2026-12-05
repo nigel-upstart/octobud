@@ -60,7 +60,6 @@ type Handler struct {
 	notifications  *notification.Service
 	syncService    sync.SyncOperations
 	githubClient   githubinterfaces.Client
-	timelineSvc    *timelinesvc.Service
 	scheduler      jobs.Scheduler
 	notificationsH *notifications.Handler
 	tagsH          *tags.Handler
@@ -105,7 +104,6 @@ func WithSyncService(
 			store, // userStore for sync settings
 		)
 		h.githubClient = githubClient
-		h.timelineSvc = timelinesvc.NewService(logger)
 	}
 }
 
@@ -194,7 +192,8 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	// Create all resource handlers
 	h.notificationsH = notifications.New(
 		logger, notificationsSvc, repositorySvc, tagSvc,
-		h.timelineSvc, h.githubClient, h.syncService, h.scheduler, authService,
+		timelinesvc.NewService(logger, store, h.githubClient),
+		h.syncService, h.scheduler, authService,
 		pullrequest.NewLifecycleService(store, h.githubClient, logger),
 		pullrequest.NewActionService(store, prActions, logger),
 	).WithChanges(h.changes)

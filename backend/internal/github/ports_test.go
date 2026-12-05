@@ -19,6 +19,7 @@ import (
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/retry"
+	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
@@ -27,6 +28,8 @@ import (
 var (
 	_ sync.GitHubClient              = (*clientImpl)(nil)
 	_ pullrequest.GitHubActions      = (*clientImpl)(nil)
+	_ pullrequest.LifecycleFetcher   = (*clientImpl)(nil)
+	_ timeline.GitHub                = (*clientImpl)(nil)
 	_ coregithub.ClientAuthenticator = (*clientImpl)(nil)
 	_ coregithub.TokenValidator      = (*TokenValidator)(nil)
 	_ coregithub.DeviceFlowClient    = (*DeviceFlowClient)(nil)

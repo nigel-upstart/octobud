@@ -48,7 +48,6 @@ var (
 	ErrFailedToParseSubjectInfo          = errors.New("failed to parse subject info")
 	ErrGitHubClientNotConfigured         = errors.New("GitHub client not configured")
 	ErrGitHubClientTypeMismatch          = errors.New("GitHub client type mismatch")
-	ErrFailedToFetchTimeline             = errors.New("failed to fetch timeline")
 	ErrFailedToFetchTags                 = errors.New("failed to fetch tags")
 )
 

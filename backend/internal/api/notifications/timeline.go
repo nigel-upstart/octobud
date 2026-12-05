@@ -16,11 +16,9 @@
 package notifications
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -29,10 +27,9 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/models"
-	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
-func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a complex function
+func (h *Handler) handleGetNotificationTimeline(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
@@ -65,120 +62,13 @@ func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a c
 		}
 	}
 
-	// Fetch notification from database
-	notification, err := h.notifications.GetByGithubID(ctx, userID, githubID)
-	if err != nil {
-		if errors.Is(err, models.ErrNotFound) {
-			h.logger.Debug("notification not found for timeline", zap.String("github_id", githubID))
-			helpers.WriteError(w, http.StatusNotFound, "notification not found")
-			return
-		}
-
-		h.logger.Error(
-			"failed to fetch notification for timeline",
-			zap.String("github_id", githubID),
-			zap.Error(errors.Join(ErrFailedToFetchNotification, err)),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch notification")
-		return
-	}
-
-	// Check if this notification type supports timeline before attempting to fetch
-	// Discussions use GraphQL API (no REST API timeline endpoint), while issues/PRs use REST API
-	if !timeline.SupportsTimeline(notification.SubjectType) {
-		h.logger.Debug(
-			"timeline not supported for notification type",
-			zap.String("github_id", githubID),
-			zap.String("subject_type", notification.SubjectType),
-		)
-		helpers.WriteJSON(w, http.StatusOK, TimelineResponse{
-			Items:   []ThreadItem{},
-			Total:   0,
-			Page:    page,
-			PerPage: perPage,
-			HasMore: false,
-		})
-		return
-	}
-
-	// Extract subject info
-	subjectURL := ""
-	if notification.SubjectURL.Valid {
-		subjectURL = notification.SubjectURL.String
-	}
-
-	var subjectRaw json.RawMessage
-	if notification.SubjectRaw.Valid {
-		subjectRaw = notification.SubjectRaw.RawMessage
-	}
-
-	subjectInfo, err := sync.ExtractSubjectInfo(subjectURL, subjectRaw)
-	if err != nil {
-		h.logger.Error(
-			"failed to parse subject info",
-			zap.String("github_id", githubID),
-			zap.String("subject_type", notification.SubjectType),
-			zap.String("subject_url", subjectURL),
-			zap.Error(errors.Join(ErrFailedToParseSubjectInfo, err)),
-		)
-		helpers.WriteError(w, http.StatusBadRequest, "invalid notification subject")
-		return
-	}
-
-	normalizedType := strings.ToLower(strings.ReplaceAll(notification.SubjectType, "_", ""))
-	isDiscussion := normalizedType == "discussion"
-	apiType := "REST"
-	if isDiscussion {
-		apiType = "GraphQL"
-	}
-
-	// Ensure we have a GitHub client and timeline service
-	if h.githubClient == nil || h.timelineSvc == nil {
-		h.logger.Error(
-			"GitHub client or timeline service not configured",
-			zap.String("github_id", githubID),
-			zap.Error(ErrGitHubClientNotConfigured),
-		)
+	if h.timeline == nil {
 		helpers.WriteError(w, http.StatusInternalServerError, "GitHub client not configured")
 		return
 	}
-
-	// Fetch filtered timeline using the core timeline service
-	// Discussions use GraphQL API, issues/PRs use REST API
-	result, err := h.timelineSvc.FetchFilteredTimeline(
-		ctx,
-		h.githubClient,
-		subjectInfo,
-		notification.SubjectType,
-		perPage,
-		page,
-	)
+	result, err := h.timeline.NotificationTimeline(ctx, userID, githubID, perPage, page)
 	if err != nil {
-		// Check if this is a 403 Forbidden error (likely due to organization restrictions)
-		// This applies to both REST and GraphQL APIs
-		errStr := err.Error()
-		isForbidden := strings.Contains(errStr, "status 403") ||
-			strings.Contains(errStr, "403") ||
-			(strings.Contains(errStr, "graphql errors") && strings.Contains(errStr, "FORBIDDEN"))
-		if isForbidden {
-			h.logger.Warn(
-				"permission error fetching timeline",
-				zap.String("github_id", githubID),
-				zap.String("subject_type", notification.SubjectType),
-				zap.String("api_type", apiType),
-				zap.Error(errors.Join(ErrFailedToFetchTimeline, err)),
-			)
-			helpers.WriteError(w, http.StatusForbidden, "permission denied to fetch timeline")
-			return
-		}
-		h.logger.Error(
-			"failed to fetch timeline",
-			zap.String("github_id", githubID),
-			zap.String("subject_type", notification.SubjectType),
-			zap.String("api_type", apiType),
-			zap.Error(errors.Join(ErrFailedToFetchTimeline, err)),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch timeline")
+		h.writeTimelineError(w, githubID, "timeline", err)
 		return
 	}
 
@@ -195,6 +85,36 @@ func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a c
 		PerPage: result.PerPage,
 		HasMore: result.HasMore,
 	})
+}
+
+// writeTimelineError maps an error from the timeline service to a response.
+// what names the data that couldn't be fetched, as in "failed to fetch <what>".
+func (h *Handler) writeTimelineError(w http.ResponseWriter, githubID, what string, err error) {
+	switch {
+	case errors.Is(err, models.ErrNotFound):
+		h.logger.Debug("notification not found", zap.String("github_id", githubID),
+			zap.String("for", what))
+		helpers.WriteError(w, http.StatusNotFound, "notification not found")
+	case errors.Is(err, timeline.ErrLoadNotification):
+		h.logger.Error("failed to fetch notification", zap.String("github_id", githubID),
+			zap.String("for", what), zap.Error(errors.Join(ErrFailedToFetchNotification, err)))
+		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch notification")
+	case errors.Is(err, timeline.ErrInvalidSubject):
+		h.logger.Error("failed to parse subject info", zap.String("github_id", githubID),
+			zap.String("for", what), zap.Error(errors.Join(ErrFailedToParseSubjectInfo, err)))
+		helpers.WriteError(w, http.StatusBadRequest, "invalid notification subject")
+	case errors.Is(err, timeline.ErrGitHubUnavailable):
+		h.logger.Error("GitHub client not configured", zap.String("github_id", githubID),
+			zap.Error(ErrGitHubClientNotConfigured))
+		helpers.WriteError(w, http.StatusInternalServerError, "GitHub client not configured")
+	case errors.Is(err, timeline.ErrForbidden):
+		h.logger.Warn("permission error fetching "+what, zap.String("github_id", githubID),
+			zap.Error(err))
+		helpers.WriteError(w, http.StatusForbidden, "permission denied to fetch "+what)
+	default:
+		h.logger.Error("failed to fetch "+what, zap.String("github_id", githubID), zap.Error(err))
+		helpers.WriteError(w, http.StatusInternalServerError, "failed to fetch "+what)
+	}
 }
 
 // convertTimelineItemToThreadItem converts a core timeline item to an API thread item

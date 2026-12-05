@@ -72,3 +72,24 @@ type TimelineResult struct {
 	PerPage int
 	HasMore bool
 }
+
+// ReviewComment is an inline pull request review comment with the replies
+// threaded under it.
+type ReviewComment struct {
+	ID              string
+	Body            string
+	Path            string
+	DiffHunk        string
+	Outdated        bool // the comment's position no longer exists in the diff
+	AuthorLogin     string
+	AuthorAvatarURL string
+	CreatedAt       *time.Time
+	HTMLURL         string
+	Replies         []ReviewComment
+}
+
+// CommitAuthor is the GitHub user who authored a commit.
+type CommitAuthor struct {
+	Login     string
+	AvatarURL string
+}
