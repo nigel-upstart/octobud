@@ -23,6 +23,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
@@ -59,8 +60,8 @@ type LifecycleRefresh struct {
 	// RetryAfter, when positive, is how long to wait before asking again: the
 	// refresh was rate limited or GitHub failed, so some statuses may be stale.
 	RetryAfter time.Duration
-	// Changed reports that a status was saved, so clients should reconcile.
-	// It is false when GitHub only confirmed what was stored.
+	// Changed reports that a status was saved, in which case the change was
+	// published. It is false when GitHub only confirmed what was stored.
 	Changed bool
 }
 
@@ -75,10 +76,11 @@ type lifecycleKey struct {
 // lifecycleMinGap, and each status is rechecked at most once per
 // lifecycleFreshFor, so a scroll storm can't run overlapping GitHub queries.
 type LifecycleService struct {
-	store  NotificationStore
-	github LifecycleFetcher
-	logger *zap.Logger
-	now    func() time.Time
+	store   NotificationStore
+	github  LifecycleFetcher
+	logger  *zap.Logger
+	now     func() time.Time
+	changes change.Publisher
 
 	// gate serializes refreshes. Callers that can't take it are told to retry
 	// rather than wait. It guards the fields below.
@@ -105,11 +107,20 @@ func NewLifecycleService(
 		github:           github,
 		logger:           logger,
 		now:              time.Now,
+		changes:          change.Discard,
 		checkedUntil:     make(map[lifecycleKey]time.Time),
 		checkStates:      make(map[lifecycleKey]string),
 		checkSummaries:   make(map[lifecycleKey]*types.CheckSummary),
 		commentSummaries: make(map[lifecycleKey]*types.CommentSummary),
 	}
+}
+
+// WithChanges sets the publisher told when Refresh saves a status. Clients
+// refresh statuses after every reload, so Refresh publishes only when it
+// saved a change; publishing otherwise would make them reload forever.
+func (s *LifecycleService) WithChanges(p change.Publisher) *LifecycleService {
+	s.changes = change.Or(p)
+	return s
 }
 
 type lifecycleCandidate struct {
@@ -244,6 +255,9 @@ func (s *LifecycleService) Refresh(
 				s.commentSummaries[key] = fresh.Comments
 			}
 		}
+	}
+	if result.Changed {
+		s.changes.Changed()
 	}
 	return result, nil
 }

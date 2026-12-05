@@ -23,6 +23,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change/changetest"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -117,15 +118,18 @@ func TestActionsReportResultsAndRecordConfirmedChanges(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newFakeStore(actionNotification(tt.name != "ready" && tt.name != "draft"))
 			actions := &fakeActions{mergeResult: tt.merge}
-			result, err := tt.run(NewActionService(store, actions, nil))
+			changes := &changetest.Recorder{}
+			result, err := tt.run(NewActionService(store, actions, nil).WithChanges(changes))
 			require.NoError(t, err)
 			require.Equal(t, tt.result, result)
 			require.Equal(t, "octobud/octobud#12", actions.target)
 			if tt.saved == "" {
 				require.Empty(t, store.updated())
+				require.Zero(t, changes.Count(), "nothing saved, nothing published")
 				return
 			}
 			require.Equal(t, []string{"id"}, store.updated())
+			require.Equal(t, 1, changes.Count(), "the saved outcome is published")
 			n := store.notifications["id"]
 			require.Equal(t, tt.saved, fmt.Sprintf("%s merged=%t draft=%t",
 				n.SubjectState.String, n.SubjectMerged.Bool, n.SubjectDraft.Bool))
@@ -177,9 +181,11 @@ func TestActionErrors(t *testing.T) {
 func TestActionsSucceedWhenRecordingFails(t *testing.T) {
 	store := newFakeStore(actionNotification(false))
 	store.updateErr = errors.New("disk full")
+	changes := &changetest.Recorder{}
 	result, err := NewActionService(store, &fakeActions{
 		mergeResult: models.PullRequestMergeResult{Merged: true},
-	}, nil).Merge(t.Context(), "user", "id")
+	}, nil).WithChanges(changes).Merge(t.Context(), "user", "id")
 	require.NoError(t, err, "GitHub merged it; sync records it later")
 	require.Equal(t, "merged", result)
+	require.Zero(t, changes.Count(), "nothing was saved")
 }

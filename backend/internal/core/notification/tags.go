@@ -67,6 +67,7 @@ func (s *Service) AssignTag(
 	if err != nil {
 		return db.Notification{}, errors.Join(ErrFailedToAssignTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
@@ -113,6 +114,7 @@ func (s *Service) AssignTagByName(
 			if err != nil {
 				return db.Notification{}, errors.Join(ErrFailedToCreateTag, err)
 			}
+			s.changes.Changed() // The new tag exists even if assigning it fails.
 		} else {
 			return db.Notification{}, errors.Join(ErrFailedToGetTag, err)
 		}
@@ -127,6 +129,7 @@ func (s *Service) AssignTagByName(
 	if err != nil {
 		return db.Notification{}, errors.Join(ErrFailedToAssignTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
@@ -160,6 +163,7 @@ func (s *Service) RemoveTag(
 	if err != nil {
 		return db.Notification{}, errors.Join(ErrFailedToRemoveTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)

@@ -110,6 +110,7 @@ func (s *Service) CreateTag(
 	if err != nil {
 		return db.Tag{}, errors.Join(ErrFailedToCreateTag, err)
 	}
+	s.changes.Changed()
 
 	return tag, nil
 }
@@ -146,6 +147,7 @@ func (s *Service) UpdateTag(
 		}
 		return db.Tag{}, errors.Join(ErrFailedToUpdateTag, err)
 	}
+	s.changes.Changed()
 
 	return tag, nil
 }
@@ -156,6 +158,7 @@ func (s *Service) DeleteTag(ctx context.Context, userID, tagID string) error {
 	if err != nil {
 		return errors.Join(ErrFailedToDeleteTag, err)
 	}
+	s.changes.Changed()
 	// Best effort: drop the tag view's repository default along with it. An orphaned
 	// default row is harmless, so a cleanup failure does not fail the delete.
 	//nolint:errcheck // best-effort cleanup
@@ -180,9 +183,13 @@ func (s *Service) ReorderTags(
 			DisplayOrder: int32(i),
 		})
 		if err != nil {
+			if i > 0 {
+				s.changes.Changed() // Earlier tags moved.
+			}
 			return nil, errors.Join(ErrFailedToUpdateTagDisplayOrder, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated tags list
 	tags, err := s.queries.ListAllTags(ctx, userID)

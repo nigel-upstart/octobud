@@ -19,6 +19,7 @@ package tag
 import (
 	"context"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -44,11 +45,20 @@ type TagService interface {
 // Service provides business logic for tag operations
 type Service struct {
 	queries db.Store
+	changes change.Publisher
 }
 
 // NewService constructs a Service backed by the provided queries
 func NewService(queries db.Store) *Service {
 	return &Service{
 		queries: queries,
+		changes: change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when tags are created, updated,
+// deleted or reordered.
+func (s *Service) WithChanges(p change.Publisher) *Service {
+	s.changes = change.Or(p)
+	return s
 }

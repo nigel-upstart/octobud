@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -57,13 +58,24 @@ type AuthService interface {
 // Service provides business logic for authentication operations
 type Service struct {
 	queries db.Store
+	changes change.Publisher
 }
 
 // NewService constructs a Service backed by the provided queries
 func NewService(queries db.Store) *Service {
 	return &Service{
 		queries: queries,
+		changes: change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when a user setting that clients
+// display changes (the global mute) or when the user's GitHub data is
+// deleted. Sync, update and retention settings and the GitHub identity don't
+// change what clients show, so they don't publish.
+func (s *Service) WithChanges(p change.Publisher) *Service {
+	s.changes = change.Or(p)
+	return s
 }
 
 // GetUser retrieves the single user from the database
@@ -239,6 +251,7 @@ func (s *Service) UpdateUserMutedUntil(
 	if err != nil {
 		return nil, fmt.Errorf("failed to update muted until: %w", err)
 	}
+	s.changes.Changed()
 
 	syncSettings, err := models.SyncSettingsFromJSON(updatedUser.SyncSettings.RawMessage)
 	if err != nil {
@@ -273,5 +286,6 @@ func (s *Service) DeleteAllGitHubData(ctx context.Context, userID string) error 
 	if err := s.queries.DeleteAllGitHubData(ctx, userID); err != nil {
 		return fmt.Errorf("failed to delete GitHub data: %w", err)
 	}
+	s.changes.Changed()
 	return nil
 }

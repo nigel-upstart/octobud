@@ -66,10 +66,17 @@ func (s *Service) BulkUpdate(
 	}
 
 	// Execute based on target type
+	var count int64
+	var err error
 	if len(target.IDs) > 0 {
-		return s.executeBulkUpdateByIDs(ctx, userID, op, target.IDs, params)
+		count, err = s.executeBulkUpdateByIDs(ctx, userID, op, target.IDs, params)
+	} else {
+		count, err = s.executeBulkUpdateByQuery(ctx, userID, op, target, params)
 	}
-	return s.executeBulkUpdateByQuery(ctx, userID, op, target, params)
+	if err == nil && count > 0 {
+		s.changes.Changed()
+	}
+	return count, err
 }
 
 // executeBulkUpdateByIDs executes a bulk operation using notification IDs
@@ -233,7 +240,11 @@ func (s *Service) BulkAssignTag(
 	if err != nil {
 		return 0, err
 	}
-	return s.assignTag(ctx, userID, notifications, tagID), nil
+	count := s.assignTag(ctx, userID, notifications, tagID)
+	if count > 0 {
+		s.changes.Changed()
+	}
+	return count, nil
 }
 
 // assignTag assigns a tag to notifications, counting those already tagged.
@@ -276,7 +287,11 @@ func (s *Service) BulkRemoveTag(
 	if err != nil {
 		return 0, err
 	}
-	return s.removeTag(ctx, userID, notifications, tagID), nil
+	count := s.removeTag(ctx, userID, notifications, tagID)
+	if count > 0 {
+		s.changes.Changed()
+	}
+	return count, nil
 }
 
 // removeTag removes a tag from notifications.

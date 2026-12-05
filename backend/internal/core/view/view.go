@@ -235,6 +235,7 @@ func (s *Service) SetViewRepositoryDefault(
 	if err := s.queries.SetViewRepositoryDefault(ctx, userID, viewKey, normalized); err != nil {
 		return nil, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 	}
+	s.changes.Changed()
 	if normalized == nil {
 		return []int64{}, nil
 	}
@@ -295,6 +296,7 @@ func (s *Service) CreateView(
 		}
 		return models.View{}, errors.Join(ErrFailedToCreateView, err)
 	}
+	s.changes.Changed()
 
 	// Calculate initial count for the new view
 	unreadCount, err := s.calculateViewUnreadCount(ctx, userID, view.Query)
@@ -384,6 +386,7 @@ func (s *Service) UpdateView(
 		}
 		return models.View{}, errors.Join(ErrFailedToUpdateView, err)
 	}
+	s.changes.Changed()
 
 	// Calculate count for the updated view
 	unreadCount, err := s.calculateViewUnreadCount(ctx, userID, view.Query)
@@ -438,6 +441,7 @@ func (s *Service) DeleteView(
 		}
 		return 0, errors.Join(ErrFailedToDeleteView, err)
 	}
+	s.changes.Changed()
 
 	// Best effort: drop the view's repository default along with it. A failure here only
 	// leaves an orphaned row behind, which is harmless, so it does not fail the delete.
@@ -486,9 +490,13 @@ func (s *Service) ReorderViews(
 			DisplayOrder: displayOrder,
 		})
 		if err != nil {
+			if i > 0 {
+				s.changes.Changed() // Earlier views moved.
+			}
 			return nil, errors.Join(ErrFailedToReorderViews, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated views list
 	views, err := s.queries.ListViews(ctx, userID)

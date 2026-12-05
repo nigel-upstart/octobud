@@ -193,6 +193,7 @@ func (s *Service) CreateRule(
 		}
 		return models.Rule{}, errors.Join(ErrFailedToCreateRule, err)
 	}
+	s.changes.Changed()
 
 	return rule.ToModel(), nil
 }
@@ -273,6 +274,7 @@ func (s *Service) UpdateRule(
 		}
 		return models.Rule{}, errors.Join(ErrFailedToUpdateRule, err)
 	}
+	s.changes.Changed()
 
 	return rule.ToModel(), nil
 }
@@ -286,6 +288,7 @@ func (s *Service) DeleteRule(ctx context.Context, userID, ruleID string) error {
 		}
 		return errors.Join(ErrFailedToDeleteRule, err)
 	}
+	s.changes.Changed()
 	return nil
 }
 
@@ -308,12 +311,16 @@ func (s *Service) ReorderRules(
 			DisplayOrder: displayOrder,
 		})
 		if err != nil {
+			if i > 0 {
+				s.changes.Changed() // Earlier rules moved.
+			}
 			if errors.Is(err, db.ErrNotFound) {
 				return nil, errors.Join(ErrRuleNotFound, err)
 			}
 			return nil, errors.Join(ErrFailedToReorderRules, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated rules list
 	rules, err := s.queries.ListRules(ctx, userID)

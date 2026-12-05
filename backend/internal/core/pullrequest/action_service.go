@@ -21,6 +21,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
@@ -57,11 +58,12 @@ func (e actionError) Unwrap() []error { return []error{ErrGitHubActionFailed, e.
 // ActionService changes the pull request behind a user's notification on
 // GitHub: approve, merge (or queue, or enable auto-merge), mark ready, or
 // convert to a draft. Outcomes GitHub confirms synchronously are saved on the
-// notification right away.
+// notification right away, and saving them publishes a change.
 type ActionService struct {
-	store  NotificationStore
-	github GitHubActions
-	logger *zap.Logger
+	store   NotificationStore
+	github  GitHubActions
+	logger  *zap.Logger
+	changes change.Publisher
 }
 
 // NewActionService returns an ActionService. github may be nil when GitHub
@@ -70,7 +72,15 @@ func NewActionService(store NotificationStore, github GitHubActions, logger *zap
 	if logger == nil {
 		logger = zap.NewNop()
 	}
-	return &ActionService{store: store, github: github, logger: logger}
+	return &ActionService{store: store, github: github, logger: logger, changes: change.Discard}
+}
+
+// WithChanges sets the publisher told when an action saves a confirmed
+// outcome (merged, ready for review, draft). Approving, queueing and enabling
+// auto-merge change nothing stored, so they don't publish.
+func (s *ActionService) WithChanges(p change.Publisher) *ActionService {
+	s.changes = change.Or(p)
+	return s
 }
 
 // Approve submits an approving review.
@@ -150,12 +160,17 @@ func (s *ActionService) recordConfirmedChange(
 	default:
 		return
 	}
-	if _, err := s.store.UpdatePullRequestLifecycle(ctx, n, state, merged, draft); err != nil {
+	updated, err := s.store.UpdatePullRequestLifecycle(ctx, n, state, merged, draft)
+	if err != nil {
 		s.logger.Warn(
 			"failed to record pull request change",
 			zap.String("github_id", n.GithubID),
 			zap.String("result", result),
 			zap.Error(err),
 		)
+		return
+	}
+	if updated {
+		s.changes.Changed()
 	}
 }

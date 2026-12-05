@@ -24,6 +24,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change/changetest"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
@@ -193,6 +194,8 @@ func TestLifecycleCheckRollupCachedWithoutWrite(t *testing.T) {
 	failed := types.PullRequestLifecycle{State: "open", ChecksState: "FAILURE",
 		Checks: &types.CheckSummary{Passed: 2, Failed: 1, Total: 3}}
 	github.returns(map[types.PullRequestRef]types.PullRequestLifecycle{ref42: failed}, nil)
+	changes := &changetest.Recorder{}
+	s.WithChanges(changes)
 
 	for range 2 {
 		got, err := s.Refresh(t.Context(), "user", []string{"11"})
@@ -202,6 +205,7 @@ func TestLifecycleCheckRollupCachedWithoutWrite(t *testing.T) {
 	}
 	require.Equal(t, 1, github.callCount(), "the second refresh is served from the cache")
 	require.Empty(t, store.updated(), "check rollups aren't persisted")
+	require.Zero(t, changes.Count(), "nothing saved, nothing published")
 
 	c.advance(lifecycleFreshFor)
 	github.returns(nil, nil)
@@ -216,11 +220,14 @@ func TestLifecycleRefreshPersistsMergedAndSkipsFresh(t *testing.T) {
 	s, store, github, c := newLifecycleTest(pullRequestNotification("11", "42"))
 	merged := types.PullRequestLifecycle{State: "closed", Merged: true}
 	github.returns(map[types.PullRequestRef]types.PullRequestLifecycle{ref42: merged}, nil)
+	changes := &changetest.Recorder{}
+	s.WithChanges(changes)
 
 	got, err := s.Refresh(t.Context(), "user", []string{"11", "11", "not-owned", ""})
 	require.NoError(t, err)
 	require.Equal(t, map[string]types.PullRequestLifecycle{"11": merged}, got.Statuses)
-	require.True(t, got.Changed, "a persisted change tells clients to reconcile")
+	require.True(t, got.Changed)
+	require.Equal(t, 1, changes.Take(), "a persisted change tells clients to reconcile")
 	require.Equal(t, []string{"11"}, store.updated())
 	require.Equal(t, [][]types.PullRequestRef{{ref42}}, github.calls,
 		"duplicates and unknown IDs aren't fetched")
@@ -228,7 +235,8 @@ func TestLifecycleRefreshPersistsMergedAndSkipsFresh(t *testing.T) {
 	got, err = s.Refresh(t.Context(), "user", []string{"11"})
 	require.NoError(t, err)
 	require.Equal(t, merged, got.Statuses["11"])
-	require.False(t, got.Changed, "a cached status changes nothing, so clients don't reload in a loop")
+	require.False(t, got.Changed)
+	require.Zero(t, changes.Take(), "a cached status changes nothing, so clients don't reload in a loop")
 	require.Equal(t, 1, github.callCount())
 
 	// Expiring the status TTL permits an independent recheck, even with no new notification.
@@ -238,7 +246,8 @@ func TestLifecycleRefreshPersistsMergedAndSkipsFresh(t *testing.T) {
 	require.NoError(t, err)
 	// A missing partial result must not erase the last known state.
 	require.Equal(t, merged, got.Statuses["11"])
-	require.False(t, got.Changed, "an unchanged recheck doesn't signal")
+	require.False(t, got.Changed)
+	require.Zero(t, changes.Take(), "an unchanged recheck doesn't publish")
 	require.Equal(t, 2, github.callCount())
 }
 
@@ -265,6 +274,8 @@ func TestLifecycleRefreshLosingTheWriteRaceDropsTheStatus(t *testing.T) {
 		store.set(n)
 		return map[types.PullRequestRef]types.PullRequestLifecycle{ref42: merged}, nil
 	}
+	changes := &changetest.Recorder{}
+	s.WithChanges(changes)
 
 	got, err := s.Refresh(t.Context(), "user", []string{"11"})
 	require.NoError(t, err)
@@ -279,6 +290,7 @@ func TestLifecycleRefreshLosingTheWriteRaceDropsTheStatus(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, got.Statuses, "11", "unsaved statuses aren't reported")
 	require.False(t, got.Changed)
+	require.Zero(t, changes.Count(), "lost races and failed writes don't publish")
 }
 
 func TestLifecycleRefreshSpacesGitHubRequests(t *testing.T) {
