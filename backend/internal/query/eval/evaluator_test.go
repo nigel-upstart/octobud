@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
@@ -45,10 +45,10 @@ func TestEvaluator_RelativeUpdated(t *testing.T) {
 		{"missing", time.Time{}, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			notif := &db.Notification{
-				GithubUpdatedAt: db.NullTime{Time: tc.stamp, Valid: !tc.stamp.IsZero()},
+			notif := &models.Notification{
+				GithubUpdatedAt: updatedAt(tc.stamp),
 				ImportedAt:      now,
-				SnoozedUntil:    db.NullTime{Time: now.Add(time.Hour), Valid: true},
+				SnoozedUntil:    new(now.Add(time.Hour)),
 			}
 			if got := older.matchesAt(notif, nil, now); got != tc.older {
 				t.Errorf("updated:>30m = %v, want %v", got, tc.older)
@@ -62,7 +62,7 @@ func TestEvaluator_RelativeUpdated(t *testing.T) {
 		})
 	}
 
-	notif := &db.Notification{GithubUpdatedAt: db.NullTime{Time: cutoff, Valid: true}}
+	notif := &models.Notification{GithubUpdatedAt: new(cutoff)}
 	if !older.matchesAt(notif, nil, now.Add(time.Second)) {
 		t.Error("a notification should age into the same evaluator after crossing the cutoff")
 	}
@@ -84,8 +84,8 @@ func TestNewEvaluator(t *testing.T) {
 }
 
 func TestEvaluator_Matches_EmptyAST(t *testing.T) {
-	notif := &db.Notification{}
-	repo := &db.Repository{FullName: "owner/repo"}
+	notif := &models.Notification{}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	eval := NewEvaluator(nil)
 	if !eval.Matches(notif, repo) {
@@ -96,22 +96,22 @@ func TestEvaluator_Matches_EmptyAST(t *testing.T) {
 func TestEvaluator_Matches_Term(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		term     *parse.Term
 		expected bool
 	}{
 		{
 			name:     "matches is:unread for unread notification",
-			notif:    &db.Notification{IsRead: false},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{IsRead: false},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			term:     &parse.Term{Field: "is", Values: []string{"unread"}},
 			expected: true,
 		},
 		{
 			name:     "does not match is:unread for read notification",
-			notif:    &db.Notification{IsRead: true},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{IsRead: true},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			term:     &parse.Term{Field: "is", Values: []string{"unread"}},
 			expected: false,
 		},
@@ -131,15 +131,15 @@ func TestEvaluator_Matches_Term(t *testing.T) {
 func TestEvaluator_Matches_BinaryExpr(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		expr     *parse.BinaryExpr
 		expected bool
 	}{
 		{
 			name:  "AND matches when both conditions are true",
-			notif: &db.Notification{IsRead: false, Muted: false},
-			repo:  &db.Repository{FullName: "owner/repo"},
+			notif: &models.Notification{IsRead: false, Muted: false},
+			repo:  &models.Repository{FullName: "owner/repo"},
 
 			expr: &parse.BinaryExpr{
 				Op:    "AND",
@@ -150,8 +150,8 @@ func TestEvaluator_Matches_BinaryExpr(t *testing.T) {
 		},
 		{
 			name:  "AND does not match when one condition is false",
-			notif: &db.Notification{IsRead: false, Muted: true},
-			repo:  &db.Repository{FullName: "owner/repo"},
+			notif: &models.Notification{IsRead: false, Muted: true},
+			repo:  &models.Repository{FullName: "owner/repo"},
 
 			expr: &parse.BinaryExpr{
 				Op:    "AND",
@@ -162,8 +162,8 @@ func TestEvaluator_Matches_BinaryExpr(t *testing.T) {
 		},
 		{
 			name:  "OR matches when at least one condition is true",
-			notif: &db.Notification{IsRead: true, Muted: false},
-			repo:  &db.Repository{FullName: "owner/repo"},
+			notif: &models.Notification{IsRead: true, Muted: false},
+			repo:  &models.Repository{FullName: "owner/repo"},
 
 			expr: &parse.BinaryExpr{
 				Op:    "OR",
@@ -174,8 +174,8 @@ func TestEvaluator_Matches_BinaryExpr(t *testing.T) {
 		},
 		{
 			name:  "OR does not match when both conditions are false",
-			notif: &db.Notification{IsRead: false, Muted: true},
-			repo:  &db.Repository{FullName: "owner/repo"},
+			notif: &models.Notification{IsRead: false, Muted: true},
+			repo:  &models.Repository{FullName: "owner/repo"},
 
 			expr: &parse.BinaryExpr{
 				Op:    "OR",
@@ -200,22 +200,22 @@ func TestEvaluator_Matches_BinaryExpr(t *testing.T) {
 func TestEvaluator_Matches_NotExpr(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		expr     *parse.NotExpr
 		expected bool
 	}{
 		{
 			name:     "matches NOT when inner expression is false",
-			notif:    &db.Notification{Archived: false},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{Archived: false},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			expr:     &parse.NotExpr{Expr: &parse.Term{Field: "is", Values: []string{"archived"}}},
 			expected: true,
 		},
 		{
 			name:     "does not match NOT when inner expression is true",
-			notif:    &db.Notification{Archived: true},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{Archived: true},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			expr:     &parse.NotExpr{Expr: &parse.Term{Field: "is", Values: []string{"archived"}}},
 			expected: false,
 		},
@@ -233,10 +233,10 @@ func TestEvaluator_Matches_NotExpr(t *testing.T) {
 }
 
 func TestEvaluator_Matches_ParenExpr(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		IsRead: false,
 	}
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	term := &parse.Term{Field: "is", Values: []string{"unread"}}
 	paren := &parse.ParenExpr{Expr: term}
@@ -250,22 +250,22 @@ func TestEvaluator_Matches_ParenExpr(t *testing.T) {
 func TestEvaluator_Matches_NegatedTerm(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		term     *parse.Term
 		expected bool
 	}{
 		{
 			name:     "matches negated term when field value is false",
-			notif:    &db.Notification{Archived: false},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{Archived: false},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			term:     &parse.Term{Field: "is", Values: []string{"archived"}, Negated: true},
 			expected: true,
 		},
 		{
 			name:     "does not match negated term when field value is true",
-			notif:    &db.Notification{Archived: true},
-			repo:     &db.Repository{FullName: "owner/repo"},
+			notif:    &models.Notification{Archived: true},
+			repo:     &models.Repository{FullName: "owner/repo"},
 			term:     &parse.Term{Field: "is", Values: []string{"archived"}, Negated: true},
 			expected: false,
 		},
@@ -283,10 +283,10 @@ func TestEvaluator_Matches_NegatedTerm(t *testing.T) {
 }
 
 func TestEvaluator_Matches_TermMultipleValues(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		IsRead: false,
 	}
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	// Term with multiple values (OR logic)
 	term := &parse.Term{Field: "is", Values: []string{"read", "unread"}}
@@ -301,33 +301,33 @@ func TestEvaluator_evaluateIsCondition(t *testing.T) {
 	now := time.Now()
 	tests := []struct {
 		name     string
-		notif    *db.Notification
+		notif    *models.Notification
 		value    string
 		expected bool
 	}{
-		{"read", &db.Notification{IsRead: true}, "read", true},
-		{"unread", &db.Notification{IsRead: false}, "unread", true},
-		{"archived", &db.Notification{Archived: true}, "archived", true},
-		{"inbox", &db.Notification{Archived: false}, "inbox", true},
-		{"muted", &db.Notification{Muted: true}, "muted", true},
-		{"unmuted", &db.Notification{Muted: false}, "unmuted", true},
-		{"starred", &db.Notification{Starred: true}, "starred", true},
-		{"unstarred", &db.Notification{Starred: false}, "unstarred", true},
+		{"read", &models.Notification{IsRead: true}, "read", true},
+		{"unread", &models.Notification{IsRead: false}, "unread", true},
+		{"archived", &models.Notification{Archived: true}, "archived", true},
+		{"inbox", &models.Notification{Archived: false}, "inbox", true},
+		{"muted", &models.Notification{Muted: true}, "muted", true},
+		{"unmuted", &models.Notification{Muted: false}, "unmuted", true},
+		{"starred", &models.Notification{Starred: true}, "starred", true},
+		{"unstarred", &models.Notification{Starred: false}, "unstarred", true},
 		{
 			"snoozed",
-			&db.Notification{SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)}},
+			&models.Notification{SnoozedUntil: new(now.Add(1 * time.Hour))},
 			"snoozed",
 			true,
 		},
 		{
 			"unsnoozed",
-			&db.Notification{SnoozedUntil: db.NullTime{Valid: false}},
+			&models.Notification{SnoozedUntil: nil},
 			"unsnoozed",
 			true,
 		},
-		{"active", &db.Notification{SnoozedUntil: db.NullTime{Valid: false}}, "active", true},
-		{"filtered", &db.Notification{Filtered: true}, "filtered", true},
-		{"unknown", &db.Notification{}, "unknown", true}, // Unknown values default to true
+		{"active", &models.Notification{SnoozedUntil: nil}, "active", true},
+		{"filtered", &models.Notification{Filtered: true}, "filtered", true},
+		{"unknown", &models.Notification{}, "unknown", true}, // Unknown values default to true
 	}
 
 	for _, tt := range tests {
@@ -346,62 +346,62 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 	now := time.Now()
 	tests := []struct {
 		name     string
-		notif    *db.Notification
+		notif    *models.Notification
 		value    string
 		expected bool
 	}{
 		{
 			"inbox - matches",
-			&db.Notification{
+			&models.Notification{
 				Archived:     false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			"inbox",
 			true,
 		},
 		{
 			"inbox - archived",
-			&db.Notification{Archived: true, Muted: false, Filtered: false},
+			&models.Notification{Archived: true, Muted: false, Filtered: false},
 			"inbox",
 			false,
 		},
 		{
 			"inbox - muted",
-			&db.Notification{Archived: false, Muted: true, Filtered: false},
+			&models.Notification{Archived: false, Muted: true, Filtered: false},
 			"inbox",
 			false,
 		},
 		{
 			"inbox - filtered",
-			&db.Notification{Archived: false, Muted: false, Filtered: true},
+			&models.Notification{Archived: false, Muted: false, Filtered: true},
 			"inbox",
 			false,
 		},
 		{
 			"archive - matches",
-			&db.Notification{Archived: true, Muted: false},
+			&models.Notification{Archived: true, Muted: false},
 			"archive",
 			true,
 		},
 		{
 			"archive - not archived",
-			&db.Notification{Archived: false, Muted: false},
+			&models.Notification{Archived: false, Muted: false},
 			"archive",
 			false,
 		},
 		{
 			"archive - muted",
-			&db.Notification{Archived: true, Muted: true},
+			&models.Notification{Archived: true, Muted: true},
 			"archive",
 			false,
 		},
 		{
 			"snoozed - matches",
 
-			&db.Notification{
-				SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
+			&models.Notification{
+				SnoozedUntil: new(now.Add(1 * time.Hour)),
 				Archived:     false,
 				Muted:        false,
 			},
@@ -410,8 +410,8 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 		},
 		{
 			"snoozed - not snoozed",
-			&db.Notification{
-				SnoozedUntil: db.NullTime{Valid: false},
+			&models.Notification{
+				SnoozedUntil: nil,
 				Archived:     false,
 				Muted:        false,
 			},
@@ -420,57 +420,57 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 		},
 		{
 			"filtered - matches",
-			&db.Notification{
+			&models.Notification{
 				Filtered:     true,
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			"filtered",
 			true,
 		},
 		{
 			"filtered - archived",
-			&db.Notification{
+			&models.Notification{
 				Filtered:     true,
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			"filtered",
 			false,
 		},
 		{
 			"filtered - muted",
-			&db.Notification{
+			&models.Notification{
 				Filtered:     true,
 				Archived:     false,
 				Muted:        true,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			"filtered",
 			false,
 		},
 		{
 			"filtered - snoozed",
-			&db.Notification{
+			&models.Notification{
 				Filtered:     true,
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: true, Time: now.Add(1 * time.Hour)},
+				SnoozedUntil: new(now.Add(1 * time.Hour)),
 			},
 			"filtered",
 			false,
 		},
 		{
 			"anywhere - always matches",
-			&db.Notification{Archived: true, Muted: true, Filtered: true},
+			&models.Notification{Archived: true, Muted: true, Filtered: true},
 			"anywhere",
 			true,
 		},
 		{
 			"unknown - defaults to true",
-			&db.Notification{},
+			&models.Notification{},
 			"unknown",
 			true,
 		},
@@ -491,29 +491,29 @@ func TestEvaluator_evaluateInCondition(t *testing.T) {
 func TestEvaluator_evaluateFieldValue(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		term     *parse.Term
 		expected bool
 	}{
 		// Repo field tests
 		{
 			name:     "repo matches (case-insensitive substring)",
-			notif:    &db.Notification{},
-			repo:     &db.Repository{FullName: "owner/repo-name"},
+			notif:    &models.Notification{},
+			repo:     &models.Repository{FullName: "owner/repo-name"},
 			term:     &parse.Term{Field: "repo", Values: []string{"repo-name"}},
 			expected: true,
 		},
 		{
 			name:     "repo does not match different repo",
-			notif:    &db.Notification{},
-			repo:     &db.Repository{FullName: "owner/repo-name"},
+			notif:    &models.Notification{},
+			repo:     &models.Repository{FullName: "owner/repo-name"},
 			term:     &parse.Term{Field: "repo", Values: []string{"other"}},
 			expected: false,
 		},
 		{
 			name:     "repo does not match when repo is nil",
-			notif:    &db.Notification{},
+			notif:    &models.Notification{},
 			repo:     nil,
 			term:     &parse.Term{Field: "repo", Values: []string{"repo-name"}},
 			expected: false,
@@ -521,102 +521,102 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 		// Author field tests
 		{
 			name: "author matches",
-			notif: &db.Notification{
-				AuthorLogin: db.NullString{Valid: true, String: "username"},
+			notif: &models.Notification{
+				AuthorLogin: new("username"),
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"username"}},
 			expected: true,
 		},
 		{
 			name: "author does not match different author",
-			notif: &db.Notification{
-				AuthorLogin: db.NullString{Valid: true, String: "username"},
+			notif: &models.Notification{
+				AuthorLogin: new("username"),
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"other"}},
 			expected: false,
 		},
 		{
 			name:     "author does not match when author is invalid",
-			notif:    &db.Notification{AuthorLogin: db.NullString{Valid: false}},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{AuthorLogin: nil},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "author", Values: []string{"username"}},
 			expected: false,
 		},
 		// Title field tests
 		{
 			name: "title matches",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				SubjectTitle: "Fix security vulnerability",
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "title", Values: []string{"security"}},
 			expected: true,
 		},
 		{
 			name: "title matches case insensitive",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				SubjectTitle: "Fix Security Vulnerability",
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "title", Values: []string{"security"}},
 			expected: true,
 		},
 		{
 			name: "title does not match different text",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				SubjectTitle: "Add new feature",
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "title", Values: []string{"security"}},
 			expected: false,
 		},
 		// Reason field tests
 		{
 			name: "reason matches",
-			notif: &db.Notification{
-				Reason: db.NullString{Valid: true, String: "review_requested"},
+			notif: &models.Notification{
+				Reason: new("review_requested"),
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"review_requested"}},
 			expected: true,
 		},
 		{
 			name: "reason does not match different reason",
-			notif: &db.Notification{
-				Reason: db.NullString{Valid: true, String: "review_requested"},
+			notif: &models.Notification{
+				Reason: new("review_requested"),
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"mention"}},
 			expected: false,
 		},
 		{
 			name:     "reason does not match when reason is invalid",
-			notif:    &db.Notification{Reason: db.NullString{Valid: false}},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{Reason: nil},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "reason", Values: []string{"review_requested"}},
 			expected: false,
 		},
 		// Type field tests
 		{
 			name:     "type matches (case-insensitive)",
-			notif:    &db.Notification{SubjectType: "PullRequest"},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{SubjectType: "PullRequest"},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "type", Values: []string{"PullRequest"}},
 			expected: true,
 		},
 		{
 			name:     "type matches case-insensitively",
-			notif:    &db.Notification{SubjectType: "PullRequest"},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{SubjectType: "PullRequest"},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "type", Values: []string{"pullrequest"}},
 			expected: true,
 		},
 		{
 			name:     "type does not match different type",
-			notif:    &db.Notification{SubjectType: "PullRequest"},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{SubjectType: "PullRequest"},
+			repo:     &models.Repository{},
 			term:     &parse.Term{Field: "type", Values: []string{"Issue"}},
 			expected: false,
 		},
@@ -634,8 +634,8 @@ func TestEvaluator_evaluateFieldValue(t *testing.T) {
 }
 
 func TestEvaluator_evaluateFieldValue_UnknownField(t *testing.T) {
-	notif := &db.Notification{}
-	repo := &db.Repository{}
+	notif := &models.Notification{}
+	repo := &models.Repository{}
 
 	// Unknown fields should not filter (return true)
 	term := &parse.Term{Field: "unknown", Values: []string{"value"}}
@@ -651,19 +651,19 @@ func TestEvaluator_evaluateFreeText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to marshal stateJSON in test setup: %v", err)
 	}
-	baseNotif := &db.Notification{
+	baseNotif := &models.Notification{
 		SubjectTitle: "Fix authentication bug",
 		SubjectType:  "PullRequest",
-		AuthorLogin:  db.NullString{Valid: true, String: "developer"},
-		SubjectState: db.NullString{Valid: true, String: "open"},
-		SubjectRaw:   db.NullRawMessage{Valid: true, RawMessage: stateJSON},
+		AuthorLogin:  new("developer"),
+		SubjectState: new("open"),
+		SubjectRaw:   stateJSON,
 	}
-	repo := &db.Repository{FullName: "owner/repo-name"}
+	repo := &models.Repository{FullName: "owner/repo-name"}
 
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		text     string
 		expected bool
 	}{
@@ -704,11 +704,11 @@ func TestEvaluator_evaluateFreeText(t *testing.T) {
 		},
 		{
 			name: "matches free text in subject_raw fallback when subject_state not available",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				SubjectTitle: "Fix bug",
 				SubjectType:  "Issue",
-				SubjectState: db.NullString{Valid: false}, // Not set
-				SubjectRaw:   db.NullRawMessage{Valid: true, RawMessage: stateJSON},
+				SubjectState: nil, // Not set
+				SubjectRaw:   stateJSON,
 			},
 			repo:     repo,
 			text:     "open",
@@ -738,147 +738,147 @@ func TestEvaluator_evaluateFreeText(t *testing.T) {
 func TestEvaluator_Matches_Unified(t *testing.T) {
 	tests := []struct {
 		name     string
-		notif    *db.Notification
-		repo     *db.Repository
+		notif    *models.Notification
+		repo     *models.Repository
 		ast      parse.Node
 		expected bool
 	}{
 		{
 			name: "empty query matches when inbox defaults pass",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      nil,
 			expected: true,
 		},
 		{
 			name: "empty query does not match when filtered (inbox default)",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     true,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      nil,
 			expected: false,
 		},
 		{
 			name: "empty query does not match when archived (inbox default)",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      nil,
 			expected: false,
 		},
 		{
 			name:     "in:anywhere skips all defaults",
-			notif:    &db.Notification{Archived: true, Muted: true, Filtered: true},
-			repo:     &db.Repository{},
+			notif:    &models.Notification{Archived: true, Muted: true, Filtered: true},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "in", Values: []string{"anywhere"}},
 			expected: true,
 		},
 		{
 			name: "non-empty query without in: excludes muted only - allows filtered",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     true,
 			},
-			repo:     &db.Repository{FullName: "owner/test"},
+			repo:     &models.Repository{FullName: "owner/test"},
 			ast:      &parse.Term{Field: "repo", Values: []string{"test"}},
 			expected: true,
 		},
 		{
 			name: "non-empty query without in: excludes muted only - rejects muted",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        true,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "repo", Values: []string{"test"}},
 			expected: false,
 		},
 		{
 			name: "non-empty query without in: excludes muted only - allows archived",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{FullName: "owner/test"},
+			repo:     &models.Repository{FullName: "owner/test"},
 			ast:      &parse.Term{Field: "repo", Values: []string{"test"}},
 			expected: true,
 		},
 		{
 			name: "in:inbox provides its own filters - no additional defaults",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{FullName: "owner/test"},
+			repo:     &models.Repository{FullName: "owner/test"},
 			ast:      &parse.Term{Field: "in", Values: []string{"inbox"}},
 			expected: true,
 		},
 		{
 			name: "in:inbox rejects archived - no additional defaults",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "in", Values: []string{"inbox"}},
 			expected: false,
 		},
 		{
 			name: "in:inbox rejects filtered - no additional defaults",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				Muted:        false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     true,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "in", Values: []string{"inbox"}},
 			expected: false,
 		},
 		{
 			name: "is:muted explicitly asks for muted - should match muted notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Muted:        true,
 				Archived:     false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "is", Values: []string{"muted"}},
 			expected: true,
 		},
 		{
 			name: "is:muted should not match unmuted notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Muted:        false,
 				Archived:     false,
-				SnoozedUntil: db.NullTime{Valid: false},
+				SnoozedUntil: nil,
 				Filtered:     false,
 			},
-			repo:     &db.Repository{},
+			repo:     &models.Repository{},
 			ast:      &parse.Term{Field: "is", Values: []string{"muted"}},
 			expected: false,
 		},
@@ -896,11 +896,11 @@ func TestEvaluator_Matches_Unified(t *testing.T) {
 }
 
 func TestEvaluator_ComplexNestedExpression(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		IsRead: false,
 		Muted:  false,
 	}
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	// ((is:unread OR is:read) AND is:unmuted)
 	left := &parse.BinaryExpr{
@@ -921,4 +921,12 @@ func TestEvaluator_ComplexNestedExpression(t *testing.T) {
 	if eval.Matches(notif, repo) {
 		t.Error("Should not match when muted")
 	}
+}
+
+// updatedAt returns stamp, or nil for the zero time.
+func updatedAt(stamp time.Time) *time.Time {
+	if stamp.IsZero() {
+		return nil
+	}
+	return &stamp
 }

@@ -17,6 +17,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 //go:generate mockgen -source=store.go -destination=mocks/mock_store.go -package=mocks
@@ -31,12 +33,12 @@ type Store interface {
 	ListNotificationsFromQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (ListNotificationsFromQueryResult, error)
 	CountNotificationsByRepository(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) ([]RepositoryNotificationCount, error)
 	MarkNotificationRead(ctx context.Context, userID, githubID string) (Notification, error)
 	MarkNotificationUnread(ctx context.Context, userID, githubID string) (Notification, error)
@@ -82,22 +84,22 @@ type Store interface {
 	BulkMarkNotificationsReadByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkMarkNotificationsUnreadByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkArchiveNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnarchiveNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkSnoozeNotificationsByQuery(
 		ctx context.Context,
@@ -109,7 +111,7 @@ type Store interface {
 	BulkUnsnoozeNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkMuteNotifications(ctx context.Context, userID string, githubIDs []string) (int64, error)
@@ -118,12 +120,12 @@ type Store interface {
 	BulkMuteNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnmuteNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkStarNotifications(ctx context.Context, userID string, githubIDs []string) (int64, error)
@@ -132,12 +134,12 @@ type Store interface {
 	BulkStarNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnstarNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkMarkNotificationsUnfiltered(

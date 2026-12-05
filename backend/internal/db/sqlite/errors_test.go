@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 // Missing rows surface as the port's db.ErrNotFound and, during the
@@ -78,7 +79,7 @@ func TestNullValuesRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, stale)
 
-	counts, err := store.CountNotificationsByRepository(ctx, user, db.NotificationQuery{})
+	counts, err := store.CountNotificationsByRepository(ctx, user, query.NotificationQuery{})
 	require.NoError(t, err)
 	require.Len(t, counts, 1)
 	require.Equal(t, db.NullString{String: "octo", Valid: true}, counts[0].OwnerLogin)

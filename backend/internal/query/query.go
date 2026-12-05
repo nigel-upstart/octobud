@@ -18,15 +18,15 @@ package query
 import (
 	"errors"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
-	"github.com/octobud-hq/octobud/backend/internal/query/sql"
 )
 
 // Error definitions
 var (
-	ErrTokenizationFailed  = errors.New("tokenization failed")
-	ErrParseFailed         = errors.New("parse failed")
+	ErrTokenizationFailed = errors.New("tokenization failed")
+	ErrParseFailed        = errors.New("parse failed")
+	// ErrSQLGenerationFailed reports field values a store can't run. (The
+	// name and message predate moving SQL generation into the store adapter.)
 	ErrSQLGenerationFailed = errors.New("SQL generation failed")
 )
 
@@ -60,66 +60,59 @@ func ParseAndValidate(queryStr string) (Node, error) {
 	return ast, nil
 }
 
-// BuildQuery parses a query string and generates SQL with explicit query context:
+// BuildQuery parses and validates a query string and decides its default filters:
 // - Empty query "" → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 // - Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 // - Query without in: operator (non-empty) → Apply muted-only default (exclude muted unless explicitly requested)
-func BuildQuery(queryStr string, limit, offset int32) (db.NotificationQuery, error) {
+func BuildQuery(queryStr string, limit, offset int32) (NotificationQuery, error) {
 	return BuildQueryWithOptions(queryStr, limit, offset, true)
 }
 
-// BuildQueryWithOptions parses a query string and generates SQL with unified business rules
+// BuildQueryWithOptions is BuildQuery with control over including raw subjects.
 func BuildQueryWithOptions(
 	queryStr string,
 	limit, offset int32,
 	includeSubject bool,
-) (db.NotificationQuery, error) {
+) (NotificationQuery, error) {
 	ast, err := ParseAndValidate(queryStr)
 	if err != nil {
-		return db.NotificationQuery{}, err
+		return NotificationQuery{}, err
 	}
 
-	builder := sql.NewBuilder()
-	query, err := builder.Build(ast)
-	if err != nil {
-		return db.NotificationQuery{}, errors.Join(ErrSQLGenerationFailed, err)
+	if err := checkValues(ast); err != nil {
+		return NotificationQuery{}, errors.Join(ErrSQLGenerationFailed, err)
 	}
 
-	// Apply unified business rules
-	query = applyUnifiedDefaults(query, ast, queryStr)
-
-	query.Limit = limit
-	query.Offset = offset
-	query.IncludeSubject = includeSubject
-
-	return query, nil
+	return NotificationQuery{
+		Filter:         ast,
+		Defaults:       unifiedDefaults(ast, queryStr),
+		Limit:          limit,
+		Offset:         offset,
+		IncludeSubject: includeSubject,
+	}, nil
 }
 
-// applyUnifiedDefaults applies default filters based on explicit query context:
+// unifiedDefaults decides the default filters from explicit query context:
 // - Empty query → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 // - Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 // - Query without in: operator (non-empty) → Apply muted-only default (exclude muted unless explicitly requested)
-func applyUnifiedDefaults(
-	query db.NotificationQuery,
-	ast Node,
-	queryStr string,
-) db.NotificationQuery {
+func unifiedDefaults(ast Node, queryStr string) Defaults {
 	// 1. Empty query → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 	if queryStr == "" || ast == nil {
-		return ApplyInboxDefaults(query)
+		return InboxDefaults
 	}
 
 	// 2. Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 	// This includes in:inbox, in:archive, in:snoozed, in:filtered, in:anywhere, etc.
 	if parse.HasInOperator(ast) {
-		return query
+		return NoDefaults
 	}
 
 	// 3. Query without in: operator (non-empty) → Apply muted-only default
 	// This allows archived, snoozed, and filtered to show unless explicitly excluded
 	// BUT: if query explicitly asks for muted (is:muted or muted:true), don't apply the default
 	if parse.HasExplicitMuted(ast) {
-		return query
+		return NoDefaults
 	}
-	return ApplyMutedOnlyDefaults(query)
+	return MutedOnlyDefaults
 }

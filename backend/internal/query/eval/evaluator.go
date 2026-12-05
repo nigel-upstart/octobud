@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
@@ -41,11 +41,11 @@ func NewEvaluator(ast parse.Node) *Evaluator {
 // - Empty query "" → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 // - Query with in: operator (any value) → No defaults (in: operator explicitly handles lifecycle)
 // - Query without in: operator (non-empty) → Apply muted-only default (exclude muted unless explicitly requested)
-func (e *Evaluator) Matches(notif *db.Notification, repo *db.Repository) bool {
+func (e *Evaluator) Matches(notif *models.Notification, repo *models.Repository) bool {
 	return e.matchesAt(notif, repo, time.Now())
 }
 
-func (e *Evaluator) matchesAt(notif *db.Notification, repo *db.Repository, now time.Time) bool {
+func (e *Evaluator) matchesAt(notif *models.Notification, repo *models.Repository, now time.Time) bool {
 	// 1. Empty query → Default inbox: exclude archived, snoozed (active), muted, filtered (backward compatibility)
 	if e.ast == nil {
 		return e.matchesInboxDefaults(notif)
@@ -68,12 +68,12 @@ func (e *Evaluator) matchesAt(notif *db.Notification, repo *db.Repository, now t
 }
 
 // matchesInboxDefaults checks if notification passes inbox default filters
-func (e *Evaluator) matchesInboxDefaults(notif *db.Notification) bool {
+func (e *Evaluator) matchesInboxDefaults(notif *models.Notification) bool {
 	// Inbox defaults: exclude archived, snoozed (active), muted, filtered
 	if notif.Archived {
 		return false
 	}
-	if notif.SnoozedUntil.Valid && notif.SnoozedUntil.Time.After(time.Now()) {
+	if notif.SnoozedUntil != nil && notif.SnoozedUntil.After(time.Now()) {
 		return false
 	}
 	if notif.Muted {
@@ -86,8 +86,8 @@ func (e *Evaluator) matchesInboxDefaults(notif *db.Notification) bool {
 }
 
 func (e *Evaluator) evaluateNode(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	node parse.Node,
 	now time.Time,
 ) bool {
@@ -126,8 +126,8 @@ func (e *Evaluator) evaluateNode(
 }
 
 func (e *Evaluator) evaluateTerm(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	term *parse.Term,
 	now time.Time,
 ) bool {
@@ -142,8 +142,8 @@ func (e *Evaluator) evaluateTerm(
 }
 
 func (e *Evaluator) evaluateFieldValue(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	field, value string,
 	now time.Time,
 ) bool {
@@ -158,15 +158,9 @@ func (e *Evaluator) evaluateFieldValue(
 		}
 		return false
 	case "author":
-		if notif.AuthorLogin.Valid {
-			return notif.AuthorLogin.String == value
-		}
-		return false
+		return notif.AuthorLogin != nil && *notif.AuthorLogin == value
 	case "reason":
-		if notif.Reason.Valid {
-			return notif.Reason.String == value
-		}
-		return false
+		return notif.Reason != nil && *notif.Reason == value
 	case "title":
 		return strings.Contains(strings.ToLower(notif.SubjectTitle), strings.ToLower(value))
 	case "type":
@@ -179,8 +173,8 @@ func (e *Evaluator) evaluateFieldValue(
 	}
 }
 
-func matchesUpdated(notif *db.Notification, value string, now time.Time) bool {
-	if !notif.GithubUpdatedAt.Valid || notif.GithubUpdatedAt.Time.IsZero() {
+func matchesUpdated(notif *models.Notification, value string, now time.Time) bool {
+	if notif.GithubUpdatedAt == nil || notif.GithubUpdatedAt.IsZero() {
 		return false
 	}
 
@@ -189,7 +183,7 @@ func matchesUpdated(notif *db.Notification, value string, now time.Time) bool {
 		return false
 	}
 
-	updated := notif.GithubUpdatedAt.Time.Truncate(time.Second)
+	updated := notif.GithubUpdatedAt.Truncate(time.Second)
 	cutoff := filter.Cutoff(now)
 	if filter.Older {
 		return updated.Before(cutoff)
@@ -197,7 +191,7 @@ func matchesUpdated(notif *db.Notification, value string, now time.Time) bool {
 	return updated.After(cutoff)
 }
 
-func (e *Evaluator) evaluateIsCondition(notif *db.Notification, value string) bool {
+func (e *Evaluator) evaluateIsCondition(notif *models.Notification, value string) bool {
 	switch value {
 	case "read":
 		return notif.IsRead
@@ -216,9 +210,9 @@ func (e *Evaluator) evaluateIsCondition(notif *db.Notification, value string) bo
 	case "unstarred":
 		return !notif.Starred
 	case "snoozed":
-		return notif.SnoozedUntil.Valid && notif.SnoozedUntil.Time.After(time.Now())
+		return notif.SnoozedUntil != nil && notif.SnoozedUntil.After(time.Now())
 	case "unsnoozed", "active":
-		return !notif.SnoozedUntil.Valid || notif.SnoozedUntil.Time.Before(time.Now())
+		return notif.SnoozedUntil == nil || notif.SnoozedUntil.Before(time.Now())
 	case "filtered":
 		return notif.Filtered
 	default:
@@ -226,12 +220,12 @@ func (e *Evaluator) evaluateIsCondition(notif *db.Notification, value string) bo
 	}
 }
 
-func (e *Evaluator) evaluateInCondition(notif *db.Notification, value string) bool {
+func (e *Evaluator) evaluateInCondition(notif *models.Notification, value string) bool {
 	switch value {
 	case "inbox":
 		// in:inbox - exclude archived, snoozed, muted, filtered
 		return !notif.Archived &&
-			(!notif.SnoozedUntil.Valid || notif.SnoozedUntil.Time.Before(time.Now())) &&
+			(notif.SnoozedUntil == nil || notif.SnoozedUntil.Before(time.Now())) &&
 			!notif.Muted &&
 			!notif.Filtered
 	case "archive":
@@ -239,15 +233,15 @@ func (e *Evaluator) evaluateInCondition(notif *db.Notification, value string) bo
 		return notif.Archived && !notif.Muted
 	case "snoozed":
 		// in:snoozed - show only snoozed (exclude archived, muted)
-		return notif.SnoozedUntil.Valid &&
-			notif.SnoozedUntil.Time.After(time.Now()) &&
+		return notif.SnoozedUntil != nil &&
+			notif.SnoozedUntil.After(time.Now()) &&
 			!notif.Archived &&
 			!notif.Muted
 	case "filtered":
 		// in:filtered - exclude snoozed, archived, muted
 		return notif.Filtered &&
 			!notif.Archived &&
-			(!notif.SnoozedUntil.Valid || notif.SnoozedUntil.Time.Before(time.Now())) &&
+			(notif.SnoozedUntil == nil || notif.SnoozedUntil.Before(time.Now())) &&
 			!notif.Muted
 	case "anywhere":
 		// in:anywhere - show all (no filters)
@@ -268,8 +262,8 @@ func (e *Evaluator) evaluateInCondition(notif *db.Notification, value string) bo
 //
 
 func (e *Evaluator) evaluateFreeText( //nolint:gocyclo // The complexity is just due to the number of fields we check.
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	text string,
 ) bool {
 	lowerText := strings.ToLower(text)
@@ -290,24 +284,24 @@ func (e *Evaluator) evaluateFreeText( //nolint:gocyclo // The complexity is just
 	}
 
 	// Check author login
-	if notif.AuthorLogin.Valid &&
-		strings.Contains(strings.ToLower(notif.AuthorLogin.String), lowerText) {
+	if notif.AuthorLogin != nil &&
+		strings.Contains(strings.ToLower(*notif.AuthorLogin), lowerText) {
 		return true
 	}
 
 	// Check subject_state column (extracted column, preferred over JSON parsing)
 	// Note: We use the extracted column instead of subject_raw->>'state' for performance
 	// since the JSON path index has been removed in favor of the column index
-	if notif.SubjectState.Valid &&
-		strings.Contains(strings.ToLower(notif.SubjectState.String), lowerText) {
+	if notif.SubjectState != nil &&
+		strings.Contains(strings.ToLower(*notif.SubjectState), lowerText) {
 		return true
 	}
 
 	// Fallback to parsing from subject_raw only if subject_state is not available
 	// This is a legacy fallback for edge cases where the column might not be populated
-	if !notif.SubjectState.Valid && notif.SubjectRaw.Valid {
+	if notif.SubjectState == nil && notif.SubjectRaw != nil {
 		var subjectData map[string]interface{}
-		if err := json.Unmarshal(notif.SubjectRaw.RawMessage, &subjectData); err == nil {
+		if err := json.Unmarshal(notif.SubjectRaw, &subjectData); err == nil {
 			if state, ok := subjectData["state"].(string); ok {
 				if strings.Contains(strings.ToLower(state), lowerText) {
 					return true
@@ -317,27 +311,27 @@ func (e *Evaluator) evaluateFreeText( //nolint:gocyclo // The complexity is just
 	}
 
 	// Check subject_number (cast to text for search)
-	if notif.SubjectNumber.Valid {
-		numberStr := strconv.Itoa(int(notif.SubjectNumber.Int32))
+	if notif.SubjectNumber != nil {
+		numberStr := strconv.FormatInt(*notif.SubjectNumber, 10)
 		if strings.Contains(strings.ToLower(numberStr), lowerText) {
 			return true
 		}
 	}
 
 	// Check subject_state_reason column
-	if notif.SubjectStateReason.Valid &&
-		strings.Contains(strings.ToLower(notif.SubjectStateReason.String), lowerText) {
+	if notif.SubjectStateReason != nil &&
+		strings.Contains(strings.ToLower(*notif.SubjectStateReason), lowerText) {
 		return true
 	}
 
 	// Check subject_merged (convert boolean to text for search)
-	if notif.SubjectMerged.Valid {
+	if notif.SubjectMerged != nil {
 		mergedStr := "false"
-		if notif.SubjectMerged.Bool {
+		if *notif.SubjectMerged {
 			mergedStr = "true"
 		}
 		if strings.Contains(strings.ToLower(mergedStr), lowerText) ||
-			(notif.SubjectMerged.Bool && strings.Contains(lowerText, "merged")) {
+			(*notif.SubjectMerged && strings.Contains(lowerText, "merged")) {
 			return true
 		}
 	}

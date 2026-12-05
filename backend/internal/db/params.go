@@ -13,18 +13,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Package db provides the database layer for the application.
+// Package db is the application's persistence port: the Store interface and
+// the records and parameters it exchanges. internal/db/sqlite implements it.
 package db
 
-// NotificationQuery represents a complete notification query ready for SQL execution
-type NotificationQuery struct {
-	Joins          []string      // SQL JOIN clauses needed
-	Where          []string      // SQL WHERE conditions
-	Args           []interface{} // Query parameters for prepared statements
-	Limit          int32
-	Offset         int32
-	IncludeSubject bool // Whether to include subject_raw in SELECT (default: true for backward compatibility)
-}
+import (
+	"github.com/octobud-hq/octobud/backend/internal/query"
+)
 
 // ListNotificationsFromQueryResult contains the notifications and total count
 type ListNotificationsFromQueryResult struct {
@@ -47,7 +42,7 @@ type RepositoryNotificationCount struct {
 
 // BulkSnoozeNotificationsByQueryParams contains the parameters for snoozing by query
 type BulkSnoozeNotificationsByQueryParams struct {
-	Query        NotificationQuery
+	Query        query.NotificationQuery
 	SnoozedUntil NullTime
 }
 

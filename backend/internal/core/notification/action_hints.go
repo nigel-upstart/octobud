@@ -18,7 +18,6 @@ package notification
 import (
 	"errors"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query"
 	"github.com/octobud-hq/octobud/backend/internal/query/eval"
@@ -36,8 +35,8 @@ var (
 // computeActionHintsForNotification computes action hints for a single notification
 // using a pre-created evaluator (can be nil if query parsing failed)
 func computeActionHintsForNotification(
-	notification *db.Notification,
-	repo *db.Repository,
+	notification *models.Notification,
+	repo *models.Repository,
 	evaluator *eval.Evaluator,
 ) *models.ActionHints {
 	// If evaluator is nil (query parsing failed), return conservative hints

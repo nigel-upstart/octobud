@@ -21,7 +21,7 @@ var (
 	application = []string{"internal/core/...", "internal/sync", "internal/jobs/..."}
 	// Driven adapters implement ports for the outside world.
 	drivenAdapters = []string{
-		"internal/db/sqlite", "internal/github", "internal/xcrypto", "internal/osactions",
+		"internal/db/sqlite/...", "internal/github", "internal/xcrypto", "internal/osactions",
 		"internal/tray",
 	}
 	// Driving adapters translate requests into application calls.
@@ -55,7 +55,7 @@ var rules = []rule{
 	{
 		name:   "application-is-persistence-agnostic",
 		from:   application,
-		forbid: []string{"internal/db/sqlite"},
+		forbid: []string{"internal/db/sqlite/..."},
 		why:    "the application uses storage ports, never the SQLite implementation",
 	},
 	{
@@ -90,9 +90,6 @@ var allowed = map[string]string{
 	"internal/jobs -> database/sql":              "jobs-adapter",
 	"internal/jobs -> internal/db/sqlite":        "jobs-adapter",
 	"internal/jobs/handlers -> database/sql":     "domain-types",
-	"internal/query -> internal/db":              "domain-types",
-	"internal/query/eval -> internal/db":         "domain-types",
-	"internal/query/sql -> internal/db":          "domain-types",
 	"internal/tray -> internal/api/navigation":   "composition-root",
 }
 

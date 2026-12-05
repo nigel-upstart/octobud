@@ -13,12 +13,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package sql
+package sqlquery
 
 import (
 	"testing"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
@@ -68,7 +67,7 @@ func TestBuilder_BasicTerms(t *testing.T) {
 			}
 
 			builder := NewBuilder()
-			var query db.NotificationQuery
+			var query Query
 			query, err = builder.Build(ast)
 			if err != nil {
 				t.Fatalf("build error: %v", err)

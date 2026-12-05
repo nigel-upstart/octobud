@@ -13,8 +13,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Package sql provides the SQL builder for the application.
-package sql
+// Package sqlquery compiles the notification query language to SQLite SQL.
+// It belongs to the SQLite adapter: the query language itself (internal/query)
+// knows nothing about SQL.
+package sqlquery
 
 import (
 	"errors"
@@ -22,16 +24,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
 const (
 	queryValueSnoozed  = "snoozed"
 	queryValueFiltered = "filtered"
-	queryValueTrue     = "true"
-	queryValueFalse    = "false"
-	queryValueYes      = "yes"
 	// sqliteNowFunc is the SQLite function to get current time in ISO 8601 format
 	sqliteNowFunc = "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')"
 )
@@ -42,11 +40,16 @@ var (
 	ErrUnsupportedField       = errors.New("unsupported field")
 	ErrInvalidInOperatorValue = errors.New("invalid value for in: operator")
 	ErrInvalidIsOperatorValue = errors.New("invalid value for is: operator")
-	ErrInvalidBooleanValue    = errors.New("invalid boolean value")
 	ErrInvalidSnoozedValue    = errors.New("invalid boolean value for snoozed")
-	ErrInvalidMergedValue     = errors.New("invalid value for merged field")
 	ErrTagsFieldRequiresValue = errors.New("tags field requires at least one value")
 )
+
+// Query is a compiled notification query: SQL fragments and their arguments.
+type Query struct {
+	Joins []string      // SQL JOIN clauses needed
+	Where []string      // SQL WHERE conditions, ANDed
+	Args  []interface{} // Arguments for the placeholders, in order
+}
 
 // Builder builds SQL queries from AST nodes
 type Builder struct {
@@ -65,25 +68,23 @@ func NewBuilder() *Builder {
 	}
 }
 
-// Build generates a NotificationQuery from an AST node
+// Build generates a Query from an AST node
 // This is a pure translation - no default filters are applied.
 // The caller is responsible for applying any business logic defaults.
-func (b *Builder) Build(node parse.Node) (db.NotificationQuery, error) {
+func (b *Builder) Build(node parse.Node) (Query, error) {
 	if node == nil {
 		// Empty query - return empty result
-		return db.NotificationQuery{
-			Joins:  []string{},
-			Where:  []string{},
-			Args:   []interface{}{},
-			Limit:  0,
-			Offset: 0,
+		return Query{
+			Joins: []string{},
+			Where: []string{},
+			Args:  []interface{}{},
 		}, nil
 	}
 
 	b.now = time.Now()
 	whereExpr, err := b.visitNode(node)
 	if err != nil {
-		return db.NotificationQuery{}, err
+		return Query{}, err
 	}
 
 	// Convert joins map to slice
@@ -97,12 +98,10 @@ func (b *Builder) Build(node parse.Node) (db.NotificationQuery, error) {
 		where = []string{whereExpr}
 	}
 
-	return db.NotificationQuery{
-		Joins:  joins,
-		Where:  where,
-		Args:   b.args,
-		Limit:  0,
-		Offset: 0,
+	return Query{
+		Joins: joins,
+		Where: where,
+		Args:  b.args,
 	}, nil
 }
 
@@ -410,15 +409,9 @@ func (b *Builder) handleMergedField(values []string) (string, error) {
 	// Only applies to Pull Requests
 	var conditions []string
 	for _, value := range values {
-		value = strings.ToLower(strings.TrimSpace(value))
-		var boolVal bool
-		switch value {
-		case queryValueTrue, queryValueYes, "1", "merged":
-			boolVal = true
-		case queryValueFalse, "no", "0", "unmerged":
-			boolVal = false
-		default:
-			return "", errors.Join(ErrInvalidMergedValue, fmt.Errorf("value: %s", value))
+		boolVal, err := parse.ParseMerged(value)
+		if err != nil {
+			return "", err
 		}
 		placeholder := b.addArg(boolVal)
 		conditions = append(conditions, fmt.Sprintf("n.subject_merged = %s", placeholder))
@@ -594,14 +587,14 @@ func (b *Builder) buildStringFilter(column string, values []string) string {
 func (b *Builder) buildBooleanFilter(column string, values []string) (string, error) {
 	var conditions []string
 	for _, value := range values {
-		value = strings.ToLower(strings.TrimSpace(value))
-		switch value {
-		case "true", "yes", "1":
+		isTrue, err := parse.ParseBool(value)
+		if err != nil {
+			return "", err
+		}
+		if isTrue {
 			conditions = append(conditions, fmt.Sprintf("%s = 1", column))
-		case "false", "no", "0":
+		} else {
 			conditions = append(conditions, fmt.Sprintf("%s = 0", column))
-		default:
-			return "", errors.Join(ErrInvalidBooleanValue, fmt.Errorf("value: %s", value))
 		}
 	}
 

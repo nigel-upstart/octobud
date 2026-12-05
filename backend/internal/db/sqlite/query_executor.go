@@ -23,6 +23,8 @@ import (
 	"strings"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/sqlquery"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 // notificationColumns returns the list of all notification table columns for SQLite.
@@ -76,7 +78,7 @@ func notificationColumns(includeSubject bool) string {
 // dynamic notification queries. The user_id condition is always included first.
 func buildQueryClauses(
 	userID string,
-	query db.NotificationQuery,
+	query sqlquery.Query,
 ) (joins, where string, args []interface{}) {
 	if len(query.Joins) > 0 {
 		joins = " " + strings.Join(query.Joins, " ")
@@ -103,8 +105,12 @@ func countNotificationsByRepository(
 	ctx context.Context,
 	s *Store,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) ([]db.RepositoryNotificationCount, error) {
+	query, err := sqlquery.Compile(q)
+	if err != nil {
+		return nil, fmt.Errorf("failed to compile query: %w", err)
+	}
 	if !slices.Contains(query.Joins, repositoryJoin) {
 		query.Joins = append(slices.Clone(query.Joins), repositoryJoin)
 	}
@@ -119,7 +125,7 @@ func countNotificationsByRepository(
 		" ORDER BY unread DESC, total DESC, lower(r.full_name) ASC"
 
 	var rows *sql.Rows
-	err := retryVoid(ctx, func() error {
+	err = retryVoid(ctx, func() error {
 		var queryErr error
 		rows, queryErr = s.dbConn.QueryContext(ctx, countQuery, args...)
 		return queryErr
@@ -163,10 +169,15 @@ func listNotificationsFromQuery(
 	ctx context.Context,
 	s *Store,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (db.ListNotificationsFromQueryResult, error) {
+	query, err := sqlquery.Compile(q)
+	if err != nil {
+		return db.ListNotificationsFromQueryResult{}, fmt.Errorf("failed to compile query: %w", err)
+	}
+
 	// Build the SELECT query - conditionally exclude subject_raw to reduce data transfer
-	baseSelect := notificationColumns(query.IncludeSubject)
+	baseSelect := notificationColumns(q.IncludeSubject)
 
 	joins, where, args := buildQueryClauses(userID, query)
 
@@ -178,14 +189,14 @@ func listNotificationsFromQuery(
 		" n.effective_sort_date DESC, n.imported_at DESC, n.id DESC"
 
 	// Add LIMIT and OFFSET
-	limitOffset := fmt.Sprintf(" LIMIT %d OFFSET %d", query.Limit, query.Offset)
+	limitOffset := fmt.Sprintf(" LIMIT %d OFFSET %d", q.Limit, q.Offset)
 
 	// Combine everything
 	selectQuery := baseSelect + joins + where + orderBy + limitOffset
 
 	// Execute query
 	var rows *sql.Rows
-	err := retryVoid(ctx, func() error {
+	err = retryVoid(ctx, func() error {
 		var queryErr error
 		rows, queryErr = s.dbConn.QueryContext(ctx, selectQuery, args...)
 		return queryErr
@@ -241,7 +252,7 @@ func listNotificationsFromQuery(
 		}
 
 		// For convenience, add subject_raw if requested
-		if query.IncludeSubject {
+		if q.IncludeSubject {
 			scanColumns = append(
 				scanColumns[:18],
 				append([]any{&n.SubjectRaw}, scanColumns[18:]...)...)
@@ -283,8 +294,12 @@ func bulkUpdateByQuery(
 	s *Store,
 	userID string,
 	setClause string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
+	query, err := sqlquery.Compile(q)
+	if err != nil {
+		return 0, fmt.Errorf("failed to compile query: %w", err)
+	}
 	joins, where, args := buildQueryClauses(userID, query)
 
 	// Use subquery to handle the alias properly
@@ -294,7 +309,7 @@ func bulkUpdateByQuery(
 		setClause, joins, where,
 	)
 	var result sql.Result
-	err := retryVoid(ctx, func() error {
+	err = retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, sqlQuery, args...)
 		return execErr
@@ -312,7 +327,11 @@ func bulkSnoozeByQuery(
 	userID string,
 	arg db.BulkSnoozeNotificationsByQueryParams,
 ) (int64, error) {
-	joins, where, whereArgs := buildQueryClauses(userID, arg.Query)
+	query, err := sqlquery.Compile(arg.Query)
+	if err != nil {
+		return 0, fmt.Errorf("failed to compile query: %w", err)
+	}
+	joins, where, whereArgs := buildQueryClauses(userID, query)
 
 	// Prepend snoozed_until (used twice: for snoozed_until and effective_sort_date) to the
 	// WHERE args, which already start with userID.
@@ -331,7 +350,7 @@ func bulkSnoozeByQuery(
 		where,
 	)
 	var result sql.Result
-	err := retryVoid(ctx, func() error {
+	err = retryVoid(ctx, func() error {
 		var execErr error
 		result, execErr = s.dbConn.ExecContext(ctx, sqlQuery, args...)
 		return execErr

@@ -28,6 +28,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/models"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 func TestService_GetByGithubID(t *testing.T) {
@@ -516,7 +517,7 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 			mockQuerier := mocks.NewMockStore(ctrl)
 			mockQuerier.EXPECT().
 				CountNotificationsByRepository(gomock.Any(), testUserID, gomock.Any()).
-				DoAndReturn(func(_ context.Context, _ string, q db.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
+				DoAndReturn(func(_ context.Context, _ string, q query.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
 					// The counts query must not be paginated.
 					require.Equal(t, int32(0), q.Limit)
 					require.Equal(t, int32(0), q.Offset)
@@ -633,10 +634,8 @@ func TestService_ListNotifications_AppliesRepositoryFilter(t *testing.T) {
 	mockQuerier := mocks.NewMockStore(ctrl)
 	mockQuerier.EXPECT().
 		ListNotificationsFromQuery(gomock.Any(), testUserID, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, q db.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
-			require.Contains(t, q.Where, "n.repository_id IN (?, ?)")
-			require.Equal(t, int64(5), q.Args[len(q.Args)-2])
-			require.Equal(t, int64(6), q.Args[len(q.Args)-1])
+		DoAndReturn(func(_ context.Context, _ string, q query.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
+			require.Equal(t, []int64{5, 6}, q.RepositoryIDs)
 			return db.ListNotificationsFromQueryResult{}, nil
 		})
 	mockQuerier.EXPECT().ListRepositories(gomock.Any(), testUserID).Return(nil, nil)

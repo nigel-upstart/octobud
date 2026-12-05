@@ -100,7 +100,7 @@ func (s *Service) BuildResponse(
 
 	// Always compute action hints using unified query semantics
 	// Pass nil for repo if not found - evaluator handles this gracefully
-	hints := computeActionHintsForNotification(&notification, repo, evaluator)
+	hints := computeActionHintsForNotification(&item, item.Repository, evaluator)
 	item.ActionHints = hints
 
 	return item, nil

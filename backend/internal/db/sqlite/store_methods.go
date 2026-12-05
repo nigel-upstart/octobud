@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 // --- Notification methods ---
@@ -67,18 +68,18 @@ func (s *Store) GetNotificationByID(
 func (s *Store) ListNotificationsFromQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (db.ListNotificationsFromQueryResult, error) {
-	return listNotificationsFromQuery(ctx, s, userID, query)
+	return listNotificationsFromQuery(ctx, s, userID, q)
 }
 
 // CountNotificationsByRepository counts notifications matching a query, grouped by repository
 func (s *Store) CountNotificationsByRepository(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) ([]db.RepositoryNotificationCount, error) {
-	return countNotificationsByRepository(ctx, s, userID, query)
+	return countNotificationsByRepository(ctx, s, userID, q)
 }
 
 // MarkNotificationRead marks a notification as read
@@ -497,25 +498,25 @@ func (s *Store) bulkUpdate(
 func (s *Store) BulkMarkNotificationsReadByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "is_read = 1", query)
+	return bulkUpdateByQuery(ctx, s, userID, "is_read = 1", q)
 }
 
 // BulkMarkNotificationsUnreadByQuery marks notifications as unread by query
 func (s *Store) BulkMarkNotificationsUnreadByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "is_read = 0", query)
+	return bulkUpdateByQuery(ctx, s, userID, "is_read = 0", q)
 }
 
 // BulkArchiveNotificationsByQuery marks notifications as archived by query
 func (s *Store) BulkArchiveNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
 	return bulkUpdateByQuery(
 		ctx,
@@ -523,7 +524,7 @@ func (s *Store) BulkArchiveNotificationsByQuery(
 		userID,
 		"archived = 1, snoozed_until = NULL, snoozed_at = NULL, "+
 			"effective_sort_date = COALESCE(github_updated_at, imported_at)",
-		query,
+		q,
 	)
 }
 
@@ -531,9 +532,9 @@ func (s *Store) BulkArchiveNotificationsByQuery(
 func (s *Store) BulkUnarchiveNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "archived = 0", query)
+	return bulkUpdateByQuery(ctx, s, userID, "archived = 0", q)
 }
 
 // BulkSnoozeNotificationsByQuery marks notifications as snoozed by query
@@ -549,14 +550,14 @@ func (s *Store) BulkSnoozeNotificationsByQuery(
 func (s *Store) BulkUnsnoozeNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
 	return bulkUpdateByQuery(
 		ctx,
 		s,
 		userID,
 		"snoozed_until = NULL, snoozed_at = NULL, effective_sort_date = COALESCE(github_updated_at, imported_at)",
-		query,
+		q,
 	)
 }
 
@@ -564,14 +565,14 @@ func (s *Store) BulkUnsnoozeNotificationsByQuery(
 func (s *Store) BulkMuteNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
 	return bulkUpdateByQuery(
 		ctx,
 		s,
 		userID,
 		"muted = 1, snoozed_until = NULL, snoozed_at = NULL, effective_sort_date = COALESCE(github_updated_at, imported_at)",
-		query,
+		q,
 	)
 }
 
@@ -579,27 +580,27 @@ func (s *Store) BulkMuteNotificationsByQuery(
 func (s *Store) BulkUnmuteNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "muted = 0", query)
+	return bulkUpdateByQuery(ctx, s, userID, "muted = 0", q)
 }
 
 // BulkStarNotificationsByQuery marks notifications as starred by query
 func (s *Store) BulkStarNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "starred = 1", query)
+	return bulkUpdateByQuery(ctx, s, userID, "starred = 1", q)
 }
 
 // BulkUnstarNotificationsByQuery marks notifications as unstarred by query
 func (s *Store) BulkUnstarNotificationsByQuery(
 	ctx context.Context,
 	userID string,
-	query db.NotificationQuery,
+	q query.NotificationQuery,
 ) (int64, error) {
-	return bulkUpdateByQuery(ctx, s, userID, "starred = 0", query)
+	return bulkUpdateByQuery(ctx, s, userID, "starred = 0", q)
 }
 
 // GetTag gets a tag by ID

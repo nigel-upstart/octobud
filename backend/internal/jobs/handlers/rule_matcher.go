@@ -126,8 +126,7 @@ func (rm *RuleMatcher) checkRuleMatch(
 	}
 
 	// Add constraint that id must match the notification we're checking
-	dbQuery.Where = append(dbQuery.Where, "n.id = ?")
-	dbQuery.Args = append(dbQuery.Args, notification.ID)
+	dbQuery.NotificationID = notification.ID
 
 	// Execute the query
 	result, err := rm.store.ListNotificationsFromQuery(ctx, userID, dbQuery)

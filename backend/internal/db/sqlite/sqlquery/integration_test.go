@@ -13,18 +13,38 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package query
+package sqlquery
 
 import (
 	"strings"
 	"testing"
 
+	"github.com/octobud-hq/octobud/backend/internal/query"
 	"github.com/octobud-hq/octobud/backend/internal/query/parse"
 )
 
-func contains(s, substr string) bool {
-	return strings.Contains(s, substr)
+// built is a query string compiled the way the store compiles it.
+type built struct {
+	Query
+	Limit  int32
+	Offset int32
 }
+
+// BuildQuery parses, validates and compiles a query string like the store does.
+func BuildQuery(queryStr string, limit, offset int32) (built, error) {
+	q, err := query.BuildQuery(queryStr, limit, offset)
+	if err != nil {
+		return built{}, err
+	}
+	compiled, err := Compile(q)
+	if err != nil {
+		return built{}, err
+	}
+	return built{Query: compiled, Limit: q.Limit, Offset: q.Offset}, nil
+}
+
+// ParseAndValidate is query.ParseAndValidate, for tests whose variables shadow the package.
+var ParseAndValidate = query.ParseAndValidate
 
 func TestIntegration_EndToEnd(t *testing.T) {
 	tests := []struct {
@@ -189,7 +209,7 @@ func TestIntegration_EndToEnd(t *testing.T) {
 			}
 
 			for _, want := range tt.wantContains {
-				if !contains(allWhere, want) {
+				if !strings.Contains(allWhere, want) {
 					t.Errorf("expected WHERE to contain %q\nGot: %s", want, allWhere)
 				}
 			}
@@ -261,17 +281,17 @@ func TestIntegration_InboxQuery(t *testing.T) {
 			var hasDefaults bool
 
 			if tt.input == "" {
-				hasDefaults = contains(allWhere, "n.archived = 0") &&
-					contains(allWhere, "n.muted = 0") &&
-					contains(allWhere, "n.filtered = 0")
+				hasDefaults = strings.Contains(allWhere, "n.archived = 0") &&
+					strings.Contains(allWhere, "n.muted = 0") &&
+					strings.Contains(allWhere, "n.filtered = 0")
 			} else if strings.Contains(tt.input, "in:inbox") {
 				// in:inbox provides the same filters as inbox defaults
-				hasDefaults = contains(allWhere, "n.archived = 0") &&
-					contains(allWhere, "n.muted = 0") &&
-					contains(allWhere, "n.filtered = 0")
+				hasDefaults = strings.Contains(allWhere, "n.archived = 0") &&
+					strings.Contains(allWhere, "n.muted = 0") &&
+					strings.Contains(allWhere, "n.filtered = 0")
 			} else if !strings.Contains(tt.input, "in:") {
-				hasDefaults = contains(allWhere, "n.muted = 0") &&
-					!contains(allWhere, "n.archived = 0") // Should NOT have archived default
+				hasDefaults = strings.Contains(allWhere, "n.muted = 0") &&
+					!strings.Contains(allWhere, "n.archived = 0") // Should NOT have archived default
 			} else {
 				// Other in: operators (in:anywhere, in:archive, etc.) don't get defaults
 				hasDefaults = false
@@ -324,7 +344,7 @@ func TestIntegration_ValidationErrors(t *testing.T) {
 				t.Fatal("expected error, got none")
 			}
 
-			if !contains(err.Error(), tt.wantErrMsg) {
+			if !strings.Contains(err.Error(), tt.wantErrMsg) {
 				t.Errorf("expected error containing %q, got %q", tt.wantErrMsg, err.Error())
 			}
 		})
@@ -473,7 +493,7 @@ func TestIntegration_EverythingView(t *testing.T) {
 
 	// The WHERE should contain both conditions
 	where := query.Where[0]
-	if !contains(where, "is_read") {
+	if !strings.Contains(where, "is_read") {
 		t.Errorf("WHERE should contain is_read check: %s", where)
 	}
 }
@@ -1349,7 +1369,7 @@ func TestCoverage_MultipleValuesForBooleans(t *testing.T) {
 			t.Errorf("%s produced no WHERE clause", queryStr)
 		}
 		// Should contain OR for multiple values
-		if query.Where[0] != "" && !contains(query.Where[0], "OR") {
+		if query.Where[0] != "" && !strings.Contains(query.Where[0], "OR") {
 			t.Errorf("%s should contain OR, got: %s", queryStr, query.Where[0])
 		}
 	}
@@ -1534,7 +1554,7 @@ func TestCoverage_OrgMultipleValues(t *testing.T) {
 	}
 
 	// Should contain OR for multiple orgs
-	if !contains(query.Where[0], "OR") {
+	if !strings.Contains(query.Where[0], "OR") {
 		t.Error("multiple org values should use OR")
 	}
 
@@ -1564,12 +1584,12 @@ func TestCoverage_StateMultipleValues(t *testing.T) {
 	}
 
 	// Should contain OR
-	if !contains(query.Where[0], "OR") {
+	if !strings.Contains(query.Where[0], "OR") {
 		t.Error("multiple state values should use OR")
 	}
 
 	// Should use exact matching (not LIKE)
-	if !contains(query.Where[0], "=") {
+	if !strings.Contains(query.Where[0], "=") {
 		t.Error("state should use = operator")
 	}
 }
@@ -1586,7 +1606,7 @@ func TestCoverage_InOperatorMultipleValues(t *testing.T) {
 	}
 
 	// Should contain OR for multiple locations
-	if !contains(query.Where[0], "OR") {
+	if !strings.Contains(query.Where[0], "OR") {
 		t.Error("multiple in: values should use OR")
 	}
 }
@@ -1603,7 +1623,7 @@ func TestCoverage_IsOperatorMultipleValues(t *testing.T) {
 	}
 
 	// Should contain OR
-	if !contains(query.Where[0], "OR") {
+	if !strings.Contains(query.Where[0], "OR") {
 		t.Error("multiple is: values should use OR")
 	}
 }
