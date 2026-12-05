@@ -63,7 +63,7 @@ func TestOperationIDsAreUnique(t *testing.T) {
 func fullHandler(t *testing.T) *api.Handler {
 	t.Helper()
 	type tokens struct{ apiuser.TokenManagerInterface } // Never called while walking.
-	return api.NewHandler(nil,
+	return api.NewHandler(api.Services{},
 		api.WithChangeNotifier(changes.New(time.Millisecond)),
 		api.WithTokenManager(tokens{}),
 		api.WithOAuthClient(coregithub.NewOAuthClient(nil)), // Never called while walking.

@@ -16,7 +16,7 @@ import (
 
 func TestChangeStreamRoute(t *testing.T) {
 	router := chi.NewRouter()
-	h := NewHandler(nil, WithChangeNotifier(changes.New(time.Millisecond)))
+	h := NewHandler(Services{}, WithChangeNotifier(changes.New(time.Millisecond)))
 	router.Route("/api", h.RegisterAllRoutes)
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)

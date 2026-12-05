@@ -51,7 +51,7 @@ func (h *Handler) buildGitHubStatus(ctx context.Context) GitHubStatusResponse {
 		resp.TokenExpiresAt = &formatted
 	}
 
-	if !resp.Connected || h.githubClient == nil {
+	if !resp.Connected || h.rateLimits == nil {
 		return resp
 	}
 
@@ -60,7 +60,7 @@ func (h *Handler) buildGitHubStatus(ctx context.Context) GitHubStatusResponse {
 	rlCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 
-	rl, err := h.githubClient.FetchRateLimit(rlCtx)
+	rl, err := h.rateLimits.FetchRateLimit(rlCtx)
 	if err != nil {
 		h.logger.Debug("rate limit fetch failed", zap.Error(err))
 		resp.RateLimitError = err.Error()

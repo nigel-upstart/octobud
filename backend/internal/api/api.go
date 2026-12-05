@@ -19,7 +19,6 @@ package api //nolint:revive // This is a package.
 import (
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -46,21 +45,46 @@ import (
 	timelinesvc "github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/core/view"
-	"github.com/octobud-hq/octobud/backend/internal/db"
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
-// Handler wires HTTP routes to database-backed operations.
+// Services are the application services behind the HTTP API. The
+// composition root (cmd/octobud, or a test harness) builds them from the
+// adapters; this package only routes requests to them. Routes whose service
+// is nil stay registered and answer with an error.
+type Services struct {
+	Auth          authsvc.AuthService
+	Notifications notification.NotificationService
+	Repositories  repository.RepositoryService
+	Tags          tag.TagService
+	Views         view.ViewService
+	Rules         rulescore.RuleService
+	SyncState     syncstate.SyncStateService
+	Timeline      timelinesvc.TimelineService
+	PRLifecycle   pullrequest.LifecycleRefresher
+	PRActions     pullrequest.ActionRunner
+
+	// Sync refreshes a notification's subject from GitHub
+	// (POST /api/notifications/{githubID}/refresh-subject).
+	Sync sync.SyncOperations
+	// Scheduler queues background jobs (syncs, rule runs).
+	Scheduler jobs.Scheduler
+	// StorageCleanup serves storage stats, retention settings and cleanup.
+	StorageCleanup jobs.StorageCleanup
+	// Updates checks for new releases (GET /api/user/update-check).
+	Updates *update.Service
+	// OSActions restarts the app and activates browser tabs.
+	OSActions osactions.Service
+	// RateLimits reports GitHub rate limits on the diagnostics page.
+	RateLimits diagnostics.RateLimitFetcher
+}
+
+// Handler wires HTTP routes to the application services.
 type Handler struct {
 	logger         *zap.Logger
-	store          db.Store
-	notifications  *notification.Service
-	syncService    sync.SyncOperations
-	githubClient   githubinterfaces.Client
-	scheduler      jobs.Scheduler
+	services       Services
 	notificationsH *notifications.Handler
 	tagsH          *tags.Handler
 	viewsH         *views.Handler
@@ -70,8 +94,6 @@ type Handler struct {
 	oauthH         *oauth.Handler
 	diagnosticsH   *diagnostics.Handler
 
-	updateService         *update.Service
-	storageCleanup        jobs.StorageCleanup
 	tokenManager          apiuser.TokenManagerInterface
 	oauthClient           *coregithub.OAuthClient
 	navigationBroadcaster *navigation.Broadcaster
@@ -82,54 +104,6 @@ type Handler struct {
 
 // HandlerOption configures a Handler
 type HandlerOption func(*Handler)
-
-// WithSyncService configures the handler with a sync service for refreshing subject data.
-// This enables the refresh-subject endpoint for notifications.
-func WithSyncService(
-	store db.Store,
-	githubClient githubinterfaces.Client,
-	logger *zap.Logger,
-) HandlerOption {
-	return func(h *Handler) {
-		syncStateSvc := syncstate.NewSyncStateService(store)
-		repositorySvc := repository.NewService(store)
-		pullRequestSvc := pullrequest.NewService(store)
-		notificationSvc := notification.NewService(store)
-		h.syncService = sync.NewService(
-			logger,
-			time.Now,
-			githubClient,
-			syncStateSvc,
-			repositorySvc,
-			pullRequestSvc,
-			notificationSvc,
-			store, // userStore for sync settings
-		)
-		h.githubClient = githubClient
-	}
-}
-
-// WithScheduler configures the handler with a scheduler for queuing jobs.
-func WithScheduler(scheduler jobs.Scheduler) HandlerOption {
-	return func(h *Handler) {
-		h.scheduler = scheduler
-	}
-}
-
-// WithStorageCleanup enables the storage statistics, retention settings and
-// cleanup routes under /api/user.
-func WithStorageCleanup(cleanup jobs.StorageCleanup) HandlerOption {
-	return func(h *Handler) {
-		h.storageCleanup = cleanup
-	}
-}
-
-// WithUpdateService enables update checks (GET /api/user/update-check).
-func WithUpdateService(updateService *update.Service) HandlerOption {
-	return func(h *Handler) {
-		h.updateService = updateService
-	}
-}
 
 // WithTokenManager configures the handler with a GitHub token manager.
 // This enables GitHub token management endpoints.
@@ -156,7 +130,7 @@ func WithNavigationBroadcaster(broadcaster *navigation.Broadcaster) HandlerOptio
 }
 
 // WithDiagnostics enables the /api/diagnostics/* routes. The token manager and
-// github client come from the existing handler wiring; the caller only needs
+// rate-limit source come from the existing handler wiring; the caller only needs
 // to supply version/data/log paths plus the app version.
 func WithDiagnostics(version, dataDir, logDir, logFileName string) HandlerOption {
 	return func(h *Handler) {
@@ -177,24 +151,14 @@ func WithChangeNotifier(notifier *changes.Notifier) HandlerOption {
 	}
 }
 
-// NewHandler returns an API handler backed by the provided db store.
-func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
+// NewHandler returns an API handler that serves the given services.
+func NewHandler(services Services, opts ...HandlerOption) *Handler {
 	// Initialize zap logger with human-readable console format
 	logger := config.NewConsoleLogger()
 
-	// Create all business logic services
-	notificationsSvc := notification.NewService(store)
-	repositorySvc := repository.NewService(store)
-	tagSvc := tag.NewService(store)
-	viewSvc := view.NewService(store)
-	ruleSvc := rulescore.NewService(store)
-	syncStateSvc := syncstate.NewSyncStateService(store)
-	authService := authsvc.NewService(store)
-
 	h := &Handler{
-		logger:        logger,
-		store:         store,
-		notifications: notificationsSvc,
+		logger:   logger,
+		services: services,
 	}
 
 	// Apply options
@@ -202,34 +166,29 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 		opt(h)
 	}
 
-	// The GitHub adapter changes pull requests through a separate port, so
-	// read-only clients stay valid.
-	prActions, _ := h.githubClient.(pullrequest.GitHubActions)
+	svc := h.services
 
 	// Create all resource handlers
 	h.notificationsH = notifications.New(
-		logger, notificationsSvc, repositorySvc, tagSvc,
-		timelinesvc.NewService(logger, store, h.githubClient),
-		h.syncService, h.scheduler, authService,
-		pullrequest.NewLifecycleService(store, h.githubClient, logger),
-		pullrequest.NewActionService(store, prActions, logger),
+		logger, svc.Notifications, svc.Repositories, svc.Tags, svc.Timeline,
+		svc.Sync, svc.Scheduler, svc.Auth, svc.PRLifecycle, svc.PRActions,
 	).WithChanges(h.changes)
-	h.tagsH = tags.New(logger, tagSvc, authService)
-	h.viewsH = views.New(logger, viewSvc, authService)
-	h.rulesH = rules.NewWithScheduler(logger, ruleSvc, viewSvc, h.scheduler, authService)
-	h.repositoriesH = repositories.New(logger, repositorySvc, authService)
+	h.tagsH = tags.New(logger, svc.Tags, svc.Auth)
+	h.viewsH = views.New(logger, svc.Views, svc.Auth)
+	h.rulesH = rules.NewWithScheduler(logger, svc.Rules, svc.Views, svc.Scheduler, svc.Auth)
+	h.repositoriesH = repositories.New(logger, svc.Repositories, svc.Auth)
 
 	// Create user handler
-	h.userH = apiuser.New(logger, authService)
+	h.userH = apiuser.New(logger, svc.Auth)
 
 	// Wire up scheduler and sync state
-	if h.scheduler != nil {
-		h.userH = h.userH.WithScheduler(h.scheduler)
+	if svc.Scheduler != nil {
+		h.userH = h.userH.WithScheduler(svc.Scheduler)
 	}
-	if h.storageCleanup != nil {
-		h.userH = h.userH.WithStorageCleanup(h.storageCleanup)
+	if svc.StorageCleanup != nil {
+		h.userH = h.userH.WithStorageCleanup(svc.StorageCleanup)
 	}
-	h.userH = h.userH.WithSyncStateService(syncStateSvc)
+	h.userH = h.userH.WithSyncStateService(svc.SyncState)
 
 	// Wire up token manager
 	if h.tokenManager != nil {
@@ -241,21 +200,20 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 	}
 
 	// Wire up update service
-	if h.updateService != nil {
-		h.userH = h.userH.WithUpdateService(h.updateService)
+	if svc.Updates != nil {
+		h.userH = h.userH.WithUpdateService(svc.Updates)
 	}
 
 	// Wire up OS actions service (for restart and browser tab activation)
-	osActionsSvc := osactions.NewService()
-	h.userH = h.userH.WithOSActionsService(osActionsSvc)
+	h.userH = h.userH.WithOSActionsService(svc.OSActions)
 
 	// Diagnostics handler — needs paths from the caller plus the already-wired
-	// token manager and github client. Optional: skipped if WithDiagnostics
+	// token manager and rate-limit source. Optional: skipped if WithDiagnostics
 	// wasn't supplied.
 	if h.diagnosticsConfig != nil {
 		cfg := *h.diagnosticsConfig
 		cfg.Logger = logger
-		cfg.GitHubClient = h.githubClient
+		cfg.RateLimits = svc.RateLimits
 		if tm, ok := h.tokenManager.(diagnostics.TokenStatusProvider); ok {
 			cfg.TokenManager = tm
 		}

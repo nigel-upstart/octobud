@@ -72,12 +72,11 @@ var rules = []rule{
 	},
 }
 
-// allowed lists today's violations, each with the plan step that removes it.
+// allowed lists violations still being migrated, each with the plan step
+// that removes it. It's empty: every production import follows the rules.
 // The test fails on any violation not listed here, and on entries that no
 // longer occur, so this list can only shrink.
-var allowed = map[string]string{
-	"internal/api -> internal/db": "composition-root",
-}
+var allowed = map[string]string{}
 
 func concat(groups ...[]string) []string {
 	var all []string

@@ -43,12 +43,21 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/contract"
 	"github.com/octobud-hq/octobud/backend/internal/changes"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
+	"github.com/octobud-hq/octobud/backend/internal/core/notification"
+	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
+	"github.com/octobud-hq/octobud/backend/internal/core/repository"
+	"github.com/octobud-hq/octobud/backend/internal/core/rules"
+	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
+	"github.com/octobud-hq/octobud/backend/internal/core/tag"
+	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
+	"github.com/octobud-hq/octobud/backend/internal/core/view"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
 	githubmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/server"
+	"github.com/octobud-hq/octobud/backend/internal/sync"
 
 	_ "modernc.org/sqlite" // SQLite driver.
 )
@@ -104,8 +113,7 @@ func newContractServer(t *testing.T) *contractServer {
 	seed(t, store)
 
 	gh := &gitHub{MockClient: githubmocks.NewMockClient(gomock.NewController(t))}
-	handler := api.NewHandler(store,
-		api.WithSyncService(store, gh, zap.NewNop()),
+	handler := api.NewHandler(newServices(store, gh),
 		api.WithChangeNotifier(changes.New(time.Millisecond)),
 	)
 	router := server.NewRouter(server.DefaultConfig())
@@ -113,6 +121,30 @@ func newContractServer(t *testing.T) *contractServer {
 	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)
 	return &contractServer{url: srv.URL, gh: gh, schema: loadSpec(t)}
+}
+
+// newServices wires the application services to the SQLite store and the
+// scripted GitHub client, as cmd/octobud does with the real adapters.
+func newServices(store db.Store, gh *gitHub) api.Services {
+	logger := zap.NewNop()
+	notifications := notification.NewService(store)
+	repositories := repository.NewService(store)
+	syncState := syncstate.NewSyncStateService(store)
+	return api.Services{
+		Auth:          authsvc.NewService(store),
+		Notifications: notifications,
+		Repositories:  repositories,
+		Tags:          tag.NewService(store),
+		Views:         view.NewService(store),
+		Rules:         rules.NewService(store),
+		SyncState:     syncState,
+		Timeline:      timeline.NewService(logger, store, gh),
+		PRLifecycle:   pullrequest.NewLifecycleService(store, gh, logger),
+		PRActions:     pullrequest.NewActionService(store, gh, logger),
+		Sync: sync.NewService(logger, time.Now, gh, syncState, repositories,
+			pullrequest.NewService(store), notifications, store),
+		RateLimits: gh,
+	}
 }
 
 func seed(t *testing.T, store db.Store) {

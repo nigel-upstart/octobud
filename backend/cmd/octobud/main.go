@@ -49,8 +49,12 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
+	"github.com/octobud-hq/octobud/backend/internal/core/rules"
 	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
+	"github.com/octobud-hq/octobud/backend/internal/core/tag"
+	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
+	"github.com/octobud-hq/octobud/backend/internal/core/view"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/jobqueue"
@@ -323,16 +327,35 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create navigation broadcaster for tray menu navigation
 	navBroadcaster := navigation.NewBroadcaster(logger)
 
+	// The application services the HTTP API calls. Always set up the sync
+	// service: OAuth can configure the token later.
+	// The GitHub adapter changes pull requests through a separate port, so
+	// read-only clients stay valid.
+	prActions, _ := githubClient.(pullrequest.GitHubActions)
+	services := api.Services{
+		Auth:           authService,
+		Notifications:  notificationSvc,
+		Repositories:   repositorySvc,
+		Tags:           tag.NewService(store),
+		Views:          view.NewService(store),
+		Rules:          rules.NewService(store),
+		SyncState:      syncStateSvc,
+		Timeline:       timeline.NewService(logger, store, githubClient),
+		PRLifecycle:    pullrequest.NewLifecycleService(store, githubClient, logger),
+		PRActions:      pullrequest.NewActionService(store, prActions, logger),
+		Sync:           syncService,
+		Scheduler:      scheduler,
+		StorageCleanup: scheduler.StorageCleanup(),
+		Updates:        updateService,
+		OSActions:      osactions.NewService(),
+		RateLimits:     githubClient,
+	}
+
 	// Configure API handler
-	// Always set up sync service - OAuth can configure the token later
 	diagnosticsLogDir := filepath.Join(cfg.dataDir, "logs")
 	opts := []api.HandlerOption{
-		api.WithScheduler(scheduler),
-		api.WithStorageCleanup(scheduler.StorageCleanup()),
-		api.WithUpdateService(updateService),
 		api.WithTokenManager(tokenManager),
 		api.WithOAuthClient(coregithub.NewOAuthClient(github.NewDeviceFlowClient())),
-		api.WithSyncService(store, githubClient, logger),
 		api.WithNavigationBroadcaster(navBroadcaster),
 		api.WithChangeNotifier(changeNotifier),
 		api.WithDiagnostics(version.Get(), cfg.dataDir, diagnosticsLogDir, "octobud.log"),
@@ -343,7 +366,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	} else {
 		fmt.Println("     GitHub: Not configured (configure in app)")
 	}
-	apiHandler := api.NewHandler(store, opts...)
+	apiHandler := api.NewHandler(services, opts...)
 
 	// The tray navigates the GUI through the API's navigation stream.
 	if trayApp != nil {

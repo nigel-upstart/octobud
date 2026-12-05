@@ -16,6 +16,7 @@
 package github
 
 import (
+	"github.com/octobud-hq/octobud/backend/internal/api/diagnostics"
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/retry"
@@ -35,6 +36,7 @@ var (
 	_ coregithub.TokenValidator      = (*TokenValidator)(nil)
 	_ coregithub.DeviceFlowClient    = (*DeviceFlowClient)(nil)
 	_ update.ReleaseSource           = (*ReleaseClient)(nil)
+	_ diagnostics.RateLimitFetcher   = (*clientImpl)(nil)
 	_ retry.StatusError              = (*APIError)(nil)
 	_ retry.DelayHint                = (*APIError)(nil)
 )

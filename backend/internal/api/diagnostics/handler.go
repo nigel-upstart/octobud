@@ -20,13 +20,14 @@
 package diagnostics
 
 import (
+	"context"
 	"path/filepath"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
+	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
 
 // TokenStatusProvider is the slice of TokenManager state the diagnostics page
@@ -41,6 +42,12 @@ type TokenStatusProvider interface {
 	GetTokenExpiresAt() *time.Time
 }
 
+// RateLimitFetcher reports the GitHub API rate limits of the configured
+// token. The GitHub adapter implements it.
+type RateLimitFetcher interface {
+	FetchRateLimit(ctx context.Context) (*types.RateLimit, error)
+}
+
 // Handler serves the /api/diagnostics/* routes.
 type Handler struct {
 	logger       *zap.Logger
@@ -50,7 +57,7 @@ type Handler struct {
 	logFile      string
 	startedAt    time.Time
 	tokenManager TokenStatusProvider
-	githubClient githubinterfaces.Client
+	rateLimits   RateLimitFetcher
 }
 
 // Config is the bundle of dependencies required to build a Handler.
@@ -61,10 +68,10 @@ type Config struct {
 	LogDir       string
 	LogFileName  string // typically "octobud.log"
 	TokenManager TokenStatusProvider
-	GitHubClient githubinterfaces.Client
+	RateLimits   RateLimitFetcher
 }
 
-// New creates a diagnostics handler. TokenManager and GitHubClient may be nil
+// New creates a diagnostics handler. TokenManager and RateLimits may be nil
 // (e.g. during early boot or when GitHub isn't configured) — endpoints that
 // require them return a 503 in that case.
 func New(cfg Config) *Handler {
@@ -80,7 +87,7 @@ func New(cfg Config) *Handler {
 		logFile:      filepath.Join(cfg.LogDir, logFileName),
 		startedAt:    time.Now(),
 		tokenManager: cfg.TokenManager,
-		githubClient: cfg.GitHubClient,
+		rateLimits:   cfg.RateLimits,
 	}
 }
 
