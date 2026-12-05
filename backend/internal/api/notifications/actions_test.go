@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -183,7 +182,7 @@ func TestHandler_handleNotificationAction(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					MarkNotificationRead(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -294,7 +293,7 @@ func TestHandler_handleSnoozeNotification(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					SnoozeNotification(gomock.Any(), "test-user-id", "not-found", "2024-12-31T23:59:59Z").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -745,7 +744,7 @@ func TestHandler_handleUpdateTimelineLastSeen(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					UpdateTimelineLastSeenAt(gomock.Any(), "test-user-id", "not-found", "2024-12-31T23:59:59Z").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},

@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -279,7 +278,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 	// Verify the tag exists
 	_, err := h.tagSvc.GetTag(ctx, userID, req.TagID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("tag not found", zap.String("tag_id", req.TagID))
 			helpers.WriteError(
 				w,
@@ -321,7 +320,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 		for _, githubID := range req.GithubIDs {
 			notif, getErr := h.notifications.GetByGithubID(ctx, userID, githubID)
 			if getErr != nil {
-				if errors.Is(getErr, sql.ErrNoRows) {
+				if errors.Is(getErr, models.ErrNotFound) {
 					continue // Skip missing notifications
 				}
 				h.logger.Warn(
@@ -427,7 +426,7 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 		for _, githubID := range req.GithubIDs {
 			notif, getErr := h.notifications.GetByGithubID(ctx, userID, githubID)
 			if getErr != nil {
-				if errors.Is(getErr, sql.ErrNoRows) {
+				if errors.Is(getErr, models.ErrNotFound) {
 					continue // Skip missing notifications
 				}
 				h.logger.Warn(

@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -191,7 +190,7 @@ func TestHandler_handleGetPRCommits(t *testing.T) {
 			Return(&models.User{GithubUserID: testUserID}, nil).AnyTimes()
 		mockNotifSvc.EXPECT().
 			GetByGithubID(gomock.Any(), testUserID, testGithubID).
-			Return(db.Notification{}, sql.ErrNoRows)
+			Return(db.Notification{}, models.ErrNotFound)
 
 		req := createRequest(http.MethodGet, "/notifications/"+testGithubID+"/pr-commits", nil)
 		rctx := chi.NewRouteContext()

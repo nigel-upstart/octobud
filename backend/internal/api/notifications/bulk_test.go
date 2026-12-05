@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -252,7 +251,7 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 			setupMock: func(_ *notificationmocks.MockNotificationService, mockTagSvc *tagmocks.MockTagService) {
 				mockTagSvc.EXPECT().
 					GetTag(gomock.Any(), "test-user-id", "999").
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -268,7 +267,7 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 					Return(db.Tag{ID: "1", Name: "test"}, nil)
 				mockSvc.EXPECT().
 					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
@@ -381,7 +380,7 @@ func TestHandler_handleBulkRemoveTag(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {

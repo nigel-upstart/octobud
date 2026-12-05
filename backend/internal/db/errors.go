@@ -15,8 +15,10 @@
 
 package db
 
-import "errors"
+import "github.com/octobud-hq/octobud/backend/internal/models"
 
 // ErrNotFound is returned (possibly wrapped) by Store methods when the requested
-// record doesn't exist. Check it with errors.Is.
-var ErrNotFound = errors.New("not found")
+// record doesn't exist. Check it with errors.Is. It is the domain's
+// models.ErrNotFound, so the error means the same thing on both sides of the
+// port and services don't have to translate it.
+var ErrNotFound = models.ErrNotFound

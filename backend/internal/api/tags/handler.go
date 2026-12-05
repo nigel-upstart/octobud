@@ -17,7 +17,6 @@
 package tags
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -28,6 +27,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // Error definitions
@@ -169,7 +169,7 @@ func (h *Handler) handleUpdateTag(w http.ResponseWriter, r *http.Request) {
 
 	t, err := h.tagSvc.UpdateTag(ctx, userID, tagID, req.Name, req.Color, req.Description)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			helpers.WriteError(w, http.StatusNotFound, "tag not found")
 			return
 		}

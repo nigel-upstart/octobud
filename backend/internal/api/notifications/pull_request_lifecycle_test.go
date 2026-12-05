@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
@@ -29,6 +28,7 @@ import (
 	dbmocks "github.com/octobud-hq/octobud/backend/internal/db/mocks"
 	ghmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 func TestCheckRollupCachedWithoutLifecycleWrite(t *testing.T) {
@@ -113,7 +113,7 @@ func TestRefreshPullRequestLifecyclesPersistsMergedAndSkipsFresh(t *testing.T) {
 	notifications.EXPECT().GetByGithubID(ctx, "user", "11").Return(previous, nil)
 	notifications.EXPECT().
 		GetByGithubID(ctx, "user", "not-owned").
-		Return(db.Notification{}, sql.ErrNoRows)
+		Return(db.Notification{}, models.ErrNotFound)
 	client.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
 		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: merged}, nil)
 	store.EXPECT().

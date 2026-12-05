@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"net/url"
@@ -205,7 +204,7 @@ func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) 
 	queryStr := r.URL.Query().Get("query")
 	notif, err := h.notifications.GetNotificationWithDetails(ctx, userID, githubID, queryStr)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
@@ -259,7 +258,7 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	// Verify the notification exists
 	_, err = h.notifications.GetByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found for refresh", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return

@@ -18,7 +18,6 @@ package notifications
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -234,7 +233,7 @@ func TestHandler_handleGetNotification(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					GetNotificationWithDetails(gomock.Any(), "test-user-id", "not-found", "").
-					Return(models.Notification{}, sql.ErrNoRows)
+					Return(models.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -314,7 +313,7 @@ func TestHandler_handleRefreshNotificationSubject_Basic(t *testing.T) {
 				// GetByGithubID is called first to verify notification exists (before refreshSubjectData)
 				mockNotifSvc.EXPECT().
 					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},

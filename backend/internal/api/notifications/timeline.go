@@ -16,7 +16,6 @@
 package notifications
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -69,7 +68,7 @@ func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a c
 	// Fetch notification from database
 	notification, err := h.notifications.GetByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found for timeline", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return

@@ -18,7 +18,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,6 +29,7 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	notificationcore "github.com/octobud-hq/octobud/backend/internal/core/notification"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // Error definitions
@@ -128,7 +128,7 @@ func (h *Handler) handleNotificationAction(
 	// Execute the action
 	_, err = h.executeNotificationAction(ctx, userID, action, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug(
 				"notification not found",
 				zap.String("github_id", githubID),
@@ -285,7 +285,7 @@ func (h *Handler) handleSnoozeNotification(w http.ResponseWriter, r *http.Reques
 	}
 	_, err = h.notifications.SnoozeNotification(ctx, userID, githubID, req.SnoozedUntil)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
@@ -556,7 +556,7 @@ func (h *Handler) handleUpdateTimelineLastSeen(w http.ResponseWriter, r *http.Re
 
 	_, err = h.notifications.UpdateTimelineLastSeenAt(ctx, userID, githubID, req.Timestamp)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return

@@ -9,7 +9,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"net/url"
@@ -97,7 +96,7 @@ func (h *Handler) handlePullRequestAction(
 	}
 	notification, err := h.notifications.GetByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
 		}

@@ -16,7 +16,6 @@
 package notifications
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -29,6 +28,7 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
@@ -51,7 +51,7 @@ func (h *Handler) handleGetReviewComments(
 	// Fetch notification from database
 	notification, err := h.notifications.GetByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
 		}

@@ -18,7 +18,6 @@ package tags
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -301,7 +300,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 			setupMock: func(m *tagmocks.MockTagService, tagID string) {
 				m.EXPECT().
 					UpdateTag(gomock.Any(), "test-user-id", tagID, "Test", gomock.Any(), gomock.Any()).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -340,7 +339,7 @@ func TestHandler_handleUpdateTag(t *testing.T) {
 			setupMock: func(m *tagmocks.MockTagService, tagID string) {
 				m.EXPECT().
 					UpdateTag(gomock.Any(), "test-user-id", tagID, "Updated Tag", gomock.Any(), gomock.Any()).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {

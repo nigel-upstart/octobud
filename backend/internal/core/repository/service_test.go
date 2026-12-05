@@ -17,7 +17,6 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -218,14 +217,14 @@ func TestService_GetRepositoryByID(t *testing.T) {
 			name:   "error passes through",
 			repoID: 999,
 			setupMock: func(m *mocks.MockStore, id int64) {
-				dbError := sql.ErrNoRows
+				dbError := db.ErrNotFound
 				m.EXPECT().
 					GetRepositoryByID(gomock.Any(), "test-user-id", id).
 					Return(db.Repository{}, dbError)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.ErrorIs(t, err, db.ErrNotFound)
 			},
 		},
 	}
