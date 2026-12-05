@@ -45,9 +45,9 @@ import (
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	githubmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/server"
 
 	_ "modernc.org/sqlite" // SQLite driver.
@@ -71,8 +71,8 @@ func (g *gitHub) ApprovePullRequest(context.Context, string, string, int) error 
 
 func (g *gitHub) MergeOrEnableAutoMerge(
 	context.Context, string, string, int,
-) (github.PullRequestMergeResult, error) {
-	return github.PullRequestMergeResult{Queued: true}, g.mergeErr
+) (models.PullRequestMergeResult, error) {
+	return models.PullRequestMergeResult{Queued: true}, g.mergeErr
 }
 
 func (g *gitHub) SetPullRequestDraft(context.Context, string, string, int, bool) error {
@@ -371,7 +371,7 @@ func TestPullRequestActionsContract(t *testing.T) {
 	s.call(t, http.MethodPost, "/api/notifications/{githubID}/pull-request/ready",
 		nil, nil, http.StatusOK, prID)
 
-	s.gh.mergeErr = github.ErrMergeQueueUnavailable
+	s.gh.mergeErr = models.ErrMergeQueueUnavailable
 	s.call(t, http.MethodPost, "/api/notifications/{githubID}/pull-request/merge",
 		nil, nil, http.StatusConflict, prID)
 	s.call(t, http.MethodPost, "/api/notifications/{githubID}/pull-request/approve",

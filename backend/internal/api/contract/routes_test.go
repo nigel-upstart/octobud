@@ -34,6 +34,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
 	apiuser "github.com/octobud-hq/octobud/backend/internal/api/user"
 	"github.com/octobud-hq/octobud/backend/internal/changes"
+	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 )
 
 // specPath is the committed contract at the repository root.
@@ -65,6 +66,7 @@ func fullHandler(t *testing.T) *api.Handler {
 	return api.NewHandler(nil,
 		api.WithChangeNotifier(changes.New(time.Millisecond)),
 		api.WithTokenManager(tokens{}),
+		api.WithOAuthClient(coregithub.NewOAuthClient(nil)), // Never called while walking.
 		api.WithNavigationBroadcaster(navigation.NewBroadcaster(zap.NewNop())),
 		api.WithDiagnostics("test", t.TempDir(), t.TempDir(), "octobud.log"),
 	)
