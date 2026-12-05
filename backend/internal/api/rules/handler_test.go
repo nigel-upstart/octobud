@@ -18,7 +18,6 @@ package rules
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -200,7 +199,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					GetRule(gomock.Any(), "test-user-id", "invalid").
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -222,7 +221,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					GetRule(gomock.Any(), "test-user-id", "0").
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -232,7 +231,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					GetRule(gomock.Any(), "test-user-id", "-1").
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -242,7 +241,7 @@ func TestHandler_handleGetRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					GetRule(gomock.Any(), "test-user-id", "999").
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
@@ -492,7 +491,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -517,7 +516,7 @@ func TestHandler_handleUpdateRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					UpdateRule(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -603,7 +602,7 @@ func TestHandler_handleDeleteRule(t *testing.T) {
 			name:   "invalid ID returns 404",
 			ruleID: "invalid",
 			setupMock: func(m *mocks.MockStore, _ string) {
-				m.EXPECT().DeleteRule(gomock.Any(), "test-user-id", "invalid").Return(sql.ErrNoRows)
+				m.EXPECT().DeleteRule(gomock.Any(), "test-user-id", "invalid").Return(db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -611,7 +610,7 @@ func TestHandler_handleDeleteRule(t *testing.T) {
 			name:   "not found returns 404",
 			ruleID: "999",
 			setupMock: func(m *mocks.MockStore, _ string) {
-				m.EXPECT().DeleteRule(gomock.Any(), "test-user-id", "999").Return(sql.ErrNoRows)
+				m.EXPECT().DeleteRule(gomock.Any(), "test-user-id", "999").Return(db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -750,7 +749,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 				// ReorderRules will call UpdateRuleOrder for each rule, and one will fail
 				m.EXPECT().
 					UpdateRuleOrder(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(sql.ErrNoRows).
+					Return(db.ErrNotFound).
 					AnyTimes()
 			},
 			expectedStatus: http.StatusNotFound,
@@ -763,7 +762,7 @@ func TestHandler_handleReorderRules(t *testing.T) {
 			setupMock: func(m *mocks.MockStore) {
 				m.EXPECT().
 					UpdateRuleOrder(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(sql.ErrNoRows)
+					Return(db.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},

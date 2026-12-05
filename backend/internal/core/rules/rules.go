@@ -18,7 +18,6 @@ package rules
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -90,7 +89,7 @@ func (s *Service) ListRules(ctx context.Context, userID string) ([]models.Rule, 
 func (s *Service) GetRule(ctx context.Context, userID, ruleID string) (models.Rule, error) {
 	rule, err := s.queries.GetRule(ctx, userID, ruleID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.Rule{}, errors.Join(ErrRuleNotFound, err)
 		}
 		return models.Rule{}, errors.Join(ErrFailedToGetRule, err)
@@ -134,7 +133,7 @@ func (s *Service) CreateRule(
 		// Verify the view exists
 		_, err := s.queries.GetView(ctx, userID, viewIDStr)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return models.Rule{}, errors.Join(ErrViewNotFound, err)
 			}
 			return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
@@ -243,7 +242,7 @@ func (s *Service) UpdateRule(
 			// Verify the view exists
 			_, err := s.queries.GetView(ctx, userID, viewIDStr)
 			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
+				if errors.Is(err, db.ErrNotFound) {
 					return models.Rule{}, errors.Join(ErrViewNotFound, err)
 				}
 				return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
@@ -266,7 +265,7 @@ func (s *Service) UpdateRule(
 
 	rule, err := s.queries.UpdateRule(ctx, userID, dbParams)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.Rule{}, errors.Join(ErrRuleNotFound, err)
 		}
 		if models.IsUniqueViolation(err) {
@@ -282,7 +281,7 @@ func (s *Service) UpdateRule(
 func (s *Service) DeleteRule(ctx context.Context, userID, ruleID string) error {
 	err := s.queries.DeleteRule(ctx, userID, ruleID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return errors.Join(ErrRuleNotFound, err)
 		}
 		return errors.Join(ErrFailedToDeleteRule, err)
@@ -309,7 +308,7 @@ func (s *Service) ReorderRules(
 			DisplayOrder: displayOrder,
 		})
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return nil, errors.Join(ErrRuleNotFound, err)
 			}
 			return nil, errors.Join(ErrFailedToReorderRules, err)

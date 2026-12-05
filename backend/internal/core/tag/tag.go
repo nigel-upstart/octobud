@@ -17,7 +17,6 @@ package tag
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 
@@ -142,7 +141,7 @@ func (s *Service) UpdateTag(
 		Description: descriptionNull,
 	})
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Tag{}, errors.Join(ErrTagNotFound, err)
 		}
 		return db.Tag{}, errors.Join(ErrFailedToUpdateTag, err)

@@ -17,7 +17,6 @@ package rules
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -77,7 +76,7 @@ func TestService_GetRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string) {
 				m.EXPECT().
 					GetRule(gomock.Any(), userID, id).
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -447,7 +446,7 @@ func TestService_CreateRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID string, _ models.CreateRuleParams) {
 				m.EXPECT().
 					GetView(gomock.Any(), userID, "invalid").
-					Return(db.View{}, sql.ErrNoRows)
+					Return(db.View{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -464,7 +463,7 @@ func TestService_CreateRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID string, _ models.CreateRuleParams) {
 				m.EXPECT().
 					GetView(gomock.Any(), userID, "999").
-					Return(db.View{}, sql.ErrNoRows)
+					Return(db.View{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -604,7 +603,7 @@ func TestService_UpdateRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, _ string, _ models.UpdateRuleParams) {
 				m.EXPECT().
 					UpdateRule(gomock.Any(), userID, gomock.Any()).
-					Return(db.Rule{}, sql.ErrNoRows)
+					Return(db.Rule{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -682,7 +681,7 @@ func TestService_DeleteRule(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string) {
 				m.EXPECT().
 					DeleteRule(gomock.Any(), userID, id).
-					Return(sql.ErrNoRows)
+					Return(db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {

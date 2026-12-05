@@ -17,7 +17,6 @@ package view
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
@@ -206,7 +205,7 @@ func (s *Service) resolveViewKey(ctx context.Context, userID, viewKey string) er
 	}
 	if tagID, isTag := strings.CutPrefix(viewKey, "tag-"); isTag {
 		if _, err := s.queries.GetTag(ctx, userID, tagID); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return ErrViewNotFound
 			}
 			return errors.Join(ErrFailedToSaveRepositoryDefault, err)
@@ -214,7 +213,7 @@ func (s *Service) resolveViewKey(ctx context.Context, userID, viewKey string) er
 		return nil
 	}
 	if _, err := s.queries.GetView(ctx, userID, viewKey); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return ErrViewNotFound
 		}
 		return errors.Join(ErrFailedToSaveRepositoryDefault, err)
@@ -377,7 +376,7 @@ func (s *Service) UpdateView(
 
 	view, err := s.queries.UpdateView(ctx, userID, params)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.View{}, errors.Join(ErrViewNotFound, err)
 		}
 		if models.IsUniqueViolation(err) {
@@ -434,7 +433,7 @@ func (s *Service) DeleteView(
 	}
 
 	if _, err := s.queries.DeleteView(ctx, userID, viewID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return 0, errors.Join(ErrViewNotFound, err)
 		}
 		return 0, errors.Join(ErrFailedToDeleteView, err)
@@ -462,7 +461,7 @@ func (s *Service) ReorderViews(
 	for _, id := range viewIDs {
 		view, err := s.queries.GetView(ctx, userID, id)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return nil, errors.Join(ErrViewNotFound, err)
 			}
 			return nil, errors.Join(ErrFailedToValidateViews, err)
