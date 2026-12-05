@@ -851,7 +851,7 @@ func (s *Store) GetViewRepositoryDefault(
 			ViewKey: viewKey,
 		})
 	})
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, db.ErrNotFound) {
 		return nil, nil
 	}
 	if err != nil {

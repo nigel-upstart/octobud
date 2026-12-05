@@ -9,22 +9,29 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
-// Missing rows surface as the port's db.ErrNotFound and, during the
-// transition, still as sql.ErrNoRows.
+// Missing rows surface as the port's db.ErrNotFound (the domain's
+// models.ErrNotFound), never as database/sql's sql.ErrNoRows.
 func TestMissingRowsAreNotFound(t *testing.T) {
 	ctx := t.Context()
 	store := migratedStore(t)
 
 	_, err := store.GetNotificationByGithubID(ctx, "user-1", "missing")
 	require.ErrorIs(t, err, db.ErrNotFound)
-	require.ErrorIs(t, err, sql.ErrNoRows)
-	require.Equal(t, sql.ErrNoRows.Error(), err.Error())
+	require.ErrorIs(t, err, models.ErrNotFound)
+	require.NotErrorIs(t, err, sql.ErrNoRows)
+	require.Equal(t, sql.ErrNoRows.Error(), err.Error(), "the driver's message is kept")
 
 	_, err = store.GetUser(ctx)
 	require.ErrorIs(t, err, db.ErrNotFound)
+
+	// Methods with an optional result still treat a missing row as none.
+	ids, err := store.GetViewRepositoryDefault(ctx, "user-1", "missing")
+	require.NoError(t, err)
+	require.Nil(t, ids)
 
 	require.NoError(t, mapError(nil))
 	other := errors.New("boom")

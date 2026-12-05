@@ -23,14 +23,12 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
-// notFoundError reports a missing row. It matches db.ErrNotFound, the port's
-// error, and still unwraps to sql.ErrNoRows so callers that haven't moved to
-// the port error yet keep working. Its message is the driver's.
+// notFoundError reports a missing row. It matches only db.ErrNotFound, the
+// port's error: database/sql's sql.ErrNoRows stays inside the adapter. Its
+// message is the driver's.
 type notFoundError struct{ err error }
 
 func (e notFoundError) Error() string { return e.err.Error() }
-
-func (e notFoundError) Unwrap() error { return e.err }
 
 func (e notFoundError) Is(target error) bool { return target == db.ErrNotFound }
 
