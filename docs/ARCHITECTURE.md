@@ -211,8 +211,12 @@ goose -dir internal/db/sqlite/migrations sqlite3 path/to/db.db up
 ### Code Generation
 
 ```bash
-make generate  # Runs sqlc and mockgen
+make generate      # Runs sqlc, mockgen and generate-api
+make generate-api  # Regenerates api/openapi.json and the GUI/TUI API types
 ```
+
+The HTTP API contract, `api/openapi.json`, is generated from the Go handler
+types. See [ADR 0001](adr/0001-hexagonal-architecture.md#api-contract).
 
 ## Dependencies
 

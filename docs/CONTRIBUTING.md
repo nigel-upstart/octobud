@@ -54,6 +54,7 @@ octobud/
 │   │   ├── sync/     # Sync service
 │   │   └── query/    # Query language parser
 │   └── web/          # Embedded frontend assets
+├── api/              # OpenAPI contract (generated from backend/internal/api/contract)
 ├── frontend/         # Svelte 5 + SvelteKit frontend
 │   └── src/
 │       ├── lib/      # Components and utilities
@@ -107,7 +108,8 @@ Open http://localhost:5173 and connect your GitHub account. Choose either OAuth 
 | `make setup` | First-time setup (install tools, deps) |
 | `make install-tools` | Install Go tools (goose, sqlc, mockgen) |
 | `make frontend-install` | Install frontend npm dependencies |
-| `make generate` | Generate code (sqlc queries, mocks) |
+| `make generate` | Generate code (sqlc queries, mocks, API contract and types) |
+| `make generate-api` | Regenerate `api/openapi.json` and the GUI/TUI API types after changing API handlers |
 | `make backend-dev` | Run backend locally (for development) |
 | `make frontend-dev` | Run frontend dev server locally |
 | `make dev` | Run backend locally (alias) |
