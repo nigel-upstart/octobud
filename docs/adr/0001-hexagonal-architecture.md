@@ -123,7 +123,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types (done). |
 | `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers. |
 | `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
-| `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters. |
+| `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters (done; see [Job queue](#job-queue)). |
 | `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist. |
 | `tui-module` | Move the TUI into its own Go module (done: `clients/tui`; see [Enforcement](#enforcement)). |
 
@@ -227,6 +227,32 @@ Not done here: services still pass store records (`db.Notification`, ...)
 around and return them to handlers. Records are plain Go types owned by the
 port, so this doesn't break the rules above, but replacing them with domain
 entities in service signatures belongs to `app-services`.
+
+## Job queue
+
+After `jobs-adapter`, `internal/jobs` imports neither `database/sql` nor the
+SQLite adapter.
+
+- **Port.** `jobs.JobQueue` is the application's port to the persistent
+  queue: `Enqueue`, `Dequeue`, `Ack`, `Nack`, `NackWithDelay`, `ResetStale`
+  and `AllStats`. Its records (`db.Job`, `db.EnqueueJobParams`,
+  `db.JobQueueStats`, `db.ErrNoJobAvailable`, `db.DefaultJobMaxAttempts`)
+  live in the persistence port, `internal/db`, so the adapter can use them
+  without importing the application; `internal/jobs` keeps its old names
+  (`jobs.Job`, `jobs.EnqueueParams`, ...) as aliases.
+- **Adapter.** `internal/db/sqlite/jobqueue` implements it on the `jobs`
+  table with the sqlc queries, unchanged: at-least-once delivery, a
+  visibility timeout enforced by `ResetStale`, retries with jittered
+  exponential backoff (at least the server's `Retry-After` delay for
+  `NackWithDelay`), and dead-lettering after `MaxAttempts`. The backoff
+  policy stays in the adapter. Its tests run on SQLite and assert that it
+  satisfies `jobs.JobQueue`.
+- **Scheduler.** `jobs.QueueScheduler` (formerly `SQLiteScheduler`) takes
+  the queue through `QueueSchedulerConfig.JobQueue`; `cmd/octobud` passes
+  `jobqueue.New(dbConn)`. Its tests use the real adapter. A deprecated alias
+  `jobs.SQLiteScheduler` remains because `internal/api/user` type-asserts to
+  the concrete scheduler for the cleanup handler; it goes when that handler
+  stops doing so (`app-services` or `composition-root`).
 
 ## Consequences
 
