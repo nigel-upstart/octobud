@@ -95,7 +95,7 @@ func (s *Service) GetUser(ctx context.Context) (*models.User, error) {
 		SyncSettings:      syncSettings,
 		RetentionSettings: retentionSettings,
 		UpdateSettings:    updateSettings,
-		MutedUntil:        models.NullTimePtr(user.MutedUntil),
+		MutedUntil:        user.MutedUntil.Ptr(),
 	}, nil
 }
 
@@ -232,7 +232,7 @@ func (s *Service) UpdateUserMutedUntil(
 	ctx context.Context,
 	mutedUntil *time.Time,
 ) (*models.User, error) {
-	updatedUser, err := s.queries.UpdateUserMutedUntil(ctx, models.SQLNullTime(mutedUntil))
+	updatedUser, err := s.queries.UpdateUserMutedUntil(ctx, db.TimePtr(mutedUntil))
 	if err != nil {
 		return nil, fmt.Errorf("failed to update muted until: %w", err)
 	}
@@ -261,6 +261,6 @@ func (s *Service) UpdateUserMutedUntil(
 		SyncSettings:      syncSettings,
 		RetentionSettings: retentionSettings,
 		UpdateSettings:    updateSettings,
-		MutedUntil:        models.NullTimePtr(updatedUser.MutedUntil),
+		MutedUntil:        updatedUser.MutedUntil.Ptr(),
 	}, nil
 }

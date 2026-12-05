@@ -290,7 +290,7 @@ func TestRepositoryFromModel_DataTransformation(t *testing.T) {
 		OwnerHTMLURL: db.NullString{String: "https://github.com/owner", Valid: true},
 	}
 
-	result := models.RepositoryFromDB(dbRepo)
+	result := dbRepo.ToModel()
 
 	require.Equal(t, int64(1), result.ID)
 	require.NotNil(t, result.GithubID)

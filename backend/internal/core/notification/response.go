@@ -33,7 +33,7 @@ func (s *Service) BuildResponse(
 	repoMap map[int64]db.Repository,
 	evaluator *eval.Evaluator,
 ) (models.Notification, error) {
-	item := models.NotificationFromDB(notification)
+	item := notification.ToModel()
 
 	var repo *db.Repository
 
@@ -62,7 +62,7 @@ func (s *Service) BuildResponse(
 		}
 
 		if repo != nil {
-			repoResponse := models.RepositoryFromDB(*repo)
+			repoResponse := repo.ToModel()
 			item.Repository = &repoResponse
 		}
 	}

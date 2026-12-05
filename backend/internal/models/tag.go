@@ -15,10 +15,6 @@
 
 package models
 
-import (
-	"github.com/octobud-hq/octobud/backend/internal/db"
-)
-
 // Tag represents tag data in domain models and API responses
 type Tag struct {
 	ID          string  `json:"id"`
@@ -29,20 +25,4 @@ type Tag struct {
 	UnreadCount *int64  `json:"unreadCount,omitempty"`
 	// RepositoryIDs is the tag view's default repository selection (empty = all repositories).
 	RepositoryIDs []int64 `json:"repositoryIds,omitempty"`
-}
-
-// TagFromDB converts a db.Tag to a models.Tag
-func TagFromDB(tag db.Tag) Tag {
-	resp := Tag{
-		ID:   tag.ID, // tag.ID is now a UUID string
-		Name: tag.Name,
-		Slug: tag.Slug,
-	}
-	if tag.Color.Valid {
-		resp.Color = &tag.Color.String
-	}
-	if tag.Description.Valid {
-		resp.Description = &tag.Description.String
-	}
-	return resp
 }

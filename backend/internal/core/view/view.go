@@ -93,7 +93,7 @@ func (s *Service) ListViewsWithCounts(ctx context.Context, userID string) ([]mod
 			return nil, errors.Join(ErrFailedToCalculateViewCounts, countErr)
 		}
 
-		viewResp := models.ViewFromDB(view)
+		viewResp := view.ToModel()
 		viewResp.UnreadCount = unreadCount
 		viewResp.RepositoryIDs = repositoryDefaults[view.ID]
 		response = append(response, viewResp)
@@ -281,9 +281,9 @@ func (s *Service) CreateView(
 	params := db.CreateViewParams{
 		Name:        name,
 		Slug:        slug,
-		Description: models.StringPtrToNull(description),
-		Icon:        models.StringPtrToNull(icon),
-		Query:       models.StringPtrToNull(&queryStr),
+		Description: db.TrimmedStringPtr(description),
+		Icon:        db.TrimmedStringPtr(icon),
+		Query:       db.TrimmedStringPtr(&queryStr),
 	}
 	if isDefault != nil {
 		params.IsDefault = *isDefault
@@ -304,7 +304,7 @@ func (s *Service) CreateView(
 		unreadCount = 0
 	}
 
-	resp := models.ViewFromDB(view)
+	resp := view.ToModel()
 	resp.UnreadCount = unreadCount
 	if ids := models.NormalizeRepositoryIDs(repositoryIDs); ids != nil {
 		if err := s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
@@ -393,7 +393,7 @@ func (s *Service) UpdateView(
 		unreadCount = 0
 	}
 
-	resp := models.ViewFromDB(view)
+	resp := view.ToModel()
 	resp.UnreadCount = unreadCount
 	// nil leaves the stored default untouched; an empty (non-nil) slice clears it.
 	if repositoryIDs != nil {
@@ -499,7 +499,7 @@ func (s *Service) ReorderViews(
 
 	viewResponses := make([]models.View, len(views))
 	for i, view := range views {
-		viewResponses[i] = models.ViewFromDB(view)
+		viewResponses[i] = view.ToModel()
 	}
 
 	return viewResponses, nil

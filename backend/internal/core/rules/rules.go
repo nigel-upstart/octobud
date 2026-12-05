@@ -80,7 +80,7 @@ func (s *Service) ListRules(ctx context.Context, userID string) ([]models.Rule, 
 
 	response := make([]models.Rule, 0, len(rules))
 	for _, rule := range rules {
-		response = append(response, models.RuleFromDB(rule))
+		response = append(response, rule.ToModel())
 	}
 
 	return response, nil
@@ -96,7 +96,7 @@ func (s *Service) GetRule(ctx context.Context, userID, ruleID string) (models.Ru
 		return models.Rule{}, errors.Join(ErrFailedToGetRule, err)
 	}
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // CreateRule creates a new rule
@@ -179,7 +179,7 @@ func (s *Service) CreateRule(
 
 	dbParams := db.CreateRuleParams{
 		Name:         name,
-		Description:  models.StringPtrToNull(params.Description),
+		Description:  db.TrimmedStringPtr(params.Description),
 		Query:        db.NullString{String: queryStr, Valid: hasQuery},
 		ViewID:       viewID,
 		Enabled:      enabled,
@@ -195,7 +195,7 @@ func (s *Service) CreateRule(
 		return models.Rule{}, errors.Join(ErrFailedToCreateRule, err)
 	}
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // UpdateRule updates an existing rule
@@ -275,7 +275,7 @@ func (s *Service) UpdateRule(
 		return models.Rule{}, errors.Join(ErrFailedToUpdateRule, err)
 	}
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // DeleteRule deletes a rule
@@ -324,7 +324,7 @@ func (s *Service) ReorderRules(
 
 	ruleResponses := make([]models.Rule, len(rules))
 	for i, rule := range rules {
-		ruleResponses[i] = models.RuleFromDB(rule)
+		ruleResponses[i] = rule.ToModel()
 	}
 
 	return ruleResponses, nil

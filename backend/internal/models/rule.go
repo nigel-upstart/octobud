@@ -15,13 +15,6 @@
 
 package models
 
-import (
-	"encoding/json"
-	"time"
-
-	"github.com/octobud-hq/octobud/backend/internal/db"
-)
-
 // Rule represents a rule with all its data
 type Rule struct {
 	ID           string      `json:"id"`
@@ -55,40 +48,4 @@ type UpdateRuleParams struct {
 	ViewID      *string
 	Actions     *RuleActions
 	Enabled     *bool
-}
-
-// RuleFromDB converts a db.Rule to a models.Rule
-func RuleFromDB(rule db.Rule) Rule {
-	var actions RuleActions
-	if len(rule.Actions) > 0 {
-		if err := json.Unmarshal(rule.Actions, &actions); err != nil {
-			// If unmarshal fails, use empty actions - better than panicking
-			actions = RuleActions{}
-			_ = err
-		}
-	}
-
-	var viewID *string
-	if rule.ViewID.Valid {
-		viewID = &rule.ViewID.String
-	}
-
-	// Extract query string from NullString
-	queryStr := ""
-	if rule.Query.Valid {
-		queryStr = rule.Query.String
-	}
-
-	return Rule{
-		ID:           rule.ID, // Now a UUID string
-		Name:         rule.Name,
-		Description:  NullStringPtr(rule.Description),
-		Query:        queryStr,
-		ViewID:       viewID,
-		Actions:      actions,
-		Enabled:      rule.Enabled,
-		DisplayOrder: int(rule.DisplayOrder),
-		CreatedAt:    rule.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:    rule.UpdatedAt.Format(time.RFC3339),
-	}
 }

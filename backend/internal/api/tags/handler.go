@@ -28,7 +28,6 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
-	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // Error definitions
@@ -138,7 +137,7 @@ func (h *Handler) handleCreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Convert db.Tag to TagResponse
-	tagResp := models.TagFromDB(t)
+	tagResp := t.ToModel()
 	helpers.WriteJSON(w, http.StatusCreated, TagEnvelope{Tag: tagResp})
 }
 
@@ -183,7 +182,7 @@ func (h *Handler) handleUpdateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Convert db.Tag to TagResponse
-	tagResp := models.TagFromDB(t)
+	tagResp := t.ToModel()
 	helpers.WriteJSON(w, http.StatusOK, TagEnvelope{Tag: tagResp})
 }
 
@@ -248,7 +247,7 @@ func (h *Handler) handleReorderTags(w http.ResponseWriter, r *http.Request) {
 
 	tagResponses := make([]TagResponse, len(tags))
 	for i, tag := range tags {
-		tagResponses[i] = models.TagFromDB(tag)
+		tagResponses[i] = tag.ToModel()
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, ListTagsResponse{Tags: tagResponses})

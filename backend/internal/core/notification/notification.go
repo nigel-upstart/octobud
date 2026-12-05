@@ -163,7 +163,7 @@ func (s *Service) ListPollNotifications(
 			Muted:             notification.Muted,
 			SubjectTitle:      notification.SubjectTitle,
 			SubjectType:       notification.SubjectType,
-			Reason:            models.NullStringPtr(notification.Reason),
+			Reason:            notification.Reason.Ptr(),
 		}
 
 		// Only include repo fullName if available
@@ -235,9 +235,9 @@ func (s *Service) ListRepositoryCounts(
 				ID:             count.RepositoryID,
 				Name:           count.Name,
 				FullName:       count.FullName,
-				OwnerLogin:     models.NullStringPtr(count.OwnerLogin),
-				OwnerAvatarURL: models.NullStringPtr(count.OwnerAvatarURL),
-				HTMLURL:        models.NullStringPtr(count.HTMLURL),
+				OwnerLogin:     count.OwnerLogin.Ptr(),
+				OwnerAvatarURL: count.OwnerAvatarURL.Ptr(),
+				HTMLURL:        count.HTMLURL.Ptr(),
 			},
 			Total:  count.Total,
 			Unread: count.Unread,
@@ -257,7 +257,7 @@ func (s *Service) ListRepositoryCounts(
 		if err != nil {
 			return nil, errors.Join(ErrFailedToGetRepository, err)
 		}
-		repoResponse := models.RepositoryFromDB(repo)
+		repoResponse := repo.ToModel()
 		repoResponse.Raw = nil
 		extra = append(extra, models.RepositoryCount{Repository: repoResponse})
 	}

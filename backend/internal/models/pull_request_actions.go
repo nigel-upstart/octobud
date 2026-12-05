@@ -15,7 +15,9 @@
 
 package models
 
-import "errors"
+import (
+	"errors"
+)
 
 // MaxPullRequestLifecycleBatch bounds the pull requests refreshed per GitHub
 // lifecycle request.

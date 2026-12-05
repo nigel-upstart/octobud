@@ -90,7 +90,6 @@ var allowed = map[string]string{
 	"internal/jobs -> database/sql":              "jobs-adapter",
 	"internal/jobs -> internal/db/sqlite":        "jobs-adapter",
 	"internal/jobs/handlers -> database/sql":     "domain-types",
-	"internal/models -> internal/db":             "domain-types",
 	"internal/query -> internal/db":              "domain-types",
 	"internal/query/eval -> internal/db":         "domain-types",
 	"internal/query/sql -> internal/db":          "domain-types",

@@ -16,7 +16,9 @@
 // Package api provides the API handling logic for the service.
 package models
 
-import "testing"
+import (
+	"testing"
+)
 
 // The TUI derives slugs with its own copy of these rules
 // (clients/tui/internal/tui/saveview_test.go has the same table); keep them in sync.

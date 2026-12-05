@@ -42,11 +42,11 @@ func (s *Service) GetSyncState(ctx context.Context, userID string) (models.SyncS
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         models.NullTimePtr(state.LastSuccessfulPoll),
-		LatestNotificationAt:       models.NullTimePtr(state.LatestNotificationAt),
+		LastSuccessfulPoll:         state.LastSuccessfulPoll.Ptr(),
+		LatestNotificationAt:       state.LatestNotificationAt.Ptr(),
 		UpdatedAt:                  toTime(state.UpdatedAt),
-		InitialSyncCompletedAt:     models.NullTimePtr(state.InitialSyncCompletedAt),
-		OldestNotificationSyncedAt: models.NullTimePtr(state.OldestNotificationSyncedAt),
+		InitialSyncCompletedAt:     state.InitialSyncCompletedAt.Ptr(),
+		OldestNotificationSyncedAt: state.OldestNotificationSyncedAt.Ptr(),
 	}, nil
 }
 
@@ -99,11 +99,11 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	initialSyncCompletedAt, oldestNotificationSyncedAt *time.Time,
 ) (models.SyncState, error) {
 	params := db.UpsertSyncStateParams{
-		LastSuccessfulPoll:         models.SQLNullTime(lastSuccessfulPoll),
-		LatestNotificationAt:       models.SQLNullTime(latestNotificationAt),
+		LastSuccessfulPoll:         db.TimePtr(lastSuccessfulPoll),
+		LatestNotificationAt:       db.TimePtr(latestNotificationAt),
 		LastNotificationEtag:       db.NullString{},
-		InitialSyncCompletedAt:     models.SQLNullTime(initialSyncCompletedAt),
-		OldestNotificationSyncedAt: models.SQLNullTime(oldestNotificationSyncedAt),
+		InitialSyncCompletedAt:     db.TimePtr(initialSyncCompletedAt),
+		OldestNotificationSyncedAt: db.TimePtr(oldestNotificationSyncedAt),
 	}
 
 	result, err := s.queries.UpsertSyncState(ctx, userID, params)
@@ -112,10 +112,10 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         models.NullTimePtr(result.LastSuccessfulPoll),
-		LatestNotificationAt:       models.NullTimePtr(result.LatestNotificationAt),
+		LastSuccessfulPoll:         result.LastSuccessfulPoll.Ptr(),
+		LatestNotificationAt:       result.LatestNotificationAt.Ptr(),
 		UpdatedAt:                  toTime(result.UpdatedAt),
-		InitialSyncCompletedAt:     models.NullTimePtr(result.InitialSyncCompletedAt),
-		OldestNotificationSyncedAt: models.NullTimePtr(result.OldestNotificationSyncedAt),
+		InitialSyncCompletedAt:     result.InitialSyncCompletedAt.Ptr(),
+		OldestNotificationSyncedAt: result.OldestNotificationSyncedAt.Ptr(),
 	}, nil
 }

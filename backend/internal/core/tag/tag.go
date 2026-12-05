@@ -66,7 +66,7 @@ func (s *Service) ListTagsWithUnreadCounts(
 
 	response := make([]models.Tag, 0, len(tags))
 	for _, tag := range tags {
-		tagResp := models.TagFromDB(tag)
+		tagResp := tag.ToModel()
 		tagResp.RepositoryIDs = repositoryDefaults[models.TagViewKey(tag.ID)]
 
 		// Calculate unread count for this tag
