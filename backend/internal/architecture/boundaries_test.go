@@ -80,8 +80,6 @@ var allowed = map[string]string{
 	"internal/api/notifications -> internal/db": "app-services",
 	"internal/api/user -> internal/db":          "app-services",
 	"internal/core/update -> net/http":          "composition-root",
-	"internal/jobs -> database/sql":             "jobs-adapter",
-	"internal/jobs -> internal/db/sqlite":       "jobs-adapter",
 	"internal/tray -> internal/api/navigation":  "composition-root",
 }
 

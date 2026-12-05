@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package jobs
+package jobqueue
 
 import (
 	"context"
@@ -26,7 +26,19 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/jobs"
+
 	_ "modernc.org/sqlite"
+)
+
+// Queue implements the application's job queue port.
+var _ jobs.JobQueue = (*Queue)(nil)
+
+// Queue names used by the tests.
+const (
+	queueA = "process_notification"
+	queueB = "apply_rule"
 )
 
 var queueTestDBCounter int64
@@ -40,11 +52,11 @@ func setupQueueTestDB(t *testing.T) *sql.DB {
 	dbNum := atomic.AddInt64(&queueTestDBCounter, 1)
 	dsn := fmt.Sprintf("file:queuetestdb%d?mode=memory&cache=shared", dbNum)
 
-	db, err := sql.Open("sqlite", dsn)
+	sqlDB, err := sql.Open("sqlite", dsn)
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	_, err = db.ExecContext(ctx, `
+	_, err = sqlDB.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS jobs (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			queue TEXT NOT NULL,
@@ -64,58 +76,58 @@ func setupQueueTestDB(t *testing.T) *sql.DB {
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
-		db.Close()
+		sqlDB.Close()
 	})
 
-	return db
+	return sqlDB
 }
 
-func TestSQLiteJobQueue_EnqueueDequeue(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_EnqueueDequeue(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
 	payload := []byte(`{"test": "data"}`)
-	jobID, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:   QueueProcessNotification,
+	jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:   queueA,
 		Payload: payload,
 	})
 	require.NoError(t, err)
 	require.Greater(t, jobID, int64(0))
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.NoError(t, err)
 	require.NotNil(t, job)
 	require.Equal(t, jobID, job.ID)
-	require.Equal(t, QueueProcessNotification, job.Queue)
+	require.Equal(t, queueA, job.Queue)
 	require.Equal(t, payload, job.Payload)
 	require.Equal(t, 1, job.Attempts)
-	require.Equal(t, DefaultMaxAttempts, job.MaxAttempts)
+	require.Equal(t, db.DefaultJobMaxAttempts, job.MaxAttempts)
 }
 
-func TestSQLiteJobQueue_DequeueEmpty(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_DequeueEmpty(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.Error(t, err)
-	require.True(t, errors.Is(err, ErrNoJobAvailable))
+	require.True(t, errors.Is(err, db.ErrNoJobAvailable))
 	require.Nil(t, job)
 }
 
-func TestSQLiteJobQueue_Ack(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_Ack(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	jobID, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:   QueueProcessNotification,
+	jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:   queueA,
 		Payload: []byte("test"),
 	})
 	require.NoError(t, err)
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.NoError(t, err)
 	require.Equal(t, jobID, job.ID)
 
@@ -123,24 +135,24 @@ func TestSQLiteJobQueue_Ack(t *testing.T) {
 	require.NoError(t, err)
 
 	var count int
-	err = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE id = ?", job.ID).Scan(&count)
+	err = sqlDB.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE id = ?", job.ID).Scan(&count)
 	require.NoError(t, err)
 	require.Equal(t, 0, count)
 }
 
-func TestSQLiteJobQueue_NackRetry(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_NackRetry(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	jobID, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:       QueueProcessNotification,
+	jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:       queueA,
 		Payload:     []byte("test"),
 		MaxAttempts: 3,
 	})
 	require.NoError(t, err)
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.NoError(t, err)
 	require.Equal(t, jobID, job.ID)
 	require.Equal(t, 1, job.Attempts)
@@ -149,24 +161,24 @@ func TestSQLiteJobQueue_NackRetry(t *testing.T) {
 	require.NoError(t, err)
 
 	var status string
-	err = db.QueryRowContext(ctx, "SELECT status FROM jobs WHERE id = ?", job.ID).Scan(&status)
+	err = sqlDB.QueryRowContext(ctx, "SELECT status FROM jobs WHERE id = ?", job.ID).Scan(&status)
 	require.NoError(t, err)
 	require.Equal(t, "pending", status)
 }
 
-func TestSQLiteJobQueue_NackDeadLetter(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_NackDeadLetter(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	jobID, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:       QueueProcessNotification,
+	jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:       queueA,
 		Payload:     []byte("test"),
 		MaxAttempts: 1,
 	})
 	require.NoError(t, err)
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.NoError(t, err)
 	require.Equal(t, jobID, job.ID)
 
@@ -174,20 +186,20 @@ func TestSQLiteJobQueue_NackDeadLetter(t *testing.T) {
 	require.NoError(t, err)
 
 	var status string
-	err = db.QueryRowContext(ctx, "SELECT status FROM jobs WHERE id = ?", job.ID).Scan(&status)
+	err = sqlDB.QueryRowContext(ctx, "SELECT status FROM jobs WHERE id = ?", job.ID).Scan(&status)
 	require.NoError(t, err)
 	require.Equal(t, "failed", status)
 }
 
-func TestSQLiteJobQueue_ResetStale(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_ResetStale(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	_, err := db.ExecContext(ctx, `
+	_, err := sqlDB.ExecContext(ctx, `
 		INSERT INTO jobs (queue, payload, status, started_at, scheduled_at)
 		VALUES (?, ?, 'processing', datetime('now', '-10 minutes'), datetime('now'))
-	`, QueueProcessNotification, "stale-job")
+	`, queueA, "stale-job")
 	require.NoError(t, err)
 
 	count, err := queue.ResetStale(ctx, 5*time.Minute)
@@ -195,52 +207,71 @@ func TestSQLiteJobQueue_ResetStale(t *testing.T) {
 	require.Equal(t, int64(1), count)
 
 	var status string
-	err = db.QueryRowContext(ctx, "SELECT status FROM jobs WHERE payload = 'stale-job'").
+	err = sqlDB.QueryRowContext(ctx, "SELECT status FROM jobs WHERE payload = 'stale-job'").
 		Scan(&status)
 	require.NoError(t, err)
 	require.Equal(t, "pending", status)
 }
 
-func TestSQLiteJobQueue_Stats(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_Stats(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	_, err := db.ExecContext(ctx, `
+	_, err := sqlDB.ExecContext(ctx, `
 		INSERT INTO jobs (queue, payload, status, scheduled_at) VALUES
 		(?, 'p1', 'pending', datetime('now')),
 		(?, 'p2', 'pending', datetime('now')),
 		(?, 'proc1', 'processing', datetime('now')),
 		(?, 'f1', 'failed', datetime('now'))
-	`, QueueProcessNotification, QueueProcessNotification, QueueProcessNotification, QueueProcessNotification)
+	`, queueA, queueA, queueA, queueA)
 	require.NoError(t, err)
 
-	stats, err := queue.Stats(ctx, QueueProcessNotification)
+	stats, err := queue.Stats(ctx, queueA)
 	require.NoError(t, err)
 	require.Equal(t, int64(2), stats.Pending)
 	require.Equal(t, int64(1), stats.Processing)
 	require.Equal(t, int64(1), stats.Failed)
 }
 
-func TestSQLiteJobQueue_EnqueueWithDelay(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_AllStats(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	jobID, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:   QueueProcessNotification,
+	_, err := sqlDB.ExecContext(ctx, `
+		INSERT INTO jobs (queue, payload, status, scheduled_at) VALUES
+		(?, 'p1', 'pending', datetime('now')),
+		(?, 'p2', 'pending', datetime('now')),
+		(?, 'proc1', 'processing', datetime('now')),
+		(?, 'f1', 'failed', datetime('now'))
+	`, queueA, queueB, queueA, queueB)
+	require.NoError(t, err)
+
+	stats, err := queue.AllStats(ctx)
+	require.NoError(t, err)
+	require.Equal(t, db.JobQueueStats{Pending: 2, Processing: 1, Failed: 1}, stats)
+}
+
+func TestQueue_EnqueueWithDelay(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
+	ctx := context.Background()
+
+	jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:   queueA,
 		Payload: []byte("delayed"),
 		Delay:   1 * time.Hour,
 	})
 	require.NoError(t, err)
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.Error(t, err)
-	require.True(t, errors.Is(err, ErrNoJobAvailable))
+	require.True(t, errors.Is(err, db.ErrNoJobAvailable))
 	require.Nil(t, job)
 
 	var scheduledAt string
-	err = db.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", jobID).
+	err = sqlDB.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", jobID).
 		Scan(&scheduledAt)
 	require.NoError(t, err)
 
@@ -249,46 +280,46 @@ func TestSQLiteJobQueue_EnqueueWithDelay(t *testing.T) {
 	require.True(t, scheduled.After(time.Now().Add(30*time.Minute)))
 }
 
-func TestSQLiteJobQueue_QueueIsolation(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_QueueIsolation(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
-	_, err := queue.Enqueue(ctx, EnqueueParams{
-		Queue:   QueueProcessNotification,
+	_, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:   queueA,
 		Payload: []byte("notification"),
 	})
 	require.NoError(t, err)
 
-	_, err = queue.Enqueue(ctx, EnqueueParams{
-		Queue:   QueueApplyRule,
+	_, err = queue.Enqueue(ctx, db.EnqueueJobParams{
+		Queue:   queueB,
 		Payload: []byte("rule"),
 	})
 	require.NoError(t, err)
 
-	job, err := queue.Dequeue(ctx, QueueProcessNotification)
+	job, err := queue.Dequeue(ctx, queueA)
 	require.NoError(t, err)
 	require.Equal(t, []byte("notification"), job.Payload)
 
-	job, err = queue.Dequeue(ctx, QueueApplyRule)
+	job, err = queue.Dequeue(ctx, queueB)
 	require.NoError(t, err)
 	require.Equal(t, []byte("rule"), job.Payload)
 }
 
-func TestSQLiteJobQueue_NackWithDelay(t *testing.T) {
-	db := setupQueueTestDB(t)
-	queue := NewSQLiteJobQueue(db)
+func TestQueue_NackWithDelay(t *testing.T) {
+	sqlDB := setupQueueTestDB(t)
+	queue := New(sqlDB)
 	ctx := context.Background()
 
 	t.Run("uses minDelay when larger than calculated backoff", func(t *testing.T) {
-		jobID, err := queue.Enqueue(ctx, EnqueueParams{
-			Queue:       QueueProcessNotification,
+		jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+			Queue:       queueA,
 			Payload:     []byte("test-min-delay"),
 			MaxAttempts: 5,
 		})
 		require.NoError(t, err)
 
-		job, err := queue.Dequeue(ctx, QueueProcessNotification)
+		job, err := queue.Dequeue(ctx, queueA)
 		require.NoError(t, err)
 		require.Equal(t, jobID, job.ID)
 
@@ -299,7 +330,7 @@ func TestSQLiteJobQueue_NackWithDelay(t *testing.T) {
 
 		// Verify the job is scheduled with at least the minDelay
 		var scheduledAt string
-		err = db.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", job.ID).
+		err = sqlDB.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", job.ID).
 			Scan(&scheduledAt)
 		require.NoError(t, err)
 
@@ -312,14 +343,14 @@ func TestSQLiteJobQueue_NackWithDelay(t *testing.T) {
 	})
 
 	t.Run("uses calculated backoff when larger than minDelay", func(t *testing.T) {
-		jobID, err := queue.Enqueue(ctx, EnqueueParams{
-			Queue:       QueueProcessNotification,
+		jobID, err := queue.Enqueue(ctx, db.EnqueueJobParams{
+			Queue:       queueA,
 			Payload:     []byte("test-calculated-backoff"),
 			MaxAttempts: 5,
 		})
 		require.NoError(t, err)
 
-		job, err := queue.Dequeue(ctx, QueueProcessNotification)
+		job, err := queue.Dequeue(ctx, queueA)
 		require.NoError(t, err)
 		require.Equal(t, jobID, job.ID)
 
@@ -330,7 +361,7 @@ func TestSQLiteJobQueue_NackWithDelay(t *testing.T) {
 
 		// Verify the job is scheduled (with calculated backoff, not minDelay)
 		var scheduledAt string
-		err = db.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", job.ID).
+		err = sqlDB.QueryRowContext(ctx, "SELECT scheduled_at FROM jobs WHERE id = ?", job.ID).
 			Scan(&scheduledAt)
 		require.NoError(t, err)
 

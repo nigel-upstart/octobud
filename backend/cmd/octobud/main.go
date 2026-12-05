@@ -53,6 +53,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
+	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/jobqueue"
 	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
@@ -298,7 +299,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create scheduler with persistent job queue
 	scheduler := jobs.NewSQLiteScheduler(jobs.SQLiteSchedulerConfig{
 		Logger:        logger,
-		DBConn:        dbConn, // For persistent job queue
+		JobQueue:      jobqueue.New(dbConn),
 		Store:         store,
 		SyncService:   syncService,
 		SyncInterval:  20 * time.Second,

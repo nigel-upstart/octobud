@@ -17,7 +17,6 @@ package jobs
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	gosync "sync"
@@ -80,8 +79,10 @@ type applyRuleJob struct {
 
 // SQLiteSchedulerConfig contains configuration for the SQLite scheduler.
 type SQLiteSchedulerConfig struct {
-	Logger        *zap.Logger
-	DBConn        *sql.DB // Required for persistent job queue
+	Logger *zap.Logger
+	// JobQueue persists notification and rule jobs for at-least-once
+	// delivery. Required.
+	JobQueue      JobQueue
 	Store         db.Store
 	SyncService   coresync.SyncOperations
 	SyncInterval  time.Duration
@@ -112,7 +113,7 @@ func NewSQLiteScheduler(cfg SQLiteSchedulerConfig) *SQLiteScheduler {
 		store:                  cfg.Store,
 		syncService:            cfg.SyncService,
 		syncInterval:           cfg.SyncInterval,
-		jobQueue:               NewSQLiteJobQueue(cfg.DBConn),
+		jobQueue:               cfg.JobQueue,
 		syncNotificationsQueue: make(chan struct{}, 10),
 		applyRuleQueue:         make(chan applyRuleJob, 10),
 		syncOlderQueue:         make(chan SyncOlderNotificationsArgs, 10),

@@ -31,6 +31,7 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	dbmocks "github.com/octobud-hq/octobud/backend/internal/db/mocks"
+	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/jobqueue"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 	syncmocks "github.com/octobud-hq/octobud/backend/internal/sync/mocks"
@@ -102,7 +103,7 @@ func TestSQLiteScheduler_NewScheduler(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       logger,
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        nil,
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Minute,
@@ -123,7 +124,7 @@ func TestSQLiteScheduler_DefaultSyncInterval(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
 		SyncInterval: 0, // Should default to 30 seconds
 	})
@@ -143,7 +144,7 @@ func TestSQLiteScheduler_StartStop(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
 	})
@@ -180,7 +181,7 @@ func TestSQLiteScheduler_StopWhenNotRunning(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:      zap.NewNop(),
-		DBConn:      testDB,
+		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
 	})
 
@@ -199,7 +200,7 @@ func TestSQLiteScheduler_EnqueueProcessNotification_Persisted(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:      logger,
-		DBConn:      testDB,
+		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
 	})
 
@@ -233,7 +234,7 @@ func TestSQLiteScheduler_EnqueueSyncNotifications(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:      zap.NewNop(),
-		DBConn:      testDB,
+		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
 	})
 
@@ -253,7 +254,7 @@ func TestSQLiteScheduler_EnqueueApplyRule(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:      zap.NewNop(),
-		DBConn:      testDB,
+		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
 	})
 
@@ -293,7 +294,7 @@ func TestSQLiteScheduler_WorkerPoolProcessesNotifications(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
@@ -359,7 +360,7 @@ func TestSQLiteScheduler_JobRetryOnFailure(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zaptest.NewLogger(t),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
@@ -420,7 +421,7 @@ func TestSQLiteScheduler_JobDeadLetterAfterMaxAttempts(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zaptest.NewLogger(t),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
@@ -475,7 +476,7 @@ func TestSQLiteScheduler_ContextCancellationStopsWorkers(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
 	})
@@ -518,7 +519,7 @@ func TestSQLiteScheduler_PeriodicSyncTriggered(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
 		SyncService:  mockSync,
 		SyncInterval: 100 * time.Millisecond,
@@ -549,7 +550,7 @@ func TestSQLiteScheduler_EnqueueSyncOlder(t *testing.T) {
 
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:      zap.NewNop(),
-		DBConn:      testDB,
+		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
 	})
 
@@ -603,7 +604,7 @@ func TestSQLiteScheduler_ConcurrentNotificationProcessing(t *testing.T) {
 	testDB := setupTestDB(t)
 	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
 		SyncService:  mockSync,
 		SyncInterval: 1 * time.Hour,
@@ -651,7 +652,7 @@ func TestSQLiteScheduler_JobsSurviveRestart(t *testing.T) {
 
 	scheduler1 := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore1,
 		SyncService:  mockSync1,
 		SyncInterval: 1 * time.Hour,
@@ -693,7 +694,7 @@ func TestSQLiteScheduler_JobsSurviveRestart(t *testing.T) {
 	mockStore2 := setupMockStore(ctrl)
 	scheduler2 := NewSQLiteScheduler(SQLiteSchedulerConfig{
 		Logger:       zap.NewNop(),
-		DBConn:       testDB,
+		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore2,
 		SyncService:  mockSync2,
 		SyncInterval: 1 * time.Hour,
