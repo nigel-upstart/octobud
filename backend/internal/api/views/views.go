@@ -321,7 +321,7 @@ func (h *Handler) handleDeleteView(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusConflict)
 
-		if err := json.NewEncoder(w).Encode(DeleteViewConflictResponse{
+		if err = json.NewEncoder(w).Encode(DeleteViewConflictResponse{
 			Error:           "This view has linked rules that will also be deleted",
 			LinkedRuleCount: linkedRuleCount,
 		}); err != nil {

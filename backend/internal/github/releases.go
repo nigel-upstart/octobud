@@ -92,13 +92,13 @@ func (c *ReleaseClient) LatestRelease(
 
 	if !includePrereleases {
 		var release types.Release
-		if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+		if err = json.NewDecoder(resp.Body).Decode(&release); err != nil {
 			return nil, fmt.Errorf("failed to decode release: %w", err)
 		}
 		return &release, nil
 	}
 	var releases []types.Release
-	if err := json.NewDecoder(resp.Body).Decode(&releases); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&releases); err != nil {
 		return nil, fmt.Errorf("failed to decode releases: %w", err)
 	}
 	if len(releases) == 0 {

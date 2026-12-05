@@ -230,7 +230,7 @@ func readJSONLinesReverse(
 		copy(ring, ring[1:])
 		ring[len(ring)-1] = entry
 	}
-	if err := scanner.Err(); err != nil && !errors.Is(err, io.EOF) {
+	if err = scanner.Err(); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
 

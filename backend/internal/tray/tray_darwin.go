@@ -437,15 +437,15 @@ func (t *Tray) setMute(duration string) {
 		return
 	}
 	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.logger.Error("Error closing response body", zap.Error(err))
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			t.logger.Error("Error closing response body", zap.Error(closeErr))
 		}
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			body = []byte(fmt.Sprintf("failed to read body: %v", err))
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			body = []byte(fmt.Sprintf("failed to read body: %v", readErr))
 		}
 		t.logger.Error(
 			"Failed to set mute",
@@ -477,15 +477,15 @@ func (t *Tray) clearMute() {
 		return
 	}
 	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.logger.Error("Error closing response body", zap.Error(err))
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			t.logger.Error("Error closing response body", zap.Error(closeErr))
 		}
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			body = []byte(fmt.Sprintf("failed to read body: %v", err))
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			body = []byte(fmt.Sprintf("failed to read body: %v", readErr))
 		}
 		t.logger.Error(
 			"Failed to clear mute",
@@ -546,7 +546,7 @@ func (t *Tray) checkMuteStatus() {
 		IsMuted    bool   `json:"isMuted"`
 		MutedUntil string `json:"mutedUntil,omitempty"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&status); err != nil {
 		t.logger.Error("Failed to decode mute status", zap.Error(err))
 		return
 	}

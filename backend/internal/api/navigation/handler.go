@@ -99,7 +99,7 @@ func (h *Handler) handleSSE(w http.ResponseWriter, r *http.Request) {
 			default:
 			}
 
-			err := h.sendEvent(w, "navigate", event)
+			err = h.sendEvent(w, "navigate", event)
 			if err != nil {
 				h.logger.Error(
 					"Failed to send navigation event",
@@ -127,7 +127,7 @@ func (h *Handler) handleSSE(w http.ResponseWriter, r *http.Request) {
 			default:
 			}
 
-			err := h.sendEvent(w, "ping", PingEvent{
+			err = h.sendEvent(w, "ping", PingEvent{
 				Timestamp: time.Now().Unix(),
 			})
 			if err != nil {

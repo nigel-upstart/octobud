@@ -88,7 +88,7 @@ func (c *clientImpl) MergeOrEnableAutoMerge(
 	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusMethodNotAllowed {
 		return models.PullRequestMergeResult{}, err
 	}
-	if err := c.enablePullRequestAutoMerge(ctx, owner, repo, number, method); err != nil {
+	if err = c.enablePullRequestAutoMerge(ctx, owner, repo, number, method); err != nil {
 		return models.PullRequestMergeResult{}, err
 	}
 	return models.PullRequestMergeResult{AutoMergeEnabled: true}, nil
@@ -246,7 +246,7 @@ func (c *clientImpl) pullRequestMergeMethod(
 		Squash bool `json:"allow_squash_merge"`
 		Rebase bool `json:"allow_rebase_merge"`
 	}
-	if err := json.Unmarshal(body, &repository); err != nil {
+	if err = json.Unmarshal(body, &repository); err != nil {
 		return "", err
 	}
 	switch {
@@ -393,14 +393,14 @@ func (c *clientImpl) graphQL(
 		return newAPIError(resp.StatusCode, resp.Header, body)
 	}
 	var response GraphQLResponse
-	if err := json.Unmarshal(body, &response); err != nil {
+	if err = json.Unmarshal(body, &response); err != nil {
 		return fmt.Errorf("github: unmarshal graphql action response: %w", err)
 	}
 	if len(response.Errors) != 0 {
 		return fmt.Errorf("github: graphql action failed: %s", response.Errors[0].Message)
 	}
 	if dst != nil {
-		if err := json.Unmarshal(response.Data, dst); err != nil {
+		if err = json.Unmarshal(response.Data, dst); err != nil {
 			return fmt.Errorf("github: unmarshal graphql action data: %w", err)
 		}
 	}

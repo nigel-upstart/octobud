@@ -147,7 +147,7 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 			Message string `json:"message"`
 		} `json:"errors"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&response); err != nil {
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&response); err != nil {
 		return nil, err
 	}
 	for _, apiErr := range response.Errors {

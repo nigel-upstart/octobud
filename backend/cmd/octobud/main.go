@@ -348,8 +348,8 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Start server in goroutine
 	serverErr := make(chan error, 1)
 	go func() {
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			serverErr <- err
+		if serveErr := httpServer.ListenAndServe(); serveErr != nil && serveErr != http.ErrServerClosed {
+			serverErr <- serveErr
 		}
 		close(serverErr)
 	}()
@@ -381,13 +381,13 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 			userID := user.GithubUserID
 
 			// Update last sync time
-			state, err := core.SyncState.GetSyncState(ctx, userID)
-			if err == nil && state.LastSuccessfulPoll != nil {
+			state, stateErr := core.SyncState.GetSyncState(ctx, userID)
+			if stateErr == nil && state.LastSuccessfulPoll != nil {
 				trayApp.SetLastSync(*state.LastSuccessfulPoll)
 			}
 			// Update unread count
-			unreadCount, err := getUnreadCount(ctx, store, userID)
-			if err == nil {
+			unreadCount, countErr := getUnreadCount(ctx, store, userID)
+			if countErr == nil {
 				trayApp.SetUnreadCount(int(unreadCount))
 			}
 		}
@@ -414,9 +414,9 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	select {
 	case <-ctx.Done():
 		// Signal received, shutdown gracefully
-	case err := <-serverErr:
-		if err != nil {
-			log.Fatalf("Server error: %v", err)
+	case serveErr := <-serverErr:
+		if serveErr != nil {
+			log.Fatalf("Server error: %v", serveErr)
 		}
 	}
 
@@ -428,7 +428,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
 
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+	if err = httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("Warning: server shutdown error: %v", err)
 	}
 
@@ -496,13 +496,13 @@ func serveStaticFiles(router chi.Router, frontendFS fs.FS) {
 		if seeker, ok := file.(io.ReadSeeker); ok {
 			http.ServeContent(w, r, path, stat.ModTime(), seeker)
 		} else {
-			content, err := io.ReadAll(file)
-			if err != nil {
+			content, readErr := io.ReadAll(file)
+			if readErr != nil {
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
 			}
 			setContentType(w, path)
-			if _, err := w.Write(content); err != nil {
+			if _, err = w.Write(content); err != nil {
 				log.Printf("Error writing response: %v", err)
 			}
 		}

@@ -75,12 +75,12 @@ func LoadOrGenerateKey(dataDir string) ([]byte, error) {
 
 	// Generate new key
 	key := make([]byte, KeySize)
-	if _, err := rand.Read(key); err != nil {
+	if _, err = rand.Read(key); err != nil {
 		return nil, fmt.Errorf("failed to generate key: %w", err)
 	}
 
 	// Save to file with restricted permissions
-	if err := os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0600); err != nil {
+	if err = os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0600); err != nil {
 		return nil, fmt.Errorf("failed to save key: %w", err)
 	}
 
@@ -106,7 +106,7 @@ func (e *Encryptor) Encrypt(plaintext string) (string, error) {
 
 	// Generate random nonce
 	nonce := make([]byte, gcm.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
+	if _, err = rand.Read(nonce); err != nil {
 		return "", fmt.Errorf("failed to generate nonce: %w", err)
 	}
 

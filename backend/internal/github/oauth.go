@@ -82,7 +82,7 @@ func (c *DeviceFlowClient) RequestDeviceCode(
 	}
 
 	var deviceCode types.DeviceCodeResponse
-	if err := json.Unmarshal(body, &deviceCode); err != nil {
+	if err = json.Unmarshal(body, &deviceCode); err != nil {
 		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
 
@@ -116,7 +116,7 @@ func (c *DeviceFlowClient) RequestAccessToken(
 	}
 
 	var tokenResp types.AccessTokenResponse
-	if err := json.Unmarshal(body, &tokenResp); err != nil {
+	if err = json.Unmarshal(body, &tokenResp); err != nil {
 		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
 	return &tokenResp, nil
@@ -213,7 +213,7 @@ func (v *TokenValidator) ValidateToken(
 		ID    int64  `json:"id"`
 		Login string `json:"login"`
 	}
-	if err := json.Unmarshal(body, &userResponse); err != nil {
+	if err = json.Unmarshal(body, &userResponse); err != nil {
 		return "", "", fmt.Errorf("failed to parse GitHub response: %w", err)
 	}
 

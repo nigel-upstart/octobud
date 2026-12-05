@@ -161,9 +161,9 @@ func addOperation(r *openapi3.Reflector, route Route, events map[string]map[stri
 		case resp.Events != nil:
 			byName := map[string]any{}
 			for _, event := range resp.Events {
-				ref, err := schemaRef(r, event.Data)
-				if err != nil {
-					return err
+				ref, refErr := schemaRef(r, event.Data)
+				if refErr != nil {
+					return refErr
 				}
 				byName[event.Name] = map[string]any{
 					"description": event.Description,

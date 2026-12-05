@@ -218,7 +218,7 @@ func (h *Handler) HandleUpdateRetentionSettings(w http.ResponseWriter, r *http.R
 		LastCleanupAt:  lastCleanupAt,
 	}
 
-	if err := cleanupHandler.UpdateRetentionSettings(ctx, userID, settings); err != nil {
+	if err = cleanupHandler.UpdateRetentionSettings(ctx, userID, settings); err != nil {
 		h.logger.Error("failed to update retention settings", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to update retention settings")
 		return

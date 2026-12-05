@@ -192,13 +192,13 @@ func (c *clientImpl) validateToken(ctx context.Context) error {
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
 			// If we can't read the body, just return the status code
 			return fmt.Errorf(
 				"API returned status %d (failed to read body: %w)",
 				resp.StatusCode,
-				err,
+				readErr,
 			)
 		}
 		return fmt.Errorf("API returned status %d: %s", resp.StatusCode, string(body))
@@ -301,15 +301,15 @@ func (c *clientImpl) fetchNotificationPage(
 	}
 
 	var pageItems []types.NotificationThread
-	if err := json.Unmarshal(payload, &pageItems); err != nil {
+	if err = json.Unmarshal(payload, &pageItems); err != nil {
 		return nil, fmt.Errorf("github: decode notifications page %d: %w", page, err)
 	}
 
 	// Add raw JSON to each notification
 	for i := range pageItems {
-		raw, err := json.Marshal(pageItems[i])
-		if err != nil {
-			return nil, fmt.Errorf("github: encode raw notification payload: %w", err)
+		raw, marshalErr := json.Marshal(pageItems[i])
+		if marshalErr != nil {
+			return nil, fmt.Errorf("github: encode raw notification payload: %w", marshalErr)
 		}
 		pageItems[i].Raw = raw
 	}
@@ -469,7 +469,7 @@ func (c *clientImpl) FetchSubjectRaw(
 	}
 
 	var raw json.RawMessage
-	if err := json.Unmarshal(body, &raw); err != nil {
+	if err = json.Unmarshal(body, &raw); err != nil {
 		return nil, fmt.Errorf("github: unmarshal subject body: %w", err)
 	}
 
@@ -515,7 +515,7 @@ func (c *clientImpl) FetchIssueComments(
 	}
 
 	var comments []types.IssueComment
-	if err := json.Unmarshal(body, &comments); err != nil {
+	if err = json.Unmarshal(body, &comments); err != nil {
 		return nil, fmt.Errorf("github: unmarshal comments: %w", err)
 	}
 
@@ -561,7 +561,7 @@ func (c *clientImpl) FetchPullRequestReviews(
 	}
 
 	var reviews []types.PullRequestReview
-	if err := json.Unmarshal(body, &reviews); err != nil {
+	if err = json.Unmarshal(body, &reviews); err != nil {
 		return nil, fmt.Errorf("github: unmarshal reviews: %w", err)
 	}
 
@@ -606,7 +606,7 @@ func (c *clientImpl) FetchPullRequestComments(
 	}
 
 	var comments []types.PullRequestComment
-	if err := json.Unmarshal(body, &comments); err != nil {
+	if err = json.Unmarshal(body, &comments); err != nil {
 		return nil, fmt.Errorf("github: unmarshal pull comments: %w", err)
 	}
 
@@ -632,7 +632,7 @@ func parseLinkHeader(header string) int {
 			continue
 		}
 		pageStr := parsed.Query().Get("page")
-		if n, err := strconv.Atoi(pageStr); err == nil && n > 0 {
+		if n, atoiErr := strconv.Atoi(pageStr); atoiErr == nil && n > 0 {
 			return n
 		}
 	}
@@ -681,7 +681,7 @@ func (c *clientImpl) FetchTimeline(
 	lastPage := parseLinkHeader(resp.Header.Get("Link"))
 
 	var timeline []types.TimelineEvent
-	if err := json.Unmarshal(body, &timeline); err != nil {
+	if err = json.Unmarshal(body, &timeline); err != nil {
 		return nil, lastPage, fmt.Errorf("github: unmarshal timeline: %w", err)
 	}
 
@@ -728,7 +728,7 @@ func (c *clientImpl) FetchPRCommits(
 	}
 
 	var commits []types.PRCommit
-	if err := json.Unmarshal(body, &commits); err != nil {
+	if err = json.Unmarshal(body, &commits); err != nil {
 		return nil, fmt.Errorf("github: unmarshal pr commits: %w", err)
 	}
 
@@ -772,7 +772,7 @@ func (c *clientImpl) FetchRateLimit(ctx context.Context) (*types.RateLimit, erro
 	}
 
 	var rl types.RateLimit
-	if err := json.Unmarshal(body, &rl); err != nil {
+	if err = json.Unmarshal(body, &rl); err != nil {
 		return nil, fmt.Errorf("github: unmarshal rate limit: %w", err)
 	}
 	return &rl, nil
@@ -960,7 +960,7 @@ func (c *clientImpl) FetchDiscussionComments( //nolint:gocritic // Prefer in-lin
 	}
 
 	var graphqlResp GraphQLResponse
-	if err := json.Unmarshal(body, &graphqlResp); err != nil {
+	if err = json.Unmarshal(body, &graphqlResp); err != nil {
 		return nil, false, "", fmt.Errorf("github: unmarshal graphql response: %w", err)
 	}
 
@@ -975,7 +975,7 @@ func (c *clientImpl) FetchDiscussionComments( //nolint:gocritic // Prefer in-lin
 
 	// Parse the data
 	var data DiscussionCommentsResponse
-	if err := json.Unmarshal(graphqlResp.Data, &data); err != nil {
+	if err = json.Unmarshal(graphqlResp.Data, &data); err != nil {
 		return nil, false, "", fmt.Errorf("github: unmarshal graphql data: %w", err)
 	}
 
