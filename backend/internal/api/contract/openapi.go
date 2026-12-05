@@ -63,10 +63,30 @@ func OpenAPI() ([]byte, error) {
 	r := openapi3.NewReflector()
 	r.DefaultOptions = append(r.DefaultOptions, jsonschema.InterceptSchema(
 		func(params jsonschema.InterceptSchemaParams) (bool, error) {
+			if !params.Processed || !params.Value.IsValid() {
+				return false, nil
+			}
 			t := params.Value.Type()
-			if params.Processed && t.Kind() == reflect.Struct && responseTypes[t] &&
-				!requestTypes[t] {
-				params.Schema.Required = requiredFields(t)
+			if t.Kind() != reflect.Pointer {
+				if t.Kind() == reflect.Struct && responseTypes[t] && !requestTypes[t] {
+					params.Schema.Required = requiredFields(t)
+				}
+				return false, nil
+			}
+			for t.Kind() == reflect.Pointer {
+				t = t.Elem()
+			}
+			// The reflector only formats non-pointer integers.
+			switch t.Kind() {
+			case reflect.Int64:
+				params.Schema.WithFormat("int64")
+			case reflect.Int32:
+				params.Schema.WithFormat("int32")
+			case reflect.Struct:
+				if responseTypes[t] && !requestTypes[t] {
+					params.Schema.Required = requiredFields(t)
+				}
+			default:
 			}
 			return false, nil
 		},

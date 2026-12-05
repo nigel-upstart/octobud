@@ -192,6 +192,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "dismissedOn"
+        ],
         "type": "object"
       },
       "ModelsLabel": {
@@ -280,6 +283,7 @@
           },
           "payload": {},
           "pullRequestId": {
+            "format": "int64",
             "nullable": true,
             "type": "integer"
           },
@@ -331,6 +335,7 @@
             "type": "boolean"
           },
           "subjectNumber": {
+            "format": "int64",
             "nullable": true,
             "type": "integer"
           },
@@ -418,6 +423,7 @@
             "type": "string"
           },
           "githubId": {
+            "format": "int64",
             "nullable": true,
             "type": "integer"
           },
@@ -445,6 +451,7 @@
             "type": "string"
           },
           "ownerId": {
+            "format": "int64",
             "nullable": true,
             "type": "integer"
           },
@@ -472,6 +479,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "name",
+          "fullName"
+        ],
         "type": "object"
       },
       "ModelsRepositoryCount": {
@@ -601,6 +613,7 @@
             "type": "string"
           },
           "unreadCount": {
+            "format": "int64",
             "nullable": true,
             "type": "integer"
           }
@@ -1117,6 +1130,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "type",
+          "number",
+          "title",
+          "htmlUrl"
+        ],
         "type": "object"
       },
       "NotificationsThreadItem": {
@@ -1212,6 +1231,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "name",
+          "color"
+        ],
         "type": "object"
       },
       "NotificationsThreadRename": {
@@ -1223,6 +1246,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "from",
+          "to"
+        ],
         "type": "object"
       },
       "NotificationsThreadReply": {
@@ -1593,6 +1620,13 @@
             "type": "integer"
           }
         },
+        "required": [
+          "passed",
+          "running",
+          "failed",
+          "waiting",
+          "total"
+        ],
         "type": "object"
       },
       "TypesCommentSummary": {
@@ -1607,6 +1641,10 @@
             "type": "integer"
           }
         },
+        "required": [
+          "total",
+          "unresolved"
+        ],
         "type": "object"
       },
       "TypesPullRequestLifecycle": {
@@ -1650,6 +1688,10 @@
             "type": "object"
           }
         },
+        "required": [
+          "resources",
+          "rate"
+        ],
         "type": "object"
       },
       "TypesRateLimitBucket": {
@@ -1954,6 +1996,10 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "initialSyncUnreadOnly",
+          "setupCompleted"
+        ],
         "type": "object"
       },
       "UserSyncStateResponse": {
