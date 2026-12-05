@@ -1766,11 +1766,11 @@ func (s *Store) ReplaceNotificationMetadata(
 		qtx := s.q.WithTx(tx)
 
 		// Replace labels
-		if err := qtx.DeleteNotificationLabels(ctx, notificationID); err != nil {
+		if err = qtx.DeleteNotificationLabels(ctx, notificationID); err != nil {
 			return fmt.Errorf("delete labels: %w", err)
 		}
 		for _, l := range metadata.Labels {
-			if err := qtx.InsertNotificationLabel(ctx, InsertNotificationLabelParams{
+			if err = qtx.InsertNotificationLabel(ctx, InsertNotificationLabelParams{
 				NotificationID: notificationID,
 				Name:           l.Name,
 				Color:          sql.NullString{String: l.Color, Valid: l.Color != ""},
@@ -1780,11 +1780,11 @@ func (s *Store) ReplaceNotificationMetadata(
 		}
 
 		// Replace assignees
-		if err := qtx.DeleteNotificationAssignees(ctx, notificationID); err != nil {
+		if err = qtx.DeleteNotificationAssignees(ctx, notificationID); err != nil {
 			return fmt.Errorf("delete assignees: %w", err)
 		}
 		for _, a := range metadata.Assignees {
-			if err := qtx.InsertNotificationAssignee(ctx, InsertNotificationAssigneeParams{
+			if err = qtx.InsertNotificationAssignee(ctx, InsertNotificationAssigneeParams{
 				NotificationID: notificationID,
 				Login:          a.Login,
 				GithubID:       sql.NullInt64{Int64: a.GithubID, Valid: a.GithubID != 0},
@@ -1795,11 +1795,11 @@ func (s *Store) ReplaceNotificationMetadata(
 		}
 
 		// Replace reviewers
-		if err := qtx.DeleteNotificationReviewers(ctx, notificationID); err != nil {
+		if err = qtx.DeleteNotificationReviewers(ctx, notificationID); err != nil {
 			return fmt.Errorf("delete reviewers: %w", err)
 		}
 		for _, r := range metadata.Reviewers {
-			if err := qtx.InsertNotificationReviewer(ctx, InsertNotificationReviewerParams{
+			if err = qtx.InsertNotificationReviewer(ctx, InsertNotificationReviewerParams{
 				NotificationID: notificationID,
 				Login:          r.Login,
 				GithubID:       sql.NullInt64{Int64: r.GithubID, Valid: r.GithubID != 0},
@@ -1811,11 +1811,11 @@ func (s *Store) ReplaceNotificationMetadata(
 		}
 
 		// Replace team reviewers
-		if err := qtx.DeleteNotificationTeamReviewers(ctx, notificationID); err != nil {
+		if err = qtx.DeleteNotificationTeamReviewers(ctx, notificationID); err != nil {
 			return fmt.Errorf("delete team reviewers: %w", err)
 		}
 		for _, t := range metadata.TeamReviewers {
-			if err := qtx.InsertNotificationTeamReviewer(ctx, InsertNotificationTeamReviewerParams{
+			if err = qtx.InsertNotificationTeamReviewer(ctx, InsertNotificationTeamReviewerParams{
 				NotificationID: notificationID,
 				Slug:           t.Slug,
 				GithubID:       sql.NullInt64{Int64: t.GithubID, Valid: t.GithubID != 0},

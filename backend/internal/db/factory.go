@@ -35,14 +35,14 @@ func OpenDatabase(dsn string) (*sql.DB, error) {
 	}
 	// Enable foreign keys and WAL mode for SQLite
 	ctx := context.Background()
-	if _, err := db.ExecContext(ctx, "PRAGMA foreign_keys = ON"); err != nil {
+	if _, err = db.ExecContext(ctx, "PRAGMA foreign_keys = ON"); err != nil {
 		if closeErr := db.Close(); closeErr != nil {
 			// Log close error but return the original error
 			_ = closeErr
 		}
 		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
 	}
-	if _, err := db.ExecContext(ctx, "PRAGMA journal_mode = WAL"); err != nil {
+	if _, err = db.ExecContext(ctx, "PRAGMA journal_mode = WAL"); err != nil {
 		if closeErr := db.Close(); closeErr != nil {
 			// Log close error but return the original error
 			_ = closeErr
@@ -51,7 +51,7 @@ func OpenDatabase(dsn string) (*sql.DB, error) {
 	}
 	// Set busy timeout - SQLite will wait and retry on lock contention
 	// instead of immediately returning SQLITE_BUSY
-	if _, err := db.ExecContext(ctx, "PRAGMA busy_timeout = 2000"); err != nil {
+	if _, err = db.ExecContext(ctx, "PRAGMA busy_timeout = 2000"); err != nil {
 		if closeErr := db.Close(); closeErr != nil {
 			// Log close error but return the original error
 			_ = closeErr

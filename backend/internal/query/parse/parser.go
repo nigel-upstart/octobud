@@ -90,7 +90,8 @@ func (p *Parser) parseOrExpr() (Node, error) {
 
 	for p.current.Type == TokenOr {
 		p.advance() // consume OR
-		right, err := p.parseAndExpr()
+		var right Node
+		right, err = p.parseAndExpr()
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +117,8 @@ func (p *Parser) parseAndExpr() (Node, error) {
 		// Explicit AND
 		if p.current.Type == TokenAnd {
 			p.advance() // consume AND
-			right, err := p.parseNotExpr()
+			var right Node
+			right, err = p.parseNotExpr()
 			if err != nil {
 				return nil, err
 			}
@@ -130,7 +132,8 @@ func (p *Parser) parseAndExpr() (Node, error) {
 
 		// Implicit AND: if we see another primary expression (not OR, not EOF, not rparen)
 		if p.isStartOfPrimary() {
-			right, err := p.parseNotExpr()
+			var right Node
+			right, err = p.parseNotExpr()
 			if err != nil {
 				return nil, err
 			}

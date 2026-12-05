@@ -53,7 +53,7 @@ func ParseAndValidate(queryStr string) (Node, error) {
 	}
 
 	validator := parse.NewValidator()
-	if err := validator.Validate(ast); err != nil {
+	if err = validator.Validate(ast); err != nil {
 		return nil, errors.Join(parse.ErrValidationFailed, err)
 	}
 
@@ -79,7 +79,7 @@ func BuildQueryWithOptions(
 		return NotificationQuery{}, err
 	}
 
-	if err := checkValues(ast); err != nil {
+	if err = checkValues(ast); err != nil {
 		return NotificationQuery{}, errors.Join(ErrSQLGenerationFailed, err)
 	}
 
