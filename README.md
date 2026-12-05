@@ -131,18 +131,20 @@ Open `http://localhost:5173`
 
 ## Terminal Inbox (Preview)
 
-With Octobud already running and connected to GitHub, build the terminal client:
+With Octobud already running and connected to GitHub, build the terminal client from the repository root. It is its own Go module in `clients/tui` and builds into `bin/octobud-tui`:
 
 ```bash
 make build-tui
 ./bin/octobud-tui
 ```
 
-Or open it beside your current pane in [Rex](https://www.superlogical.com/rex):
+Or open it beside your current pane in [Rex](https://www.superlogical.com/rex), from the repository root after `make build-tui`:
 
 ```bash
 rex split --split=right -c "$PWD" -- "$PWD/bin/octobud-tui"
 ```
+
+To run it without building, use `cd clients/tui && go run ./cmd/octobud-tui`.
 
 The terminal uses the same notifications, saved views, and query syntax as the desktop app. It shows a side-by-side preview in wide panes and opens the preview on demand in narrow panes. Use **↑/↓** to navigate, **click either line of a notification** to select it, the **trackpad/mouse wheel** to scroll the content under the pointer (in the list it moves item by item and continues onto the next or previous page), **Space/Shift+Space** or **Page Down/Up** to page through it, **Home/End** to jump to the top/bottom, **Enter** to focus the preview, **Left Arrow**, **Backspace**, or **Esc** to return to notifications, **v** to switch views (press **\*** there to make the highlighted view the one both apps open to), **/** to edit the query, and **?** for triage shortcuts. Press **r** to pick up changes from the running app. Use `--url http://127.0.0.1:8080` for the development backend.
 

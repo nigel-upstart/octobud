@@ -1,6 +1,6 @@
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate generate-api build build-tui run tray-icon build-macos build-macos-unsigned
+.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend format-tui lint lint-backend lint-frontend lint-tui test test-backend test-frontend test-tui test-integration clean generate generate-api build build-tui run tray-icon build-macos build-macos-unsigned
 
 .DEFAULT_GOAL := help
 
@@ -34,12 +34,14 @@ help:
 	@echo ""
 	@echo "Utilities:"
 	@echo "  make format             - Format Go and frontend code"
-	@echo "  make lint               - Lint backend and frontend"
+	@echo "  make lint               - Lint backend, frontend and terminal client"
 	@echo "  make lint-backend       - Lint backend only"
 	@echo "  make lint-frontend      - Lint frontend only"
-	@echo "  make test               - Run backend and frontend tests"
+	@echo "  make lint-tui           - Lint the terminal client only (clients/tui)"
+	@echo "  make test               - Run backend, frontend and terminal client tests"
 	@echo "  make test-backend       - Run backend tests only"
 	@echo "  make test-frontend      - Run frontend tests only"
+	@echo "  make test-tui           - Run terminal client tests only (clients/tui)"
 	@echo "  make test-integration   - Run integration tests"
 	@echo "  make tray-icon          - Regenerate menu bar icon from baby_octo.png"
 	@echo "  make clean              - Remove built binaries"
@@ -86,7 +88,7 @@ frontend-dev:
 dev: backend-dev
 
 
-format: format-backend format-frontend
+format: format-backend format-frontend format-tui
 	@echo ""
 	@echo "✓ All formatting complete!"
 
@@ -99,7 +101,11 @@ format-frontend:
 	@cd frontend && npm run format
 	@echo "✓ Frontend formatting complete"
 
-lint: lint-backend lint-frontend
+format-tui:
+	@echo "Formatting terminal client..."
+	cd clients/tui && gofmt -s -w .
+
+lint: lint-backend lint-frontend lint-tui
 	@echo ""
 	@echo "✓ All linting complete!"
 
@@ -113,7 +119,20 @@ lint-frontend:
 	@cd frontend && npm run lint || (echo "⚠ ESLint found issues" && exit 1)
 	@echo "✓ Frontend linting complete"
 
-test: test-backend test-frontend
+# The terminal client is its own Go module, checked like the backend: only
+# gofmt -s and go vet.
+lint-tui:
+	@echo "Linting terminal client..."
+	@cd clients/tui && unformatted="$$(gofmt -s -l .)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "These files need formatting (run 'make format-tui'):"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
+	cd clients/tui && go vet ./...
+	@echo "✓ Terminal client linting complete"
+
+test: test-backend test-frontend test-tui
 	@echo ""
 	@echo "✓ All tests passed!"
 
@@ -124,6 +143,10 @@ test-backend:
 test-frontend:
 	@echo "Running frontend tests..."
 	cd frontend && npm test
+
+test-tui:
+	@echo "Running terminal client tests..."
+	cd clients/tui && go test ./...
 
 test-integration:
 	@echo "Running integration tests..."
@@ -154,9 +177,11 @@ build: frontend-install
 	@echo ""
 	@echo "Run with: ./bin/octobud"
 
-# Build the terminal client without building frontend assets.
+# Build the terminal client (its own Go module in clients/tui) without
+# building frontend assets.
 build-tui:
-	cd backend && go build -o ../bin/octobud-tui ./cmd/octobud-tui
+	@mkdir -p bin
+	cd clients/tui && go build -o ../../bin/octobud-tui ./cmd/octobud-tui
 
 # Build and run Octobud locally
 run: build
@@ -169,6 +194,7 @@ run: build
 generate:
 	@echo "Generating code..."
 	$(MAKE) -C backend generate
+	cd clients/tui && go generate ./internal/tui/apitypes
 	cd frontend && npm run generate:api
 	@echo "✓ Code generation complete"
 
@@ -176,6 +202,7 @@ generate:
 # and the GUI's TypeScript types from the contract.
 generate-api:
 	$(MAKE) -C backend generate-api
+	cd clients/tui && go generate ./internal/tui/apitypes
 	cd frontend && npm run generate:api
 
 # Regenerate tray icon from baby_octo.png (22x22 for macOS menu bar)

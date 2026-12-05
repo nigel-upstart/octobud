@@ -55,6 +55,8 @@ octobud/
 │   │   └── query/    # Query language parser
 │   └── web/          # Embedded frontend assets
 ├── api/              # OpenAPI contract (generated from backend/internal/api/contract)
+├── clients/
+│   └── tui/          # Terminal inbox, its own Go module (cmd/octobud-tui)
 ├── frontend/         # Svelte 5 + SvelteKit frontend
 │   └── src/
 │       ├── lib/      # Components and utilities
@@ -114,11 +116,12 @@ Open http://localhost:5173 and connect your GitHub account. Choose either OAuth 
 | `make frontend-dev` | Run frontend dev server locally |
 | `make dev` | Run backend locally (alias) |
 | `make build` | Build desktop app binary (macOS) |
+| `make build-tui` | Build the terminal inbox into `bin/octobud-tui` |
 | `make build-macos` | Build signed macOS .app + .pkg installer |
 | `make run` | Build and run locally |
-| `make format` | Format all code (backend and frontend) |
-| `make lint` | Lint all code (backend and frontend) |
-| `make test` | Run all tests (backend and frontend) |
+| `make format` | Format all code (backend, frontend and terminal inbox) |
+| `make lint` | Lint all code (backend, frontend and terminal inbox) |
+| `make test` | Run all tests (backend, frontend and terminal inbox) |
 | `make test-integration` | Run integration tests |
 | `make clean` | Remove built binaries |
 
@@ -215,9 +218,10 @@ make lint      # Check for issues
 Run all tests from the project root:
 
 ```bash
-make test             # Run all tests (backend + frontend)
+make test             # Run all tests (backend + frontend + terminal inbox)
 make test-backend     # Backend only
 make test-frontend    # Frontend only
+make test-tui         # Terminal inbox only (clients/tui)
 make test-integration # Integration tests
 ```
 

@@ -11,7 +11,7 @@ Octobud is a desktop application for managing GitHub notifications. It consists 
 - **Terminal inbox**: `octobud-tui`, a terminal client for a running backend
 - **Desktop Integration**: macOS menu bar integration (via systray)
 
-The application runs as a single binary with an embedded frontend, accessible via a local web interface. Both the GUI and the terminal inbox talk to the backend only over its HTTP/SSE API.
+The application runs as a single binary with an embedded frontend, accessible via a local web interface. Both the GUI and the terminal inbox talk to the backend only over its HTTP/SSE API. The terminal inbox is a separate Go module (`clients/tui`) that doesn't depend on the backend module; a test in it fails if it ever does.
 
 The backend is moving to a hexagonal (ports and adapters) architecture. See
 [ADR 0001](adr/0001-hexagonal-architecture.md) for the layers, dependency
@@ -24,7 +24,6 @@ rules, and migration plan. `internal/architecture` enforces the rules in
 octobud/
 ├── backend/              # Go backend
 │   ├── cmd/octobud/     # Main entry point
-│   ├── cmd/octobud-tui/ # Terminal inbox entry point
 │   ├── internal/
 │   │   ├── api/         # HTTP handlers
 │   │   ├── architecture/ # Import-boundary test (ADR 0001)
@@ -35,9 +34,15 @@ octobud/
 │   │   ├── jobs/        # Background job scheduler
 │   │   ├── query/       # Query language parser/evaluator
 │   │   ├── sync/        # Sync service
-│   │   ├── tray/        # System tray integration
-│   │   └── tui/         # Terminal inbox (HTTP/SSE client)
+│   │   └── tray/        # System tray integration
 │   └── web/             # Embedded frontend assets
+├── api/                 # OpenAPI contract (generated from the backend)
+├── clients/
+│   └── tui/             # Terminal inbox: its own Go module (HTTP/SSE client)
+│       ├── cmd/octobud-tui/          # Entry point
+│       ├── internal/tui/             # Terminal UI
+│       ├── internal/tui/apitypes/    # Types generated from api/openapi.json
+│       └── tools/                    # Pinned code generators (oapi-codegen)
 ├── frontend/            # SvelteKit frontend
 │   └── src/
 │       ├── lib/         # Components and utilities
