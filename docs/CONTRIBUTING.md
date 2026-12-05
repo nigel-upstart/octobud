@@ -120,7 +120,7 @@ Open http://localhost:5173 and connect your GitHub account. Choose either OAuth 
 | `make build-macos` | Build signed macOS .app + .pkg installer |
 | `make run` | Build and run locally |
 | `make format` | Format all code (backend, frontend and terminal inbox) |
-| `make lint` | Lint all code (backend, frontend and terminal inbox) |
+| `make lint` | Lint all code (backend, frontend and terminal inbox); Go code with `gofmt -s`, `go vet` and `strictvet` |
 | `make test` | Run all tests (backend, frontend and terminal inbox) |
 | `make test-integration` | Run integration tests |
 | `make clean` | Remove built binaries |
@@ -195,6 +195,11 @@ make lint      # Check for issues
 ### Go (Backend)
 
 - Follow standard Go conventions
+- `make lint` checks Go code with official tooling only: `gofmt -s`, `go vet`,
+  and `strictvet` (`tools/strictvet`: `go vet`'s analyzers plus stricter
+  official passes such as strict `shadow`, `nilness` and `unusedwrite`) on
+  non-test code. Fix findings in the code; there are no `//nolint`
+  suppressions. See [ADR 0001](adr/0001-hexagonal-architecture.md#formatting-and-vetting).
 - Use meaningful variable and function names
 - Add comments for exported functions
 - Handle errors explicitly

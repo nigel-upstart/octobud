@@ -48,6 +48,8 @@ octobud/
 │   └── src/
 │       ├── lib/         # Components and utilities
 │       └── routes/      # SvelteKit routes
+├── tools/
+│   └── strictvet/       # Strict go vet for make lint: its own Go module
 └── docs/                # Documentation
     └── adr/             # Architecture decision records
 ```

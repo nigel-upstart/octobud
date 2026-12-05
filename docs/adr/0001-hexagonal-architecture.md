@@ -107,13 +107,54 @@ backend module or any of its packages (tests included) depend on it.
 
 ### Formatting and vetting
 
-Go code is checked only with the Go toolchain's own tools: `gofmt -s` for
-formatting and `go vet` (all default analyzers, including the build-tagged
-integration tests). `make format` and `make lint` run them, for the backend
-and for the TUI module, and CI fails on any finding. golangci-lint and its
-third-party formatters (`gofumpt`, `goimports`, `golines`) were removed in
-favor of the official tools. Every refactoring step
-must leave `make lint` clean.
+Go code is checked only with official Go tooling. golangci-lint and its
+third-party formatters (`gofumpt`, `goimports`, `golines`) were removed, and
+so were the `//nolint` directives they read. `make format` and `make lint`
+run the checks for the backend and for the TUI module (`make lint-tui`), and
+CI fails on any finding:
+
+- **`gofmt -s`** for formatting.
+- **`go vet`** with its default analyzers, on all code: tests and the
+  build-tagged integration tests included.
+- **`strictvet`** on non-test code (`-test=false`), including the
+  integration harness's non-test files. `tools/strictvet` is a
+  `multichecker` built from the official `golang.org/x/tools` analysis
+  framework, in its own module so the `golang.org/x/tools` version it pins
+  (v0.53.0) changes neither Go module's dependencies. `make lint` rebuilds
+  it with the current toolchain before running it. It runs:
+  - every analyzer `go vet` runs by default (Go 1.26): `appends`,
+    `asmdecl`, `assign`, `atomic`, `bools`, `buildtag`, `cgocall`,
+    `composites`, `copylocks`, `defers`, `directive`, `errorsas`,
+    `framepointer`, `hostport`, `httpresponse`, `ifaceassert`,
+    `loopclosure`, `lostcancel`, `nilfunc`, `printf`, `shift`,
+    `sigchanyzer`, `slog`, `stdmethods`, `stdversion`, `stringintconv`,
+    `structtag`, `testinggoroutine`, `tests`, `timeformat`, `unmarshal`,
+    `unreachable`, `unsafeptr`, `unusedresult` (default functions),
+    `waitgroup`;
+  - stricter passes `go vet` leaves off: `shadow` with `strict=true`,
+    `nilness`, `unusedwrite`, `sortslice`, `sqlrowserr`, `scannererr`,
+    `deepequalerrors`, `reflectvaluecompare`, `atomicalign`, `httpmux`,
+    `gofixdirective`.
+
+  Not enabled:
+  - **`fieldalignment`.** It asks for struct fields to be reordered to save
+    padding. Field order is the JSON key order of API responses and of the
+    generated `api/openapi.json`, so following it churns the contract and
+    the clients without finding a correctness bug.
+  - `modernize` and `inline`, which suggest rewrites rather than report
+    mistakes (that's `go fix`'s job); `findcall` and `pkgfact`, which are
+    examples; `usesgenerics`, which only computes facts.
+
+  Diagnostics in generated files (a `Code generated ... DO NOT EDIT.`
+  header, such as sqlc's queries) are dropped, since only the generator
+  could fix them; `go vet` still checks those files.
+
+Findings are fixed in the code, not suppressed: there are no `//nolint`-style
+comments, and an analyzer's false positive is answered by restructuring the
+code. Turning `strictvet` on found 133 `shadow` findings (131 shadowed `err`,
+2 shadowed `ok`) and 1 `scannererr` finding; they were fixed by reusing the
+enclosing variable or giving the inner one its own name, without changing
+behavior. Every change must leave `make lint` clean.
 
 ## Migration plan
 
@@ -130,8 +171,10 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters (done; see [Job queue](#job-queue)). |
 | `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist (done; see [Composition root](#composition-root)). |
 | `tui-module` | Move the TUI into its own Go module (done: `clients/tui`; see [Enforcement](#enforcement)). |
+| `strict-vet` | Vet non-test code with `go vet`'s analyzers plus stricter official passes; fix every finding; remove `//nolint` (done; see [Formatting and vetting](#formatting-and-vetting)). |
 
-`api-contract`, `domain-types`, and `github-port` can proceed in parallel.
+All steps are done, and the refactor is complete. The sections below record
+what each step did and what it left open.
 
 ## API contract
 
