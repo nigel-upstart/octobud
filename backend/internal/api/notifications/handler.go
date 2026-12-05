@@ -22,6 +22,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/changes"
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
+	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
 	timelinesvc "github.com/octobud-hq/octobud/backend/internal/core/timeline"
@@ -44,7 +45,7 @@ type Handler struct {
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
 	prLifecycle   pullRequestLifecycleRefresh
-	prActions     pullRequestActions
+	prActions     pullrequest.GitHubActions
 	changes       *changes.Notifier
 }
 
@@ -73,7 +74,7 @@ func New(
 		scheduler:     scheduler,
 		authSvc:       authSvc,
 	}
-	if actions, ok := githubClient.(pullRequestActions); ok {
+	if actions, ok := githubClient.(pullrequest.GitHubActions); ok {
 		h.prActions = actions
 	}
 	return h

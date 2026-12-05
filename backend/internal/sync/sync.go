@@ -26,8 +26,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
@@ -336,13 +336,13 @@ func (s *Service) ProcessNotification(
 		subjectFetchedAt = models.SQLNullTime(&fetched)
 	} else if fetchErr != nil {
 		// Check if error is retriable - if so, return error to trigger job retry
-		if github.IsRetriableError(fetchErr) {
+		if retry.IsRetriable(fetchErr) {
 			fields := []zap.Field{
 				zap.String("githubID", thread.ID),
 				zap.String("subjectURL", thread.Subject.URL),
 				zap.Error(fetchErr),
 			}
-			if retryDelay := github.GetRetryDelayFromError(fetchErr); retryDelay != nil {
+			if retryDelay := retry.Delay(fetchErr); retryDelay != nil {
 				fields = append(fields, zap.Duration("serverRetryAfter", *retryDelay))
 			}
 			s.logger.Warn("failed to fetch subject data (retriable error, will retry)", fields...)
@@ -375,12 +375,12 @@ func (s *Service) ProcessNotification(
 	var subjectStateReason sql.NullString
 	var subjectDraft sql.NullBool
 	if subjectPayload.Valid {
-		authorLogin, authorID = github.ExtractAuthorFromSubject(subjectPayload.RawMessage)
-		subjectNumber = github.ExtractSubjectNumber(subjectPayload.RawMessage)
-		subjectState = github.ExtractSubjectState(subjectPayload.RawMessage)
-		subjectMerged = github.ExtractSubjectMerged(subjectPayload.RawMessage)
-		subjectStateReason = github.ExtractSubjectStateReason(subjectPayload.RawMessage)
-		subjectDraft = github.ExtractSubjectDraft(subjectPayload.RawMessage)
+		authorLogin, authorID = ExtractAuthorFromSubject(subjectPayload.RawMessage)
+		subjectNumber = ExtractSubjectNumber(subjectPayload.RawMessage)
+		subjectState = ExtractSubjectState(subjectPayload.RawMessage)
+		subjectMerged = ExtractSubjectMerged(subjectPayload.RawMessage)
+		subjectStateReason = ExtractSubjectStateReason(subjectPayload.RawMessage)
+		subjectDraft = ExtractSubjectDraft(subjectPayload.RawMessage)
 	}
 
 	// Upsert notification
@@ -473,13 +473,13 @@ func (s *Service) replaceMetadataFromSubject(
 func extractNotificationMetadata(subjectJSON json.RawMessage) db.NotificationMetadata {
 	var metadata db.NotificationMetadata
 
-	for _, l := range github.ExtractSubjectLabels(subjectJSON) {
+	for _, l := range ExtractSubjectLabels(subjectJSON) {
 		metadata.Labels = append(
 			metadata.Labels,
 			db.NotificationLabel{Name: l.Name, Color: l.Color},
 		)
 	}
-	for _, a := range github.ExtractSubjectAssignees(subjectJSON) {
+	for _, a := range ExtractSubjectAssignees(subjectJSON) {
 		metadata.Assignees = append(
 			metadata.Assignees,
 			db.NotificationAssignee{Login: a.Login, GithubID: a.GithubID, AvatarURL: a.AvatarURL},
@@ -488,7 +488,7 @@ func extractNotificationMetadata(subjectJSON json.RawMessage) db.NotificationMet
 	// Note: reviewers are NOT populated here. For PRs, they are populated separately
 	// via mergeReviewers() which combines requested_reviewers with the reviews API.
 	// For non-PR subjects, there are no reviewers.
-	for _, t := range github.ExtractSubjectTeamReviewers(subjectJSON) {
+	for _, t := range ExtractSubjectTeamReviewers(subjectJSON) {
 		metadata.TeamReviewers = append(
 			metadata.TeamReviewers,
 			db.NotificationTeamReviewer{Slug: t.Slug, GithubID: t.GithubID},
@@ -536,7 +536,7 @@ func mergeReviewers(
 	}
 
 	// Get requested reviewers from subject_raw
-	requested := github.ExtractSubjectReviewers(subjectJSON)
+	requested := ExtractSubjectReviewers(subjectJSON)
 
 	// Merge: requested reviewers override with "pending" status,
 	// but preserve avatar URL from the reviews API if the requested data doesn't have one.
@@ -590,7 +590,7 @@ func (s *Service) fetchAndMergeReviewers(
 	subjectURL string,
 	subjectJSON json.RawMessage,
 ) []db.NotificationReviewer {
-	info, err := github.ExtractSubjectInfo(subjectURL, subjectJSON)
+	info, err := ExtractSubjectInfo(subjectURL, subjectJSON)
 	if err != nil {
 		s.logger.Debug("could not extract subject info for reviews fetch", zap.Error(err))
 		return requestedReviewersAsPending(subjectJSON)
@@ -622,7 +622,7 @@ func (s *Service) fetchAndMergeReviewers(
 
 // requestedReviewersAsPending returns requested reviewers with "pending" status as a fallback.
 func requestedReviewersAsPending(subjectJSON json.RawMessage) []db.NotificationReviewer {
-	requested := github.ExtractSubjectReviewers(subjectJSON)
+	requested := ExtractSubjectReviewers(subjectJSON)
 	result := make([]db.NotificationReviewer, 0, len(requested))
 	for _, r := range requested {
 		result = append(result, db.NotificationReviewer{
@@ -645,7 +645,7 @@ func (s *Service) upsertPullRequestFromSubject(
 	repoID int64,
 	subjectJSON json.RawMessage,
 ) (*db.PullRequest, error) {
-	prData, err := github.ExtractPullRequestData(subjectJSON)
+	prData, err := ExtractPullRequestData(subjectJSON)
 	if err != nil {
 		s.logger.Error("failed to extract pull request data", zap.Error(err))
 		return nil, errors.Join(ErrFailedToExtractPullRequestData, err)
@@ -784,15 +784,15 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	// Use existing title as default; override if fresh subject data has one
 	subjectTitle := notification.SubjectTitle
 	if subjectPayload.Valid {
-		if extracted := github.ExtractSubjectTitle(subjectPayload.RawMessage); extracted.Valid {
+		if extracted := ExtractSubjectTitle(subjectPayload.RawMessage); extracted.Valid {
 			subjectTitle = extracted.String
 		}
-		authorLogin, authorID = github.ExtractAuthorFromSubject(subjectPayload.RawMessage)
-		subjectNumber = github.ExtractSubjectNumber(subjectPayload.RawMessage)
-		subjectState = github.ExtractSubjectState(subjectPayload.RawMessage)
-		subjectMerged = github.ExtractSubjectMerged(subjectPayload.RawMessage)
-		subjectStateReason = github.ExtractSubjectStateReason(subjectPayload.RawMessage)
-		subjectDraft = github.ExtractSubjectDraft(subjectPayload.RawMessage)
+		authorLogin, authorID = ExtractAuthorFromSubject(subjectPayload.RawMessage)
+		subjectNumber = ExtractSubjectNumber(subjectPayload.RawMessage)
+		subjectState = ExtractSubjectState(subjectPayload.RawMessage)
+		subjectMerged = ExtractSubjectMerged(subjectPayload.RawMessage)
+		subjectStateReason = ExtractSubjectStateReason(subjectPayload.RawMessage)
+		subjectDraft = ExtractSubjectDraft(subjectPayload.RawMessage)
 	}
 
 	// Update the notification with the fresh subject data

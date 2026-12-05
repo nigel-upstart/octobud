@@ -17,38 +17,9 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
-
-// ErrAutoMergeUnavailable indicates that a PR could not be merged immediately
-// and GitHub cannot enable auto-merge for it.
-var ErrAutoMergeUnavailable = errors.New("github: auto-merge unavailable")
-
-// ErrMergeQueueUnavailable reports a queue rejection without bypassing its policy.
-var ErrMergeQueueUnavailable = errors.New("github: merge queue unavailable")
-
-// PullRequestMergeResult describes the change made by MergeOrEnableAutoMerge.
-type PullRequestMergeResult struct {
-	Merged           bool
-	AutoMergeEnabled bool
-	Queued           bool
-	AlreadyQueued    bool
-}
-
-// Result is the API/TUI outcome, not a promise that an asynchronous merge finished.
-func (r PullRequestMergeResult) Result() string {
-	switch {
-	case r.AlreadyQueued:
-		return "already_queued"
-	case r.Queued:
-		return "queued"
-	case r.Merged:
-		return "merged"
-	case r.AutoMergeEnabled:
-		return "auto_merge_enabled"
-	default:
-		return "merge_requested"
-	}
-}
 
 // ApprovePullRequest submits an approving review for a pull request.
 func (c *clientImpl) ApprovePullRequest(ctx context.Context, owner, repo string, number int) error {
@@ -77,27 +48,27 @@ func (c *clientImpl) MergeOrEnableAutoMerge(
 	ctx context.Context,
 	owner, repo string,
 	number int,
-) (PullRequestMergeResult, error) {
+) (models.PullRequestMergeResult, error) {
 	metadata, err := c.pullRequestMergeMetadata(ctx, owner, repo, number)
 	if err != nil {
-		return PullRequestMergeResult{}, err
+		return models.PullRequestMergeResult{}, err
 	}
 	if *metadata.InQueue {
-		return PullRequestMergeResult{AlreadyQueued: true}, nil
+		return models.PullRequestMergeResult{AlreadyQueued: true}, nil
 	}
 	if *metadata.QueueEnabled {
 		return c.queuePullRequest(ctx, metadata)
 	}
 	method, err := c.pullRequestMergeMethod(ctx, owner, repo)
 	if err != nil {
-		return PullRequestMergeResult{}, err
+		return models.PullRequestMergeResult{}, err
 	}
 	payload, err := json.Marshal(struct {
 		Method string `json:"merge_method"`
 		SHA    string `json:"sha"`
 	}{Method: method, SHA: metadata.HeadOID})
 	if err != nil {
-		return PullRequestMergeResult{}, err
+		return models.PullRequestMergeResult{}, err
 	}
 	err = c.restPullRequestAction(
 		ctx,
@@ -110,17 +81,17 @@ func (c *clientImpl) MergeOrEnableAutoMerge(
 		http.StatusOK,
 	)
 	if err == nil {
-		return PullRequestMergeResult{Merged: true}, nil
+		return models.PullRequestMergeResult{Merged: true}, nil
 	}
 
 	var apiErr *APIError
 	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusMethodNotAllowed {
-		return PullRequestMergeResult{}, err
+		return models.PullRequestMergeResult{}, err
 	}
 	if err := c.enablePullRequestAutoMerge(ctx, owner, repo, number, method); err != nil {
-		return PullRequestMergeResult{}, err
+		return models.PullRequestMergeResult{}, err
 	}
-	return PullRequestMergeResult{AutoMergeEnabled: true}, nil
+	return models.PullRequestMergeResult{AutoMergeEnabled: true}, nil
 }
 
 const (
@@ -170,7 +141,7 @@ func (c *clientImpl) pullRequestMergeMetadata(
 
 func (c *clientImpl) queuePullRequest(
 	ctx context.Context, pr *pullRequestMergeMetadata,
-) (PullRequestMergeResult, error) {
+) (models.PullRequestMergeResult, error) {
 	if pr.MergeStatus != "CLEAN" && pr.MergeStatus != "UNSTABLE" {
 		// GitHub's merge-when-ready schedules entry once branch requirements pass.
 		// Do not specify a method: the queue owns its merge strategy.
@@ -190,20 +161,20 @@ func (c *clientImpl) queuePullRequest(
 			map[string]interface{}{"id": pr.ID},
 			&result,
 		); err != nil {
-			return PullRequestMergeResult{}, fmt.Errorf(
+			return models.PullRequestMergeResult{}, fmt.Errorf(
 				"%w: cannot schedule entry: %v",
-				ErrMergeQueueUnavailable,
+				models.ErrMergeQueueUnavailable,
 				err,
 			)
 		}
 		if result.Enable == nil || result.Enable.PullRequest == nil ||
 			result.Enable.PullRequest.ID != pr.ID {
-			return PullRequestMergeResult{}, fmt.Errorf(
+			return models.PullRequestMergeResult{}, fmt.Errorf(
 				"%w: scheduling was not confirmed",
-				ErrMergeQueueUnavailable,
+				models.ErrMergeQueueUnavailable,
 			)
 		}
-		return PullRequestMergeResult{AutoMergeEnabled: true}, nil
+		return models.PullRequestMergeResult{AutoMergeEnabled: true}, nil
 	}
 	mutation := `mutation EnqueuePullRequest($id: ID!, $head: GitObjectID!) {
 		enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $head}) {
@@ -221,19 +192,19 @@ func (c *clientImpl) queuePullRequest(
 		"id": pr.ID, "head": pr.HeadOID,
 	}, &result); err != nil {
 		// Never fall back to a direct merge: that could bypass the queue.
-		return PullRequestMergeResult{}, fmt.Errorf(
+		return models.PullRequestMergeResult{}, fmt.Errorf(
 			"%w: cannot enqueue: %v",
-			ErrMergeQueueUnavailable,
+			models.ErrMergeQueueUnavailable,
 			err,
 		)
 	}
 	if result.Enqueue == nil || result.Enqueue.Entry == nil || result.Enqueue.Entry.ID == "" {
-		return PullRequestMergeResult{}, fmt.Errorf(
+		return models.PullRequestMergeResult{}, fmt.Errorf(
 			"%w: entry was not confirmed",
-			ErrMergeQueueUnavailable,
+			models.ErrMergeQueueUnavailable,
 		)
 	}
-	return PullRequestMergeResult{Queued: true}, nil
+	return models.PullRequestMergeResult{Queued: true}, nil
 }
 
 // pullRequestMergeMethod preserves GitHub's merge-commit default when allowed,
@@ -358,10 +329,10 @@ func (c *clientImpl) enablePullRequestAutoMerge(
 	if err := c.graphQL(ctx, query, map[string]interface{}{
 		mergeOwnerVariable: owner, mergeRepoVariable: repo, mergeNumberVariable: number,
 	}, &lookup); err != nil {
-		return fmt.Errorf("%w: %v", ErrAutoMergeUnavailable, err)
+		return fmt.Errorf("%w: %v", models.ErrAutoMergeUnavailable, err)
 	}
 	if lookup.Repository.PullRequest == nil || lookup.Repository.PullRequest.ID == "" {
-		return fmt.Errorf("%w: pull request not found", ErrAutoMergeUnavailable)
+		return fmt.Errorf("%w: pull request not found", models.ErrAutoMergeUnavailable)
 	}
 	if lookup.Repository.PullRequest.AutoMergeRequest != nil {
 		return nil
@@ -379,7 +350,7 @@ func (c *clientImpl) enablePullRequestAutoMerge(
 		},
 		nil,
 	); err != nil {
-		return fmt.Errorf("%w: %v", ErrAutoMergeUnavailable, err)
+		return fmt.Errorf("%w: %v", models.ErrAutoMergeUnavailable, err)
 	}
 	return nil
 }
@@ -436,11 +407,6 @@ func (c *clientImpl) graphQL(
 	return nil
 }
 
-// ErrDraftStateUnchanged reports a :ready or :draft request that doesn't apply
-// to the pull request's current state (already ready, already a draft, or not
-// open). Nothing is changed on GitHub.
-var ErrDraftStateUnchanged = errors.New("github: pull request draft state unchanged")
-
 // SetPullRequestDraft marks a draft pull request ready for review (draft false)
 // or converts a ready one back to a draft (draft true). It checks the current
 // state first so it never sends a mutation that doesn't apply.
@@ -473,11 +439,11 @@ func (c *clientImpl) SetPullRequestDraft(
 	}
 	switch {
 	case pr.State != pullRequestOpen:
-		return fmt.Errorf("%w: pull request is not open", ErrDraftStateUnchanged)
+		return fmt.Errorf("%w: pull request is not open", models.ErrDraftStateUnchanged)
 	case draft && *pr.IsDraft:
-		return fmt.Errorf("%w: pull request is already a draft", ErrDraftStateUnchanged)
+		return fmt.Errorf("%w: pull request is already a draft", models.ErrDraftStateUnchanged)
 	case !draft && !*pr.IsDraft:
-		return fmt.Errorf("%w: pull request is already ready for review", ErrDraftStateUnchanged)
+		return fmt.Errorf("%w: pull request is already ready for review", models.ErrDraftStateUnchanged)
 	}
 
 	mutation := `mutation MarkReadyForReview($id: ID!) {

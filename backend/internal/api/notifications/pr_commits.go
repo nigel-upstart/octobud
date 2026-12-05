@@ -26,7 +26,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
-	"github.com/octobud-hq/octobud/backend/internal/github"
+	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
 // PRCommitAuthor represents a commit author for the pr-commits response.
@@ -88,7 +88,7 @@ func (h *Handler) handleGetPRCommits(
 		subjectRaw = notification.SubjectRaw.RawMessage
 	}
 
-	subjectInfo, err := github.ExtractSubjectInfo(subjectURL, subjectRaw)
+	subjectInfo, err := sync.ExtractSubjectInfo(subjectURL, subjectRaw)
 	if err != nil {
 		h.logger.Error(
 			"failed to parse subject info for pr commits",

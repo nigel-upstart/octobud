@@ -29,8 +29,8 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/models"
+	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
 func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a complex function
@@ -113,7 +113,7 @@ func (h *Handler) handleGetNotificationTimeline( //nolint:gocyclo // This is a c
 		subjectRaw = notification.SubjectRaw.RawMessage
 	}
 
-	subjectInfo, err := github.ExtractSubjectInfo(subjectURL, subjectRaw)
+	subjectInfo, err := sync.ExtractSubjectInfo(subjectURL, subjectRaw)
 	if err != nil {
 		h.logger.Error(
 			"failed to parse subject info",

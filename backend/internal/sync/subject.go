@@ -13,7 +13,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package github
+package sync
+
+// This file parses GitHub REST subject payloads (pull requests, issues,
+// discussions), as fetched and as stored in subject_raw, into the values sync
+// persists.
 
 import (
 	"database/sql"

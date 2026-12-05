@@ -28,9 +28,10 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
+	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 const (
@@ -110,7 +111,7 @@ func (h *Handler) handleRefreshPullRequestLifecycles(w http.ResponseWriter, r *h
 	}
 	var input PullRequestLifecycleRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&input); err != nil ||
-		len(input.IDs) == 0 || len(input.IDs) > github.MaxPullRequestLifecycleBatch {
+		len(input.IDs) == 0 || len(input.IDs) > models.MaxPullRequestLifecycleBatch {
 		helpers.WriteError(w, http.StatusBadRequest, "expected 1–30 GitHub notification IDs")
 		return
 	}
@@ -205,7 +206,7 @@ func (h *Handler) refreshPullRequestLifecycles(
 	gate.nextRequest = time.Now().Add(lifecycleMinGap)
 	if err != nil {
 		delay := time.Minute
-		if suggested := github.GetRetryDelayFromError(err); suggested != nil {
+		if suggested := retry.Delay(err); suggested != nil {
 			delay = max(delay, *suggested)
 		}
 		gate.nextRequest = time.Now().Add(delay)

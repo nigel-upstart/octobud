@@ -14,7 +14,6 @@ import (
 	reflect "reflect"
 	time "time"
 
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	types "github.com/octobud-hq/octobud/backend/internal/github/types"
 	sync "github.com/octobud-hq/octobud/backend/internal/sync"
 	gomock "go.uber.org/mock/gomock"
@@ -205,7 +204,7 @@ func (mr *MockSyncOperationsMockRecorder) UpdateSyncStateAfterProcessingWithInit
 }
 
 // WithClient mocks base method.
-func (m *MockSyncOperations) WithClient(client githubinterfaces.Client) sync.SyncOperations {
+func (m *MockSyncOperations) WithClient(client sync.GitHubClient) sync.SyncOperations {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "WithClient", client)
 	ret0, _ := ret[0].(sync.SyncOperations)

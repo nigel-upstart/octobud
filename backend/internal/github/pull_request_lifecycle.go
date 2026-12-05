@@ -26,20 +26,18 @@ import (
 	"strings"
 
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // pullRequestOpen is GitHub GraphQL's PullRequestState for open pull requests.
 const pullRequestOpen = "OPEN"
-
-// MaxPullRequestLifecycleBatch bounds the amount of GitHub work per refresh.
-const MaxPullRequestLifecycleBatch = 30
 
 //nolint:gocyclo // Bounded GraphQL batch construction and partial-result decoding stay together.
 func (c *clientImpl) FetchPullRequestLifecycles(
 	ctx context.Context,
 	refs []types.PullRequestRef,
 ) (map[types.PullRequestRef]types.PullRequestLifecycle, error) {
-	if len(refs) == 0 || len(refs) > MaxPullRequestLifecycleBatch {
+	if len(refs) == 0 || len(refs) > models.MaxPullRequestLifecycleBatch {
 		return nil, errors.New("github: invalid pull request lifecycle batch size")
 	}
 

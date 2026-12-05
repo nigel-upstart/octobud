@@ -28,8 +28,8 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
 // ReviewCommentsResponse is the response structure for the review comments endpoint.
@@ -84,7 +84,7 @@ func (h *Handler) handleGetReviewComments(
 		subjectRaw = notification.SubjectRaw.RawMessage
 	}
 
-	subjectInfo, err := github.ExtractSubjectInfo(subjectURL, subjectRaw)
+	subjectInfo, err := sync.ExtractSubjectInfo(subjectURL, subjectRaw)
 	if err != nil {
 		h.logger.Error(
 			"failed to parse subject info for review comments",

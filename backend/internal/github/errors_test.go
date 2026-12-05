@@ -17,150 +17,13 @@ package github
 
 import (
 	"errors"
-	"net"
-	"net/url"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 )
-
-func TestIsRetriableError(t *testing.T) {
-	tests := []struct {
-		name     string
-		err      error
-		expected bool
-	}{
-		{
-			name:     "nil error is not retriable",
-			err:      nil,
-			expected: false,
-		},
-		{
-			name:     "network timeout is retriable",
-			err:      &net.OpError{Err: &timeoutError{}},
-			expected: true,
-		},
-		{
-			name:     "connection refused is retriable",
-			err:      &net.OpError{Err: syscall.ECONNREFUSED},
-			expected: true,
-		},
-		{
-			name:     "URL error wrapping timeout is retriable",
-			err:      &url.Error{Err: &timeoutError{}},
-			expected: true,
-		},
-		{
-			name:     "URL error wrapping network error is retriable",
-			err:      &url.Error{Err: errors.New("connection refused")},
-			expected: true,
-		},
-		{
-			name:     "HTTP 429 rate limit is retriable",
-			err:      errors.New("github: subject status 429: rate limit exceeded"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 500 server error is retriable",
-			err:      errors.New("github: subject status 500: internal server error"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 502 bad gateway is retriable",
-			err:      errors.New("github: subject status 502: bad gateway"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 503 service unavailable is retriable",
-			err:      errors.New("github: subject status 503: service unavailable"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 504 gateway timeout is retriable",
-			err:      errors.New("github: subject status 504: gateway timeout"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 408 request timeout is retriable",
-			err:      errors.New("github: subject status 408: request timeout"),
-			expected: true,
-		},
-		{
-			name:     "HTTP 403 forbidden is not retriable",
-			err:      errors.New("github: subject status 403: forbidden"),
-			expected: false,
-		},
-		{
-			name:     "HTTP 404 not found is not retriable",
-			err:      errors.New("github: subject status 404: not found"),
-			expected: false,
-		},
-		{
-			name:     "HTTP 401 unauthorized is not retriable",
-			err:      errors.New("github: subject status 401: unauthorized"),
-			expected: false,
-		},
-		{
-			name:     "HTTP 400 bad request is not retriable",
-			err:      errors.New("github: subject status 400: bad request"),
-			expected: false,
-		},
-		{
-			name:     "HTTP 422 unprocessable entity is not retriable",
-			err:      errors.New("github: subject status 422: unprocessable entity"),
-			expected: false,
-		},
-		{
-			name:     "error without status code defaults to retriable",
-			err:      errors.New("some network error"),
-			expected: true,
-		},
-		{
-			name:     "malformed error message defaults to retriable",
-			err:      errors.New("github: subject status abc: invalid"),
-			expected: true,
-		},
-		{
-			name:     "URL error wrapping network error is retriable",
-			err:      &url.Error{Err: &net.OpError{Err: syscall.ECONNREFUSED}},
-			expected: true,
-		},
-		{
-			name:     "URL error wrapping timeout is retriable",
-			err:      &url.Error{Err: &timeoutError{}},
-			expected: true,
-		},
-		{
-			name:     "any 5xx error is retriable",
-			err:      errors.New("github: subject status 507: insufficient storage"),
-			expected: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := IsRetriableError(tt.err)
-			require.Equal(
-				t,
-				tt.expected,
-				result,
-				"IsRetriableError(%v) = %v, want %v",
-				tt.err,
-				result,
-				tt.expected,
-			)
-		})
-	}
-}
-
-// timeoutError is a simple error that implements net.Error with Timeout() returning true
-type timeoutError struct{}
-
-func (e *timeoutError) Error() string   { return "timeout" }
-func (e *timeoutError) Timeout() bool   { return true }
-func (e *timeoutError) Temporary() bool { return false }
 
 func TestAPIError_Error(t *testing.T) {
 	err := &APIError{
@@ -170,7 +33,7 @@ func TestAPIError_Error(t *testing.T) {
 	require.Equal(t, "github: API status 429: rate limit exceeded", err.Error())
 }
 
-func TestAPIError_GetRetryDelay(t *testing.T) {
+func TestAPIError_RetryDelay(t *testing.T) {
 	t.Run("prefers RetryAfter when set", func(t *testing.T) {
 		// Use a far-future RateLimitReset to avoid timing sensitivity
 		futureReset := time.Now().Add(10 * time.Minute)
@@ -180,7 +43,7 @@ func TestAPIError_GetRetryDelay(t *testing.T) {
 			RetryAfter:     durationPtr(60 * time.Second),
 			RateLimitReset: &futureReset,
 		}
-		result := err.GetRetryDelay()
+		result := err.RetryDelay()
 		require.NotNil(t, result)
 		require.Equal(t, 60*time.Second, *result)
 	})
@@ -193,7 +56,7 @@ func TestAPIError_GetRetryDelay(t *testing.T) {
 			Message:        "rate limited",
 			RateLimitReset: &futureReset,
 		}
-		result := err.GetRetryDelay()
+		result := err.RetryDelay()
 		require.NotNil(t, result)
 		// Allow for up to 10 seconds of test execution time
 		require.True(t, *result > 4*time.Minute+50*time.Second && *result <= 5*time.Minute,
@@ -205,7 +68,7 @@ func TestAPIError_GetRetryDelay(t *testing.T) {
 			StatusCode: 500,
 			Message:    "server error",
 		}
-		require.Nil(t, err.GetRetryDelay())
+		require.Nil(t, err.RetryDelay())
 	})
 
 	t.Run("returns nil when RateLimitReset is in the past", func(t *testing.T) {
@@ -216,7 +79,7 @@ func TestAPIError_GetRetryDelay(t *testing.T) {
 			Message:        "rate limited",
 			RateLimitReset: &pastReset,
 		}
-		require.Nil(t, err.GetRetryDelay())
+		require.Nil(t, err.RetryDelay())
 	})
 }
 
@@ -281,7 +144,7 @@ func TestAPIError_IsServerError(t *testing.T) {
 	}
 }
 
-func TestGetRetryDelayFromError(t *testing.T) {
+func TestRetryDelayFromAPIError(t *testing.T) {
 	retryDuration := 30 * time.Second
 
 	tests := []struct {
@@ -322,7 +185,7 @@ func TestGetRetryDelayFromError(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := GetRetryDelayFromError(tt.err)
+			result := retry.Delay(tt.err)
 			if tt.expectNil {
 				require.Nil(t, result)
 			} else {
@@ -333,7 +196,7 @@ func TestGetRetryDelayFromError(t *testing.T) {
 	}
 }
 
-func TestIsRetriableError_WithAPIError(t *testing.T) {
+func TestIsRetriable_WithAPIError(t *testing.T) {
 	// Fixed time for tests that only check nil vs non-nil
 	anyTime := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 
@@ -381,7 +244,7 @@ func TestIsRetriableError_WithAPIError(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.expected, IsRetriableError(tt.err))
+			require.Equal(t, tt.expected, retry.IsRetriable(tt.err))
 		})
 	}
 }

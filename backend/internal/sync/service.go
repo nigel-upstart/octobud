@@ -18,6 +18,7 @@ package sync
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"go.uber.org/zap"
@@ -27,9 +28,31 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
 	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
 )
+
+// GitHubClient is the GitHub port sync depends on. The GitHub adapter
+// (internal/github) implements it; tests use fakes or the generated client mock.
+type GitHubClient interface {
+	// FetchNotifications retrieves notification threads updated between since
+	// and before (nil = unbounded); unreadOnly limits the fetch to unread threads.
+	FetchNotifications(
+		ctx context.Context,
+		since *time.Time,
+		before *time.Time,
+		unreadOnly bool,
+	) ([]types.NotificationThread, error)
+	// FetchSubjectRaw retrieves the raw JSON of a notification subject. Failures
+	// should describe themselves through the retry package's StatusError and
+	// DelayHint interfaces so sync can tell transient failures from permanent ones.
+	FetchSubjectRaw(ctx context.Context, subjectURL string) (json.RawMessage, error)
+	// FetchPullRequestReviews retrieves one page of reviews for a pull request.
+	FetchPullRequestReviews(
+		ctx context.Context,
+		owner, repo string,
+		number, perPage, page int,
+	) ([]types.PullRequestReview, error)
+}
 
 // SyncContext contains ALL state needed for a sync operation.
 // It's computed once at the start of a sync job via GetSyncContext().
@@ -124,14 +147,14 @@ type SyncOperations interface {
 	IsInitialSyncComplete(ctx context.Context, userID string) (bool, error)
 
 	// WithClient returns a copy with a different GitHub client (for multi-tenant)
-	WithClient(client githubinterfaces.Client) SyncOperations
+	WithClient(client GitHubClient) SyncOperations
 }
 
 // Service coordinates fetching notifications from GitHub and persisting them.
 type Service struct {
 	logger              *zap.Logger
 	clock               func() time.Time
-	client              githubinterfaces.Client
+	client              GitHubClient
 	syncStateService    syncstate.SyncStateService
 	repositoryService   repository.RepositoryService
 	pullRequestService  pullrequest.PullRequestService
@@ -143,7 +166,7 @@ type Service struct {
 func NewService(
 	logger *zap.Logger,
 	clock func() time.Time,
-	client githubinterfaces.Client,
+	client GitHubClient,
 	syncStateService syncstate.SyncStateService,
 	repositoryService repository.RepositoryService,
 	pullRequestService pullrequest.PullRequestService,
@@ -164,7 +187,7 @@ func NewService(
 
 // WithClient returns a copy of the service with a different GitHub client.
 // This is used for multi-tenant scenarios where each user has their own token.
-func (s *Service) WithClient(client githubinterfaces.Client) SyncOperations {
+func (s *Service) WithClient(client GitHubClient) SyncOperations {
 	return &Service{
 		logger:              s.logger,
 		clock:               s.clock,
@@ -178,6 +201,6 @@ func (s *Service) WithClient(client githubinterfaces.Client) SyncOperations {
 }
 
 // GitHubClient returns the GitHub client used by this service.
-func (s *Service) GitHubClient() githubinterfaces.Client {
+func (s *Service) GitHubClient() GitHubClient {
 	return s.client
 }

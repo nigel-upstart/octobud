@@ -26,9 +26,9 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/core/auth"
+	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/jobs/handlers"
 	coresync "github.com/octobud-hq/octobud/backend/internal/sync"
 )
@@ -460,7 +460,7 @@ func (s *SQLiteScheduler) notificationWorker(ctx context.Context, workerID int) 
 				zap.Int("attempt", job.Attempts),
 				zap.Error(err),
 			}
-			if retryDelay := github.GetRetryDelayFromError(err); retryDelay != nil {
+			if retryDelay := retry.Delay(err); retryDelay != nil {
 				minDelay = *retryDelay
 				fields = append(fields, zap.Duration("serverRetryDelay", minDelay))
 			}

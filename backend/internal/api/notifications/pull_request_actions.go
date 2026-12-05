@@ -19,23 +19,11 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
+	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
-
-// pullRequestActions is intentionally separate from githubinterfaces.Client so
-// existing read-only clients remain valid. The desktop client implements it.
-type pullRequestActions interface {
-	ApprovePullRequest(context.Context, string, string, int) error
-	MergeOrEnableAutoMerge(
-		context.Context,
-		string,
-		string,
-		int,
-	) (github.PullRequestMergeResult, error)
-	SetPullRequestDraft(ctx context.Context, owner, repo string, number int, draft bool) error
-}
 
 type PullRequestActionResponse struct {
 	Result string `json:"result"`
@@ -45,7 +33,7 @@ func (h *Handler) handleApprovePullRequest(w http.ResponseWriter, r *http.Reques
 	h.handlePullRequestAction(
 		w,
 		r,
-		func(ctx context.Context, actions pullRequestActions, ref types.PullRequestRef) (string, error) {
+		func(ctx context.Context, actions pullrequest.GitHubActions, ref types.PullRequestRef) (string, error) {
 			return "approved", actions.ApprovePullRequest(ctx, ref.Owner, ref.Repo, ref.Number)
 		},
 	)
@@ -55,7 +43,7 @@ func (h *Handler) handleMergePullRequest(w http.ResponseWriter, r *http.Request)
 	h.handlePullRequestAction(
 		w,
 		r,
-		func(ctx context.Context, actions pullRequestActions, ref types.PullRequestRef) (string, error) {
+		func(ctx context.Context, actions pullrequest.GitHubActions, ref types.PullRequestRef) (string, error) {
 			result, err := actions.MergeOrEnableAutoMerge(ctx, ref.Owner, ref.Repo, ref.Number)
 			return result.Result(), err
 		},
@@ -78,7 +66,7 @@ func (h *Handler) handleDraftChange(w http.ResponseWriter, r *http.Request, draf
 	h.handlePullRequestAction(
 		w,
 		r,
-		func(ctx context.Context, actions pullRequestActions, ref types.PullRequestRef) (string, error) {
+		func(ctx context.Context, actions pullrequest.GitHubActions, ref types.PullRequestRef) (string, error) {
 			return result, actions.SetPullRequestDraft(ctx, ref.Owner, ref.Repo, ref.Number, draft)
 		},
 	)
@@ -87,7 +75,7 @@ func (h *Handler) handleDraftChange(w http.ResponseWriter, r *http.Request, draf
 func (h *Handler) handlePullRequestAction(
 	w http.ResponseWriter,
 	r *http.Request,
-	action func(context.Context, pullRequestActions, types.PullRequestRef) (string, error),
+	action func(context.Context, pullrequest.GitHubActions, types.PullRequestRef) (string, error),
 ) {
 	ctx := r.Context()
 	userID, ok := helpers.RequireUserID(ctx, w, h.authSvc)
@@ -133,13 +121,13 @@ func (h *Handler) handlePullRequestAction(
 			zap.String("github_id", githubID),
 			zap.Error(err),
 		)
-		if errors.Is(err, github.ErrAutoMergeUnavailable) ||
-			errors.Is(err, github.ErrMergeQueueUnavailable) ||
-			errors.Is(err, github.ErrDraftStateUnchanged) {
+		if errors.Is(err, models.ErrAutoMergeUnavailable) ||
+			errors.Is(err, models.ErrMergeQueueUnavailable) ||
+			errors.Is(err, models.ErrDraftStateUnchanged) {
 			// Preserve the reason; failure does not necessarily mean the PR is unready.
 			message := err.Error()
-			if errors.Is(err, github.ErrDraftStateUnchanged) {
-				message = strings.TrimPrefix(message, github.ErrDraftStateUnchanged.Error()+": ")
+			if errors.Is(err, models.ErrDraftStateUnchanged) {
+				message = strings.TrimPrefix(message, models.ErrDraftStateUnchanged.Error()+": ")
 			}
 			helpers.WriteError(w, http.StatusConflict, message)
 			return

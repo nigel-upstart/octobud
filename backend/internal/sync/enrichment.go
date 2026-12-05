@@ -22,7 +22,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 )
 
 // CurrentEnrichmentVersion is the current version of the enrichment pipeline.
@@ -114,7 +113,7 @@ func (s *Service) enrichNotification(ctx context.Context, row db.EnrichmentRow) 
 	}
 
 	// Extract and store draft status
-	draftVal := github.ExtractSubjectDraft(subjectJSON)
+	draftVal := ExtractSubjectDraft(subjectJSON)
 	if err := s.userStore.UpdateNotificationDraft(ctx, row.ID, draftVal.Bool); err != nil {
 		return err
 	}

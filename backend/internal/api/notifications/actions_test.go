@@ -35,13 +35,12 @@ import (
 	notificationmocks "github.com/octobud-hq/octobud/backend/internal/core/notification/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	dbmocks "github.com/octobud-hq/octobud/backend/internal/db/mocks"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 type testPullRequestActions struct {
 	approve func(context.Context, string, string, int) error
-	merge   func(context.Context, string, string, int) (github.PullRequestMergeResult, error)
+	merge   func(context.Context, string, string, int) (models.PullRequestMergeResult, error)
 	draft   func(context.Context, string, string, int, bool) error
 }
 
@@ -66,7 +65,7 @@ func (a testPullRequestActions) MergeOrEnableAutoMerge(
 	ctx context.Context,
 	owner, repo string,
 	number int,
-) (github.PullRequestMergeResult, error) {
+) (models.PullRequestMergeResult, error) {
 	return a.merge(ctx, owner, repo, number)
 }
 
@@ -91,11 +90,11 @@ func TestHandlerPullRequestActions(t *testing.T) {
 					require.Equal(t, 12, number)
 					return nil
 				},
-				merge: func(_ context.Context, owner, repo string, number int) (github.PullRequestMergeResult, error) {
+				merge: func(_ context.Context, owner, repo string, number int) (models.PullRequestMergeResult, error) {
 					require.Equal(t, "octobud", owner)
 					require.Equal(t, "octobud", repo)
 					require.Equal(t, 12, number)
-					return github.PullRequestMergeResult{
+					return models.PullRequestMergeResult{
 						AutoMergeEnabled: tt.result == "auto_merge_enabled",
 						Queued:           tt.result == "queued",
 						AlreadyQueued:    tt.result == "already_queued",
@@ -815,7 +814,7 @@ func TestHandlerDraftChanges(t *testing.T) {
 		{"draft", "converted_to_draft", (*Handler).handleDraftPullRequest, true, nil, http.StatusOK},
 		{
 			"already ready", "", (*Handler).handleReadyPullRequest, false,
-			fmt.Errorf("%w: pull request is already ready for review", github.ErrDraftStateUnchanged),
+			fmt.Errorf("%w: pull request is already ready for review", models.ErrDraftStateUnchanged),
 			http.StatusConflict,
 		},
 	} {

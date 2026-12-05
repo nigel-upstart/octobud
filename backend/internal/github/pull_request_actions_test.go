@@ -17,6 +17,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 type redirectTransport struct {
@@ -278,9 +280,9 @@ func TestSetPullRequestDraft(t *testing.T) {
 	}{
 		{"ready a draft", "OPEN", true, false, "markPullRequestReadyForReview", nil},
 		{"draft a ready PR", "OPEN", false, true, "convertPullRequestToDraft", nil},
-		{"already ready", "OPEN", false, false, "", ErrDraftStateUnchanged},
-		{"already a draft", "OPEN", true, true, "", ErrDraftStateUnchanged},
-		{"merged", "MERGED", true, false, "", ErrDraftStateUnchanged},
+		{"already ready", "OPEN", false, false, "", models.ErrDraftStateUnchanged},
+		{"already a draft", "OPEN", true, true, "", models.ErrDraftStateUnchanged},
+		{"merged", "MERGED", true, false, "", models.ErrDraftStateUnchanged},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
