@@ -924,20 +924,12 @@ func (s *Store) UpdateView(
 	userID string,
 	arg db.UpdateViewParams,
 ) (db.View, error) {
-	// SQLite UpdateView expects non-nullable strings for name and slug
-	name := ""
-	if arg.Name.Valid {
-		name = arg.Name.String
-	}
-	slug := ""
-	if arg.Slug.Valid {
-		slug = arg.Slug.String
-	}
-
-	var isDefault int64
+	// Unset fields stay NULL so the query keeps their stored values.
+	var isDefault sql.NullInt64
 	if arg.IsDefault.Valid {
+		isDefault.Valid = true
 		if arg.IsDefault.Bool {
-			isDefault = 1
+			isDefault.Int64 = 1
 		}
 	}
 
@@ -945,8 +937,8 @@ func (s *Store) UpdateView(
 		return s.q.UpdateView(ctx, UpdateViewParams{
 			UserID:      userID,
 			ID:          arg.ID,
-			Name:        name,
-			Slug:        slug,
+			Name:        arg.Name,
+			Slug:        arg.Slug,
 			Description: arg.Description,
 			Icon:        arg.Icon,
 			Query:       arg.Query,
