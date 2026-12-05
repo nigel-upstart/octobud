@@ -81,6 +81,14 @@ Rules that follow:
    are generated from it, and contract tests keep server and spec in sync.
 6. **The TUI is its own Go module** with no dependency on the backend module.
 
+Driven adapters may not import the application, so ports are expressed in
+standard-library and domain types (plus the shared GitHub wire types in
+`internal/github/types`), and adapters satisfy them structurally; adapter tests assert that they do. Errors the
+application branches on are domain sentinels (such as
+`models.ErrMergeQueueUnavailable`) or small interfaces the application owns
+(such as `retry.StatusError`), so `errors.Is` and `errors.As` work across the
+boundary.
+
 ### Enforcement
 
 `internal/architecture` contains a test, run by `go test ./...`, that checks
@@ -107,7 +115,7 @@ Each step preserves behavior, ships on its own, and can be reverted alone.
 | `adr-boundaries` | This ADR and the boundary test (done). |
 | `api-contract` | Generate the OpenAPI contract from Go; contract tests; TUI and GUI use generated types (done; see [API contract](#api-contract)). |
 | `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications. |
-| `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types. |
+| `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types (done). |
 | `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers. |
 | `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
 | `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters. |
