@@ -44,6 +44,14 @@ type LifecycleRefresher interface {
 	Refresh(ctx context.Context, userID string, githubIDs []string) (LifecycleRefresh, error)
 }
 
+// ActionRunner changes the pull request behind a user's notification and
+// returns the result to report. ActionService implements it.
+type ActionRunner interface {
+	Approve(ctx context.Context, userID, githubID string) (string, error)
+	Merge(ctx context.Context, userID, githubID string) (string, error)
+	SetDraft(ctx context.Context, userID, githubID string, draft bool) (string, error)
+}
+
 // Service provides business logic for pull request operations
 type Service struct {
 	queries db.Store

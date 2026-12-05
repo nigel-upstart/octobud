@@ -187,11 +187,16 @@ func NewHandler(store db.Store, opts ...HandlerOption) *Handler {
 		opt(h)
 	}
 
+	// The GitHub adapter changes pull requests through a separate port, so
+	// read-only clients stay valid.
+	prActions, _ := h.githubClient.(pullrequest.GitHubActions)
+
 	// Create all resource handlers
 	h.notificationsH = notifications.New(
-		logger, store, notificationsSvc, repositorySvc, tagSvc,
+		logger, notificationsSvc, repositorySvc, tagSvc,
 		h.timelineSvc, h.githubClient, h.syncService, h.scheduler, authService,
 		pullrequest.NewLifecycleService(store, h.githubClient, logger),
+		pullrequest.NewActionService(store, prActions, logger),
 	).WithChanges(h.changes)
 	h.tagsH = tags.New(logger, tagSvc, authService)
 	h.viewsH = views.New(logger, viewSvc, authService)

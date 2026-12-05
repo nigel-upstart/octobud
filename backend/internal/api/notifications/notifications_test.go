@@ -53,7 +53,6 @@ func setupTestHandler(
 
 	handler := &Handler{
 		logger:        logger,
-		store:         nil, // Not used in handler methods
 		notifications: mockNotificationSvc,
 		repositorySvc: mockRepositorySvc,
 		tagSvc:        mockTagSvc,

@@ -26,7 +26,6 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
 	timelinesvc "github.com/octobud-hq/octobud/backend/internal/core/timeline"
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
@@ -35,7 +34,6 @@ import (
 // Handler handles notification-related HTTP routes
 type Handler struct {
 	logger        *zap.Logger
-	store         db.Store
 	notifications notification.NotificationService
 	repositorySvc repository.RepositoryService
 	tagSvc        tag.TagService
@@ -45,14 +43,13 @@ type Handler struct {
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
 	prLifecycle   pullrequest.LifecycleRefresher
-	prActions     pullrequest.GitHubActions
+	prActions     pullrequest.ActionRunner
 	changes       *changes.Notifier
 }
 
 // New creates a new notifications handler
 func New(
 	logger *zap.Logger,
-	store db.Store,
 	notificationsSvc notification.NotificationService,
 	repositorySvc repository.RepositoryService,
 	tagSvc tag.TagService,
@@ -62,10 +59,10 @@ func New(
 	scheduler jobs.Scheduler,
 	authSvc authsvc.AuthService,
 	prLifecycle pullrequest.LifecycleRefresher,
+	prActions pullrequest.ActionRunner,
 ) *Handler {
 	h := &Handler{
 		logger:        logger,
-		store:         store,
 		notifications: notificationsSvc,
 		repositorySvc: repositorySvc,
 		tagSvc:        tagSvc,
@@ -75,9 +72,7 @@ func New(
 		scheduler:     scheduler,
 		authSvc:       authSvc,
 		prLifecycle:   prLifecycle,
-	}
-	if actions, ok := githubClient.(pullrequest.GitHubActions); ok {
-		h.prActions = actions
+		prActions:     prActions,
 	}
 	return h
 }

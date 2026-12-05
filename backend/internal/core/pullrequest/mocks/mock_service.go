@@ -95,3 +95,72 @@ func (mr *MockLifecycleRefresherMockRecorder) Refresh(ctx, userID, githubIDs any
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockLifecycleRefresher)(nil).Refresh), ctx, userID, githubIDs)
 }
+
+// MockActionRunner is a mock of ActionRunner interface.
+type MockActionRunner struct {
+	ctrl     *gomock.Controller
+	recorder *MockActionRunnerMockRecorder
+	isgomock struct{}
+}
+
+// MockActionRunnerMockRecorder is the mock recorder for MockActionRunner.
+type MockActionRunnerMockRecorder struct {
+	mock *MockActionRunner
+}
+
+// NewMockActionRunner creates a new mock instance.
+func NewMockActionRunner(ctrl *gomock.Controller) *MockActionRunner {
+	mock := &MockActionRunner{ctrl: ctrl}
+	mock.recorder = &MockActionRunnerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockActionRunner) EXPECT() *MockActionRunnerMockRecorder {
+	return m.recorder
+}
+
+// Approve mocks base method.
+func (m *MockActionRunner) Approve(ctx context.Context, userID, githubID string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Approve", ctx, userID, githubID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Approve indicates an expected call of Approve.
+func (mr *MockActionRunnerMockRecorder) Approve(ctx, userID, githubID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Approve", reflect.TypeOf((*MockActionRunner)(nil).Approve), ctx, userID, githubID)
+}
+
+// Merge mocks base method.
+func (m *MockActionRunner) Merge(ctx context.Context, userID, githubID string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Merge", ctx, userID, githubID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Merge indicates an expected call of Merge.
+func (mr *MockActionRunnerMockRecorder) Merge(ctx, userID, githubID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Merge", reflect.TypeOf((*MockActionRunner)(nil).Merge), ctx, userID, githubID)
+}
+
+// SetDraft mocks base method.
+func (m *MockActionRunner) SetDraft(ctx context.Context, userID, githubID string, draft bool) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetDraft", ctx, userID, githubID, draft)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetDraft indicates an expected call of SetDraft.
+func (mr *MockActionRunnerMockRecorder) SetDraft(ctx, userID, githubID, draft any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetDraft", reflect.TypeOf((*MockActionRunner)(nil).SetDraft), ctx, userID, githubID, draft)
+}
