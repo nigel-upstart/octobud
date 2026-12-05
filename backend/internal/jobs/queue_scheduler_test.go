@@ -93,7 +93,7 @@ func setupTestDB(t *testing.T) *sql.DB {
 	return testDB
 }
 
-func TestSQLiteScheduler_NewScheduler(t *testing.T) {
+func TestQueueScheduler_NewScheduler(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -101,7 +101,7 @@ func TestSQLiteScheduler_NewScheduler(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       logger,
 		JobQueue:     jobqueue.New(testDB),
 		Store:        nil,
@@ -115,14 +115,14 @@ func TestSQLiteScheduler_NewScheduler(t *testing.T) {
 	require.NotNil(t, scheduler.jobQueue)
 }
 
-func TestSQLiteScheduler_DefaultSyncInterval(t *testing.T) {
+func TestQueueScheduler_DefaultSyncInterval(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockSync := syncmocks.NewMockSyncOperations(ctrl)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
@@ -132,7 +132,7 @@ func TestSQLiteScheduler_DefaultSyncInterval(t *testing.T) {
 	require.Equal(t, 30*time.Second, scheduler.syncInterval)
 }
 
-func TestSQLiteScheduler_StartStop(t *testing.T) {
+func TestQueueScheduler_StartStop(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -142,7 +142,7 @@ func TestSQLiteScheduler_StartStop(t *testing.T) {
 	}, nil).AnyTimes()
 
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
@@ -172,14 +172,14 @@ func TestSQLiteScheduler_StartStop(t *testing.T) {
 	require.False(t, scheduler.running)
 }
 
-func TestSQLiteScheduler_StopWhenNotRunning(t *testing.T) {
+func TestQueueScheduler_StopWhenNotRunning(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockSync := syncmocks.NewMockSyncOperations(ctrl)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:      zap.NewNop(),
 		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
@@ -190,7 +190,7 @@ func TestSQLiteScheduler_StopWhenNotRunning(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestSQLiteScheduler_EnqueueProcessNotification_Persisted(t *testing.T) {
+func TestQueueScheduler_EnqueueProcessNotification_Persisted(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -198,7 +198,7 @@ func TestSQLiteScheduler_EnqueueProcessNotification_Persisted(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:      logger,
 		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
@@ -225,14 +225,14 @@ func TestSQLiteScheduler_EnqueueProcessNotification_Persisted(t *testing.T) {
 	require.Equal(t, string(testData), payload)
 }
 
-func TestSQLiteScheduler_EnqueueSyncNotifications(t *testing.T) {
+func TestQueueScheduler_EnqueueSyncNotifications(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockSync := syncmocks.NewMockSyncOperations(ctrl)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:      zap.NewNop(),
 		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
@@ -245,14 +245,14 @@ func TestSQLiteScheduler_EnqueueSyncNotifications(t *testing.T) {
 	require.Equal(t, 1, len(scheduler.syncNotificationsQueue))
 }
 
-func TestSQLiteScheduler_EnqueueApplyRule(t *testing.T) {
+func TestQueueScheduler_EnqueueApplyRule(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockSync := syncmocks.NewMockSyncOperations(ctrl)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:      zap.NewNop(),
 		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
@@ -271,7 +271,7 @@ func TestSQLiteScheduler_EnqueueApplyRule(t *testing.T) {
 	}
 }
 
-func TestSQLiteScheduler_WorkerPoolProcessesNotifications(t *testing.T) {
+func TestQueueScheduler_WorkerPoolProcessesNotifications(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -292,7 +292,7 @@ func TestSQLiteScheduler_WorkerPoolProcessesNotifications(t *testing.T) {
 
 	mockStore := setupMockStore(ctrl)
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
@@ -333,7 +333,7 @@ func TestSQLiteScheduler_WorkerPoolProcessesNotifications(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestSQLiteScheduler_JobRetryOnFailure(t *testing.T) {
+func TestQueueScheduler_JobRetryOnFailure(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -358,7 +358,7 @@ func TestSQLiteScheduler_JobRetryOnFailure(t *testing.T) {
 
 	mockStore := setupMockStore(ctrl)
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zaptest.NewLogger(t),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
@@ -397,7 +397,7 @@ func TestSQLiteScheduler_JobRetryOnFailure(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestSQLiteScheduler_JobDeadLetterAfterMaxAttempts(t *testing.T) {
+func TestQueueScheduler_JobDeadLetterAfterMaxAttempts(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -419,7 +419,7 @@ func TestSQLiteScheduler_JobDeadLetterAfterMaxAttempts(t *testing.T) {
 
 	mockStore := setupMockStore(ctrl)
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zaptest.NewLogger(t),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
@@ -464,7 +464,7 @@ func TestSQLiteScheduler_JobDeadLetterAfterMaxAttempts(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestSQLiteScheduler_ContextCancellationStopsWorkers(t *testing.T) {
+func TestQueueScheduler_ContextCancellationStopsWorkers(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -474,7 +474,7 @@ func TestSQLiteScheduler_ContextCancellationStopsWorkers(t *testing.T) {
 	}, nil).AnyTimes()
 
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		SyncService:  mockSync,
@@ -500,7 +500,7 @@ func TestSQLiteScheduler_ContextCancellationStopsWorkers(t *testing.T) {
 	}
 }
 
-func TestSQLiteScheduler_PeriodicSyncTriggered(t *testing.T) {
+func TestQueueScheduler_PeriodicSyncTriggered(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -517,7 +517,7 @@ func TestSQLiteScheduler_PeriodicSyncTriggered(t *testing.T) {
 
 	mockStore := setupMockStore(ctrl)
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
@@ -541,14 +541,14 @@ func TestSQLiteScheduler_PeriodicSyncTriggered(t *testing.T) {
 	require.GreaterOrEqual(t, syncCalls.Load(), int32(2))
 }
 
-func TestSQLiteScheduler_EnqueueSyncOlder(t *testing.T) {
+func TestQueueScheduler_EnqueueSyncOlder(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockSync := syncmocks.NewMockSyncOperations(ctrl)
 	testDB := setupTestDB(t)
 
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:      zap.NewNop(),
 		JobQueue:    jobqueue.New(testDB),
 		SyncService: mockSync,
@@ -572,7 +572,7 @@ func TestSQLiteScheduler_EnqueueSyncOlder(t *testing.T) {
 	}
 }
 
-func TestSQLiteScheduler_ConcurrentNotificationProcessing(t *testing.T) {
+func TestQueueScheduler_ConcurrentNotificationProcessing(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -602,7 +602,7 @@ func TestSQLiteScheduler_ConcurrentNotificationProcessing(t *testing.T) {
 
 	mockStore := setupMockStore(ctrl)
 	testDB := setupTestDB(t)
-	scheduler := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore,
@@ -640,7 +640,7 @@ func TestSQLiteScheduler_ConcurrentNotificationProcessing(t *testing.T) {
 	)
 }
 
-func TestSQLiteScheduler_JobsSurviveRestart(t *testing.T) {
+func TestQueueScheduler_JobsSurviveRestart(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -650,7 +650,7 @@ func TestSQLiteScheduler_JobsSurviveRestart(t *testing.T) {
 	mockSync1 := syncmocks.NewMockSyncOperations(ctrl)
 	mockStore1 := setupMockStore(ctrl)
 
-	scheduler1 := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler1 := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore1,
@@ -692,7 +692,7 @@ func TestSQLiteScheduler_JobsSurviveRestart(t *testing.T) {
 		Times(3)
 
 	mockStore2 := setupMockStore(ctrl)
-	scheduler2 := NewSQLiteScheduler(SQLiteSchedulerConfig{
+	scheduler2 := NewQueueScheduler(QueueSchedulerConfig{
 		Logger:       zap.NewNop(),
 		JobQueue:     jobqueue.New(testDB),
 		Store:        mockStore2,

@@ -32,9 +32,10 @@ import (
 	coresync "github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
-// SQLiteScheduler is a job scheduler for single-user/SQLite mode.
-// It uses a persistent job queue to ensure at-least-once delivery.
-type SQLiteScheduler struct {
+// QueueScheduler is the single-user job scheduler. It runs periodic sync,
+// enrichment, cleanup and update checks, and processes notification and rule
+// jobs from a persistent JobQueue for at-least-once delivery.
+type QueueScheduler struct {
 	logger       *zap.Logger
 	store        db.Store
 	syncService  coresync.SyncOperations
@@ -71,14 +72,21 @@ type SQLiteScheduler struct {
 	onChange func()
 }
 
+// SQLiteScheduler is the scheduler's former name.
+//
+// Deprecated: use QueueScheduler. Kept so internal/api/user, which type-asserts
+// to it, builds unchanged; remove it when that handler stops reaching for the
+// concrete scheduler.
+type SQLiteScheduler = QueueScheduler
+
 // applyRuleJob contains the data needed to apply a rule
 type applyRuleJob struct {
 	UserID string
 	RuleID string
 }
 
-// SQLiteSchedulerConfig contains configuration for the SQLite scheduler.
-type SQLiteSchedulerConfig struct {
+// QueueSchedulerConfig contains configuration for the scheduler.
+type QueueSchedulerConfig struct {
 	Logger *zap.Logger
 	// JobQueue persists notification and rule jobs for at-least-once
 	// delivery. Required.
@@ -102,13 +110,13 @@ const staleJobCheckInterval = 1 * time.Minute
 // Interval for cleanup job (daily)
 const cleanupInterval = 24 * time.Hour
 
-// NewSQLiteScheduler creates a new SQLite scheduler with persistent job queue.
-func NewSQLiteScheduler(cfg SQLiteSchedulerConfig) *SQLiteScheduler {
+// NewQueueScheduler creates a scheduler that processes jobs from cfg.JobQueue.
+func NewQueueScheduler(cfg QueueSchedulerConfig) *QueueScheduler {
 	if cfg.SyncInterval == 0 {
 		cfg.SyncInterval = 30 * time.Second
 	}
 
-	s := &SQLiteScheduler{
+	s := &QueueScheduler{
 		logger:                 cfg.Logger,
 		store:                  cfg.Store,
 		syncService:            cfg.SyncService,
@@ -155,7 +163,7 @@ func NewSQLiteScheduler(cfg SQLiteSchedulerConfig) *SQLiteScheduler {
 }
 
 // Start begins the scheduler's background processing.
-func (s *SQLiteScheduler) Start(ctx context.Context) error {
+func (s *QueueScheduler) Start(ctx context.Context) error {
 	s.mu.Lock()
 	if s.running {
 		s.mu.Unlock()
@@ -211,7 +219,7 @@ func (s *SQLiteScheduler) Start(ctx context.Context) error {
 }
 
 // Stop gracefully shuts down the scheduler.
-func (s *SQLiteScheduler) Stop(ctx context.Context) error {
+func (s *QueueScheduler) Stop(ctx context.Context) error {
 	s.mu.Lock()
 	if !s.running {
 		s.mu.Unlock()
@@ -248,7 +256,7 @@ func (s *SQLiteScheduler) Stop(ctx context.Context) error {
 
 // getCurrentUserID gets the current user's GitHub user ID for data scoping.
 // In single-user mode, this returns the GitHub user ID of the authenticated user.
-func (s *SQLiteScheduler) getCurrentUserID(ctx context.Context) (string, error) {
+func (s *QueueScheduler) getCurrentUserID(ctx context.Context) (string, error) {
 	if s.store == nil {
 		return "", errors.New("store not configured")
 	}
@@ -263,7 +271,7 @@ func (s *SQLiteScheduler) getCurrentUserID(ctx context.Context) (string, error) 
 }
 
 // EnqueueSyncNotifications enqueues a sync job.
-func (s *SQLiteScheduler) EnqueueSyncNotifications(ctx context.Context, _ string) error {
+func (s *QueueScheduler) EnqueueSyncNotifications(ctx context.Context, _ string) error {
 	select {
 	case s.syncNotificationsQueue <- struct{}{}:
 		return nil
@@ -277,7 +285,7 @@ func (s *SQLiteScheduler) EnqueueSyncNotifications(ctx context.Context, _ string
 
 // EnqueueProcessNotification enqueues a notification processing job.
 // Jobs are persisted to the database for reliable at-least-once delivery.
-func (s *SQLiteScheduler) EnqueueProcessNotification(
+func (s *QueueScheduler) EnqueueProcessNotification(
 	ctx context.Context,
 	_ string,
 	notificationData []byte,
@@ -297,7 +305,7 @@ func (s *SQLiteScheduler) EnqueueProcessNotification(
 }
 
 // EnqueueApplyRule enqueues a rule application job with UUID rule ID.
-func (s *SQLiteScheduler) EnqueueApplyRule(
+func (s *QueueScheduler) EnqueueApplyRule(
 	ctx context.Context,
 	userID string,
 	ruleID string,
@@ -311,7 +319,7 @@ func (s *SQLiteScheduler) EnqueueApplyRule(
 }
 
 // EnqueueSyncOlder enqueues a job to sync older notifications.
-func (s *SQLiteScheduler) EnqueueSyncOlder(
+func (s *QueueScheduler) EnqueueSyncOlder(
 	ctx context.Context,
 	args SyncOlderNotificationsArgs,
 ) error {
@@ -324,7 +332,7 @@ func (s *SQLiteScheduler) EnqueueSyncOlder(
 }
 
 // EnqueueApplyRulesToNotification enqueues a job to apply all enabled rules to a single notification.
-func (s *SQLiteScheduler) EnqueueApplyRulesToNotification(
+func (s *QueueScheduler) EnqueueApplyRulesToNotification(
 	ctx context.Context,
 	userID string,
 	githubID string,
@@ -353,7 +361,7 @@ func (s *SQLiteScheduler) EnqueueApplyRulesToNotification(
 	return nil
 }
 
-func (s *SQLiteScheduler) run(ctx context.Context) {
+func (s *QueueScheduler) run(ctx context.Context) {
 	defer close(s.doneCh)
 
 	ticker := time.NewTicker(s.syncInterval)
@@ -395,7 +403,7 @@ func (s *SQLiteScheduler) run(ctx context.Context) {
 
 // notificationWorker processes notifications from the persistent job queue.
 // Multiple workers run concurrently for better throughput during large syncs.
-func (s *SQLiteScheduler) notificationWorker(ctx context.Context, workerID int) {
+func (s *QueueScheduler) notificationWorker(ctx context.Context, workerID int) {
 	defer s.workerWg.Done()
 	s.logger.Debug("notification worker started", zap.Int("workerID", workerID))
 
@@ -486,7 +494,7 @@ func (s *SQLiteScheduler) notificationWorker(ctx context.Context, workerID int) 
 }
 
 // applyRulesToNotificationWorker processes apply rules to notification jobs from the persistent job queue.
-func (s *SQLiteScheduler) applyRulesToNotificationWorker(ctx context.Context) {
+func (s *QueueScheduler) applyRulesToNotificationWorker(ctx context.Context) {
 	defer s.workerWg.Done()
 	s.logger.Debug("apply rules to notification worker started")
 
@@ -568,7 +576,7 @@ func (s *SQLiteScheduler) applyRulesToNotificationWorker(ctx context.Context) {
 }
 
 // staleJobCleanupLoop periodically resets jobs stuck in processing state
-func (s *SQLiteScheduler) staleJobCleanupLoop(ctx context.Context) {
+func (s *QueueScheduler) staleJobCleanupLoop(ctx context.Context) {
 	defer s.workerWg.Done()
 
 	ticker := time.NewTicker(staleJobCheckInterval)
@@ -591,7 +599,7 @@ func (s *SQLiteScheduler) staleJobCleanupLoop(ctx context.Context) {
 	}
 }
 
-func (s *SQLiteScheduler) doSync(ctx context.Context) {
+func (s *QueueScheduler) doSync(ctx context.Context) {
 	s.logger.Debug("starting notification sync")
 
 	// Get current user ID
@@ -615,7 +623,7 @@ func (s *SQLiteScheduler) doSync(ctx context.Context) {
 	}
 }
 
-func (s *SQLiteScheduler) doApplyRule(ctx context.Context, job applyRuleJob) {
+func (s *QueueScheduler) doApplyRule(ctx context.Context, job applyRuleJob) {
 	err := s.applyRuleHandler.Handle(ctx, job.UserID, job.RuleID)
 	if err != nil {
 		s.logger.Warn("failed to apply rule", zap.String("ruleID", job.RuleID), zap.Error(err))
@@ -624,7 +632,7 @@ func (s *SQLiteScheduler) doApplyRule(ctx context.Context, job applyRuleJob) {
 	s.changed()
 }
 
-func (s *SQLiteScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotificationsArgs) {
+func (s *QueueScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotificationsArgs) {
 	// Get current user ID
 	userID, err := s.getCurrentUserID(ctx)
 	if err != nil {
@@ -647,7 +655,7 @@ func (s *SQLiteScheduler) doSyncOlder(ctx context.Context, args SyncOlderNotific
 }
 
 // cleanupLoop runs the notification cleanup job daily
-func (s *SQLiteScheduler) cleanupLoop(ctx context.Context) {
+func (s *QueueScheduler) cleanupLoop(ctx context.Context) {
 	defer s.workerWg.Done()
 
 	// Run cleanup on startup (after a short delay to let other things initialize)
@@ -675,7 +683,7 @@ func (s *SQLiteScheduler) cleanupLoop(ctx context.Context) {
 	}
 }
 
-func (s *SQLiteScheduler) doCleanup(ctx context.Context) {
+func (s *QueueScheduler) doCleanup(ctx context.Context) {
 	s.logger.Debug("starting daily cleanup")
 
 	// Get current user ID
@@ -703,14 +711,14 @@ func (s *SQLiteScheduler) doCleanup(ctx context.Context) {
 	}
 }
 
-func (s *SQLiteScheduler) changed() {
+func (s *QueueScheduler) changed() {
 	if s.onChange != nil {
 		s.onChange()
 	}
 }
 
 // GetCleanupHandler returns the cleanup handler for API access
-func (s *SQLiteScheduler) GetCleanupHandler() *handlers.CleanupNotificationsHandler {
+func (s *QueueScheduler) GetCleanupHandler() *handlers.CleanupNotificationsHandler {
 	return s.cleanupNotificationsHandler
 }
 
@@ -721,7 +729,7 @@ const enrichmentInterval = 30 * time.Second
 // enrichmentBatchSize is the number of notifications to enrich per tick.
 const enrichmentBatchSize = 20
 
-func (s *SQLiteScheduler) enrichmentLoop(ctx context.Context) {
+func (s *QueueScheduler) enrichmentLoop(ctx context.Context) {
 	defer s.workerWg.Done()
 
 	s.logger.Info("enrichment loop starting",
@@ -783,7 +791,7 @@ func (s *SQLiteScheduler) enrichmentLoop(ctx context.Context) {
 
 // doEnrichment runs a single enrichment batch. Returns (processed, ok) where ok is false
 // if the batch couldn't run (no user configured, error) and should be retried.
-func (s *SQLiteScheduler) doEnrichment(ctx context.Context) (int64, bool) {
+func (s *QueueScheduler) doEnrichment(ctx context.Context) (int64, bool) {
 	userID, err := s.getCurrentUserID(ctx)
 	if err != nil {
 		return 0, false // No user configured yet - retry later
@@ -804,7 +812,7 @@ func (s *SQLiteScheduler) doEnrichment(ctx context.Context) (int64, bool) {
 // updateCheckInterval is how often to check for updates (if enabled and frequency allows)
 const updateCheckInterval = 1 * time.Hour
 
-func (s *SQLiteScheduler) updateCheckLoop(ctx context.Context) {
+func (s *QueueScheduler) updateCheckLoop(ctx context.Context) {
 	defer s.workerWg.Done()
 
 	// Run update check on startup (after a short delay)
@@ -832,7 +840,7 @@ func (s *SQLiteScheduler) updateCheckLoop(ctx context.Context) {
 	}
 }
 
-func (s *SQLiteScheduler) doUpdateCheck(ctx context.Context) {
+func (s *QueueScheduler) doUpdateCheck(ctx context.Context) {
 	if s.checkUpdatesHandler == nil {
 		return
 	}

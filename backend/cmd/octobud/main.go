@@ -297,7 +297,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	changeNotifier := changes.New(changes.DefaultDelay)
 
 	// Create scheduler with persistent job queue
-	scheduler := jobs.NewSQLiteScheduler(jobs.SQLiteSchedulerConfig{
+	scheduler := jobs.NewQueueScheduler(jobs.QueueSchedulerConfig{
 		Logger:        logger,
 		JobQueue:      jobqueue.New(dbConn),
 		Store:         store,
