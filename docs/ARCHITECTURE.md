@@ -8,9 +8,15 @@ Octobud is a desktop application for managing GitHub notifications. It consists 
 
 - **Backend**: Go-based HTTP server with SQLite database
 - **Frontend**: SvelteKit web application
+- **Terminal inbox**: `octobud-tui`, a terminal client for a running backend
 - **Desktop Integration**: macOS menu bar integration (via systray)
 
-The application runs as a single binary with an embedded frontend, accessible via a local web interface.
+The application runs as a single binary with an embedded frontend, accessible via a local web interface. Both the GUI and the terminal inbox talk to the backend only over its HTTP/SSE API.
+
+The backend is moving to a hexagonal (ports and adapters) architecture. See
+[ADR 0001](adr/0001-hexagonal-architecture.md) for the layers, dependency
+rules, and migration plan. `internal/architecture` enforces the rules in
+`go test ./...`.
 
 ## Project Structure
 
@@ -18,21 +24,26 @@ The application runs as a single binary with an embedded frontend, accessible vi
 octobud/
 ├── backend/              # Go backend
 │   ├── cmd/octobud/     # Main entry point
+│   ├── cmd/octobud-tui/ # Terminal inbox entry point
 │   ├── internal/
 │   │   ├── api/         # HTTP handlers
+│   │   ├── architecture/ # Import-boundary test (ADR 0001)
+│   │   ├── changes/     # Change notifications and the /api/events stream
 │   │   ├── core/        # Business logic services
 │   │   ├── db/          # Database layer (SQLite)
 │   │   ├── github/      # GitHub API client
 │   │   ├── jobs/        # Background job scheduler
 │   │   ├── query/       # Query language parser/evaluator
 │   │   ├── sync/        # Sync service
-│   │   └── tray/        # System tray integration
+│   │   ├── tray/        # System tray integration
+│   │   └── tui/         # Terminal inbox (HTTP/SSE client)
 │   └── web/             # Embedded frontend assets
 ├── frontend/            # SvelteKit frontend
 │   └── src/
 │       ├── lib/         # Components and utilities
 │       └── routes/      # SvelteKit routes
 └── docs/                # Documentation
+    └── adr/             # Architecture decision records
 ```
 
 ## Backend Architecture

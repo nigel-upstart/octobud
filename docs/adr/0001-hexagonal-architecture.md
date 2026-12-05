@@ -1,0 +1,117 @@
+# ADR 0001: Hexagonal architecture (ports and adapters)
+
+- **Status:** Accepted
+- **Date:** 2026-12-04
+
+## Context
+
+Octobud is one desktop binary: a Go backend that syncs GitHub notifications into
+SQLite and serves an HTTP API, plus two clients, the SvelteKit GUI (embedded in
+the binary) and the terminal inbox (`octobud-tui`).
+
+Both clients already talk to the backend only over HTTP, and storage and GitHub
+each sit behind an interface. But the boundaries leak:
+
+- **Persistence types are the domain model.** sqlc row types such as
+  `db.Notification` (with `sql.Null*` fields) flow through the core services,
+  the query engine, jobs, and the HTTP handlers. `models` depends on `db`.
+- **Application code imports concrete adapters.** `sync`, `jobs`, `core/github`
+  and HTTP handlers import the GitHub client implementation; `jobs` imports the
+  SQLite adapter.
+- **Use cases live in HTTP handlers.** PR status caching, merge orchestration,
+  review comments, and timeline calls run in handlers that use the store and
+  GitHub client directly.
+- **Clients depend on backend internals.** The TUI imports backend packages
+  instead of an API contract; the GUI maintains hand-written copies of the API
+  types.
+- **Change events are inferred by HTTP middleware** ("a successful write
+  probably changed something") instead of being published by the code that
+  changes data.
+
+## Decision
+
+Structure the backend as a hexagon, with dependencies pointing inward:
+
+```
+                  clients: GUI (SvelteKit), TUI (own Go module)
+                                     │  HTTP/SSE API contract (OpenAPI, generated from Go)
+        ┌────────────────────────────▼────────────────────────────┐
+        │ driving adapters: internal/api, internal/server,        │
+        │                   change stream (SSE)                   │
+        │   ┌─────────────────────────────────────────────────┐   │
+        │   │ application: use-case services, ports           │   │
+        │   │   (internal/core, internal/sync, internal/jobs) │   │
+        │   │   ┌─────────────────────────────────────────┐   │   │
+        │   │   │ domain: entities, query language        │   │   │
+        │   │   │   (internal/models, internal/query)     │   │   │
+        │   │   └─────────────────────────────────────────┘   │   │
+        │   └─────────────────────────────────────────────────┘   │
+        │ driven adapters: SQLite (internal/db/sqlite), GitHub    │
+        │   (internal/github), keychain/crypto, OS actions, tray  │
+        └─────────────────────────────────────────────────────────┘
+                 composition root: cmd/octobud wires adapters to ports
+```
+
+### Layers and allowed dependencies
+
+| Layer | Packages (today) | May depend on |
+|---|---|---|
+| Domain | `internal/models`, `internal/query/...` | Standard library (no I/O) |
+| Application | `internal/core/...`, `internal/sync`, `internal/jobs/...` | Domain; ports it owns |
+| Driving adapters | `internal/api/...`, `internal/server`, `internal/changes` | Application services |
+| Driven adapters | `internal/db/sqlite`, `internal/github`, `internal/xcrypto`, `internal/osactions`, `internal/tray` | Domain; the ports they implement |
+| Clients | GUI (`frontend/`), TUI (`internal/tui`, `cmd/octobud-tui`) | The API contract only |
+| Composition root | `cmd/octobud` | Everything |
+
+Rules that follow:
+
+1. **Ports are owned by the application**, defined in terms of domain types,
+   and implemented by adapters. Domain and application code never import
+   `net/http`, `database/sql`, or an adapter package.
+2. **Domain types don't depend on persistence.** Mapping to and from sqlc rows
+   happens only inside the SQLite adapter. The query language's SQL builder is
+   a persistence concern.
+3. **HTTP handlers are thin**: decode a request, call an application service,
+   encode a response. They don't use the store or GitHub client directly.
+4. **Changes are published by the application** through a port when data
+   actually changes; the SSE stream is a driving adapter subscribed to it.
+5. **Clients depend only on the API contract.** The contract is an OpenAPI
+   document **generated from the Go handler code**, covering the REST routes
+   and the change stream. The GUI's TypeScript types and the TUI's Go client
+   are generated from it, and contract tests keep server and spec in sync.
+6. **The TUI is its own Go module** with no dependency on the backend module.
+
+### Enforcement
+
+`internal/architecture` contains a test, run by `go test ./...`, that checks
+every production import against these rules. Existing violations are listed in
+an allowlist, each tagged with the step that removes it. The test fails on any
+new violation **and** on allowlist entries that no longer occur, so the list
+can only shrink. The goal is an empty allowlist.
+
+## Migration plan
+
+Each step preserves behavior, ships on its own, and can be reverted alone.
+
+| Step | Scope |
+|---|---|
+| `adr-boundaries` | This ADR and the boundary test (done). |
+| `api-contract` | Generate the OpenAPI contract from Go; contract tests; TUI and GUI use generated types. |
+| `domain-types` | Domain entities without `sql.Null*`; row mapping inside the SQLite adapter; one aggregate per commit, starting with notifications. |
+| `github-port` | Narrow, application-owned GitHub ports; merge results and errors become domain types. |
+| `app-services` | Move PR status, PR actions, comments, timeline, and commits use cases out of handlers. |
+| `change-events-port` | Services and jobs publish changes; remove the HTTP middleware. |
+| `jobs-adapter` | Job-queue persistence behind a port; the scheduler stops importing adapters. |
+| `composition-root` | `cmd/octobud` is the only wiring point; update checker and tray become adapters; empty allowlist. |
+| `tui-module` | Move the TUI into its own Go module. |
+
+`api-contract`, `domain-types`, and `github-port` can proceed in parallel.
+
+## Consequences
+
+- Core logic becomes testable with small fakes instead of full store and
+  client mocks.
+- Adding or changing a client (or replacing SQLite or GitHub access) touches
+  one adapter and, if needed, the contract.
+- More types and mapping code: domain entities duplicate some row fields.
+- During migration, the allowlist documents the remaining debt explicitly.
