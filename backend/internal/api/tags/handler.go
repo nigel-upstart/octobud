@@ -17,7 +17,6 @@
 package tags
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -69,19 +68,19 @@ func (h *Handler) Register(r chi.Router) {
 	})
 }
 
-type createTagRequest struct {
+type CreateTagRequest struct {
 	Name        string  `json:"name"`
 	Color       *string `json:"color"`
 	Description *string `json:"description"`
 }
 
-type updateTagRequest struct {
+type UpdateTagRequest struct {
 	Name        string  `json:"name"`
 	Color       *string `json:"color"`
 	Description *string `json:"description"`
 }
 
-type reorderTagsRequest struct {
+type ReorderTagsRequest struct {
 	TagIDs []string `json:"tagIDs"`
 }
 
@@ -104,7 +103,7 @@ func (h *Handler) handleListAllTags(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listTagsResponse{Tags: tags})
+	helpers.WriteJSON(w, http.StatusOK, ListTagsResponse{Tags: tags})
 }
 
 // handleCreateTag creates a new tag
@@ -116,7 +115,7 @@ func (h *Handler) handleCreateTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req createTagRequest
+	var req CreateTagRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -138,8 +137,8 @@ func (h *Handler) handleCreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Convert db.Tag to TagResponse
-	tagResp := models.TagFromDB(t)
-	helpers.WriteJSON(w, http.StatusCreated, tagEnvelope{Tag: tagResp})
+	tagResp := t.ToModel()
+	helpers.WriteJSON(w, http.StatusCreated, TagEnvelope{Tag: tagResp})
 }
 
 // handleUpdateTag updates an existing tag
@@ -157,7 +156,7 @@ func (h *Handler) handleUpdateTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req updateTagRequest
+	var req UpdateTagRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -170,7 +169,7 @@ func (h *Handler) handleUpdateTag(w http.ResponseWriter, r *http.Request) {
 
 	t, err := h.tagSvc.UpdateTag(ctx, userID, tagID, req.Name, req.Color, req.Description)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			helpers.WriteError(w, http.StatusNotFound, "tag not found")
 			return
 		}
@@ -183,8 +182,8 @@ func (h *Handler) handleUpdateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Convert db.Tag to TagResponse
-	tagResp := models.TagFromDB(t)
-	helpers.WriteJSON(w, http.StatusOK, tagEnvelope{Tag: tagResp})
+	tagResp := t.ToModel()
+	helpers.WriteJSON(w, http.StatusOK, TagEnvelope{Tag: tagResp})
 }
 
 // handleDeleteTag deletes a tag
@@ -224,7 +223,7 @@ func (h *Handler) handleReorderTags(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req reorderTagsRequest
+	var req ReorderTagsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -248,8 +247,8 @@ func (h *Handler) handleReorderTags(w http.ResponseWriter, r *http.Request) {
 
 	tagResponses := make([]TagResponse, len(tags))
 	for i, tag := range tags {
-		tagResponses[i] = models.TagFromDB(tag)
+		tagResponses[i] = tag.ToModel()
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listTagsResponse{Tags: tagResponses})
+	helpers.WriteJSON(w, http.StatusOK, ListTagsResponse{Tags: tagResponses})
 }

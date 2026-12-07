@@ -19,7 +19,6 @@ package integration
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
@@ -63,7 +62,7 @@ func TestUpsert_PreservesSnoozeOnUpdate(t *testing.T) {
 			RepositoryID:    repo.ID,
 			SubjectType:     "PullRequest",
 			SubjectTitle:    "Updated title from sync",
-			GithubUpdatedAt: sql.NullTime{Time: newGithubUpdatedAt, Valid: true},
+			GithubUpdatedAt: db.NullTime{Time: newGithubUpdatedAt, Valid: true},
 		})
 		require.NoError(t, err)
 
@@ -104,7 +103,7 @@ func TestUpsert_UpdatesEffectiveSortDateWhenNotSnoozed(t *testing.T) {
 			RepositoryID:    repo.ID,
 			SubjectType:     "PullRequest",
 			SubjectTitle:    "Updated title",
-			GithubUpdatedAt: sql.NullTime{Time: newGithubUpdatedAt, Valid: true},
+			GithubUpdatedAt: db.NullTime{Time: newGithubUpdatedAt, Valid: true},
 		})
 		require.NoError(t, err)
 
@@ -142,7 +141,7 @@ func TestUpsert_UnarchivesOnNewUpdate(t *testing.T) {
 			RepositoryID:    repo.ID,
 			SubjectType:     "PullRequest",
 			SubjectTitle:    "New activity - updated title",
-			GithubUpdatedAt: sql.NullTime{Time: newGithubUpdatedAt, Valid: true},
+			GithubUpdatedAt: db.NullTime{Time: newGithubUpdatedAt, Valid: true},
 		})
 		require.NoError(t, err)
 
@@ -183,7 +182,7 @@ func TestUpsert_MutedNotificationsIgnoreStatusUpdates(t *testing.T) {
 			RepositoryID:    repo.ID,
 			SubjectType:     "PullRequest",
 			SubjectTitle:    "New activity",
-			GithubUpdatedAt: sql.NullTime{Time: newGithubUpdatedAt, Valid: true},
+			GithubUpdatedAt: db.NullTime{Time: newGithubUpdatedAt, Valid: true},
 		})
 		require.NoError(t, err)
 
@@ -220,7 +219,7 @@ func TestUpsert_SameUpdateDoesNotUnarchive(t *testing.T) {
 			RepositoryID:    repo.ID,
 			SubjectType:     "PullRequest",
 			SubjectTitle:    "Same title - no new activity",
-			GithubUpdatedAt: sql.NullTime{Time: githubUpdatedAt, Valid: true},
+			GithubUpdatedAt: db.NullTime{Time: githubUpdatedAt, Valid: true},
 		})
 		require.NoError(t, err)
 

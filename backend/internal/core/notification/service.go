@@ -18,6 +18,7 @@ package notification
 import (
 	"context"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query/eval"
@@ -114,16 +115,18 @@ type NotificationTagger interface {
 
 // BulkOperations defines bulk operations for notifications
 type BulkOperations interface {
+	// BulkAssignTag and BulkRemoveTag change a tag on the user's
+	// notifications with target.IDs, or else matching target.Query.
 	BulkAssignTag(
 		ctx context.Context,
 		userID string,
-		notifications []db.Notification,
+		target models.BulkOperationTarget,
 		tagID string,
 	) (int, error)
 	BulkRemoveTag(
 		ctx context.Context,
 		userID string,
-		notifications []db.Notification,
+		target models.BulkOperationTarget,
 		tagID string,
 	) (int, error)
 	BulkUpdate(
@@ -149,11 +152,30 @@ type NotificationService interface {
 // Service provides higher-level operations over notification records.
 type Service struct {
 	queries db.Store
+	changes change.Publisher
 }
 
 // NewService constructs a Service backed by the provided queries.
 func NewService(queries db.Store) *Service {
 	return &Service{
 		queries: queries,
+		changes: change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told about the user's changes to
+// notifications: actions, tag changes and bulk updates. Sync's writes
+// (UpsertNotification, UpdateNotificationSubject) don't publish here; the
+// sync use cases that make them do.
+func (s *Service) WithChanges(p change.Publisher) *Service {
+	s.changes = change.Or(p)
+	return s
+}
+
+// published publishes a change if a single-notification write succeeded.
+func (s *Service) published(n db.Notification, err error) (db.Notification, error) {
+	if err == nil {
+		s.changes.Changed()
+	}
+	return n, err
 }

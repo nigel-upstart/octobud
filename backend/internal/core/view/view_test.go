@@ -17,7 +17,6 @@ package view
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 
@@ -125,7 +124,7 @@ func TestService_CreateView(t *testing.T) {
 					ID:    "1",
 					Name:  name,
 					Slug:  "my-view",
-					Query: sql.NullString{String: query, Valid: true},
+					Query: db.NullString{String: query, Valid: true},
 				}
 				m.EXPECT().
 					CreateView(gomock.Any(), "test-user-id", gomock.Any()).
@@ -363,7 +362,7 @@ func TestService_UpdateView(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string) {
 				m.EXPECT().
 					UpdateView(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(db.View{}, sql.ErrNoRows)
+					Return(db.View{}, db.ErrNotFound)
 				m.EXPECT().
 					GetViewRepositoryDefault(gomock.Any(), "test-user-id", gomock.Any()).
 					Return(nil, nil).
@@ -514,7 +513,7 @@ func TestService_DeleteView(t *testing.T) {
 					Return([]db.Rule{}, nil)
 				m.EXPECT().
 					DeleteView(gomock.Any(), "test-user-id", id).
-					Return(int64(0), sql.ErrNoRows)
+					Return(int64(0), db.ErrNotFound)
 				m.EXPECT().
 					SetViewRepositoryDefault(gomock.Any(), "test-user-id", gomock.Any(), gomock.Nil()).
 					Return(nil).
@@ -767,8 +766,8 @@ func TestService_SetViewRepositoryDefault(t *testing.T) {
 			m.EXPECT().
 				SetViewRepositoryDefault(gomock.Any(), testUserID, "view-uuid", []int64{2}).
 				Return(nil)
-			m.EXPECT().GetView(gomock.Any(), testUserID, "reviews").Return(db.View{}, sql.ErrNoRows)
-			m.EXPECT().GetTag(gomock.Any(), testUserID, "missing").Return(db.Tag{}, sql.ErrNoRows)
+			m.EXPECT().GetView(gomock.Any(), testUserID, "reviews").Return(db.View{}, db.ErrNotFound)
+			m.EXPECT().GetTag(gomock.Any(), testUserID, "missing").Return(db.Tag{}, db.ErrNotFound)
 
 			service := NewService(m)
 			stored, err := service.SetViewRepositoryDefault(

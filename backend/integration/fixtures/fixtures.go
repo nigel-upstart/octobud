@@ -20,7 +20,6 @@ package fixtures
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"sync/atomic"
 	"testing"
@@ -84,10 +83,10 @@ func (b *RepositoryBuilder) Build(t *testing.T, ctx context.Context, store db.St
 	t.Helper()
 
 	repo, err := store.UpsertRepository(ctx, userID, db.UpsertRepositoryParams{
-		GithubID:   sql.NullInt64{Int64: b.githubID, Valid: true},
+		GithubID:   db.NullInt64{Int64: b.githubID, Valid: true},
 		Name:       b.name,
 		FullName:   b.fullName,
-		OwnerLogin: sql.NullString{String: b.ownerLogin, Valid: true},
+		OwnerLogin: db.NullString{String: b.ownerLogin, Valid: true},
 	})
 	if err != nil {
 		t.Fatalf("Failed to create repository: %v", err)
@@ -108,8 +107,8 @@ type NotificationBuilder struct {
 	muted           bool
 	starred         bool
 	filtered        bool
-	snoozedUntil    sql.NullTime
-	githubUpdatedAt sql.NullTime
+	snoozedUntil    db.NullTime
+	githubUpdatedAt db.NullTime
 }
 
 // NewNotification creates a new notification builder with defaults.
@@ -121,7 +120,7 @@ func NewNotification(repositoryID int64) *NotificationBuilder {
 		subjectType:     "PullRequest",
 		subjectTitle:    fmt.Sprintf("Test Notification %d", id),
 		reason:          "subscribed",
-		githubUpdatedAt: sql.NullTime{Time: time.Now().Add(-1 * time.Hour), Valid: true},
+		githubUpdatedAt: db.NullTime{Time: time.Now().Add(-1 * time.Hour), Valid: true},
 	}
 }
 
@@ -181,13 +180,13 @@ func (b *NotificationBuilder) WithFiltered(filtered bool) *NotificationBuilder {
 
 // WithSnoozedUntil sets the snooze time.
 func (b *NotificationBuilder) WithSnoozedUntil(t time.Time) *NotificationBuilder {
-	b.snoozedUntil = sql.NullTime{Time: t, Valid: true}
+	b.snoozedUntil = db.NullTime{Time: t, Valid: true}
 	return b
 }
 
 // WithGithubUpdatedAt sets the github_updated_at time.
 func (b *NotificationBuilder) WithGithubUpdatedAt(t time.Time) *NotificationBuilder {
-	b.githubUpdatedAt = sql.NullTime{Time: t, Valid: true}
+	b.githubUpdatedAt = db.NullTime{Time: t, Valid: true}
 	return b
 }
 
@@ -201,7 +200,7 @@ func (b *NotificationBuilder) Build(t *testing.T, ctx context.Context, store db.
 		RepositoryID:    b.repositoryID,
 		SubjectType:     b.subjectType,
 		SubjectTitle:    b.subjectTitle,
-		Reason:          sql.NullString{String: b.reason, Valid: true},
+		Reason:          db.NullString{String: b.reason, Valid: true},
 		GithubUpdatedAt: b.githubUpdatedAt,
 	})
 	if err != nil {
@@ -306,8 +305,8 @@ func (b *TagBuilder) Build(t *testing.T, ctx context.Context, store db.Store, us
 	tag, err := store.UpsertTag(ctx, userID, db.UpsertTagParams{
 		Name:        b.name,
 		Slug:        b.slug,
-		Color:       sql.NullString{String: b.color, Valid: true},
-		Description: sql.NullString{String: b.description, Valid: b.description != ""},
+		Color:       db.NullString{String: b.color, Valid: true},
+		Description: db.NullString{String: b.description, Valid: b.description != ""},
 	})
 	if err != nil {
 		t.Fatalf("Failed to create tag: %v", err)

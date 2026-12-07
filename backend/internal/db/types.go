@@ -16,41 +16,13 @@
 package db
 
 import (
-	"database/sql/driver"
 	"encoding/json"
 )
 
 // NullRawMessage represents a json.RawMessage that may be null.
-// This replaces pqtype.NullRawMessage for SQLite-only operation.
 type NullRawMessage struct {
 	RawMessage json.RawMessage
 	Valid      bool
-}
-
-// Scan implements the sql.Scanner interface.
-func (n *NullRawMessage) Scan(value interface{}) error {
-	if value == nil {
-		n.RawMessage, n.Valid = nil, false
-		return nil
-	}
-	n.Valid = true
-	switch v := value.(type) {
-	case []byte:
-		n.RawMessage = json.RawMessage(v)
-	case string:
-		n.RawMessage = json.RawMessage(v)
-	default:
-		n.RawMessage = nil
-	}
-	return nil
-}
-
-// Value implements the driver.Valuer interface.
-func (n NullRawMessage) Value() (driver.Value, error) {
-	if !n.Valid {
-		return nil, nil
-	}
-	return []byte(n.RawMessage), nil
 }
 
 // MarshalJSON implements json.Marshaler.

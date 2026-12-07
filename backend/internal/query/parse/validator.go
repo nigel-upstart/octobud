@@ -100,6 +100,12 @@ func (v *Validator) validateTerm(node *Term) {
 		v.validateInValues(node.Values)
 	case "is":
 		v.validateIsValues(node.Values)
+	case "updated":
+		for _, value := range node.Values {
+			if _, err := ParseUpdatedFilter(value); err != nil {
+				v.errors = append(v.errors, err.Error())
+			}
+		}
 	case "read", "archived", "muted", "snoozed", "filtered":
 		v.validateBooleanValues(field, node.Values)
 	}
@@ -195,6 +201,7 @@ func isKnownField(field string) bool {
 		"author":        true,
 		"title":         true,
 		"state":         true,
+		"updated":       true,
 		"read":          true,
 		"archived":      true,
 		"muted":         true,

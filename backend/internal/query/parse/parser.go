@@ -18,6 +18,7 @@ package parse
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Error definitions
@@ -89,7 +90,8 @@ func (p *Parser) parseOrExpr() (Node, error) {
 
 	for p.current.Type == TokenOr {
 		p.advance() // consume OR
-		right, err := p.parseAndExpr()
+		var right Node
+		right, err = p.parseAndExpr()
 		if err != nil {
 			return nil, err
 		}
@@ -115,7 +117,8 @@ func (p *Parser) parseAndExpr() (Node, error) {
 		// Explicit AND
 		if p.current.Type == TokenAnd {
 			p.advance() // consume AND
-			right, err := p.parseNotExpr()
+			var right Node
+			right, err = p.parseNotExpr()
 			if err != nil {
 				return nil, err
 			}
@@ -129,7 +132,8 @@ func (p *Parser) parseAndExpr() (Node, error) {
 
 		// Implicit AND: if we see another primary expression (not OR, not EOF, not rparen)
 		if p.isStartOfPrimary() {
-			right, err := p.parseNotExpr()
+			var right Node
+			right, err = p.parseNotExpr()
 			if err != nil {
 				return nil, err
 			}
@@ -241,8 +245,10 @@ func (p *Parser) parseTerm() (*Term, error) {
 	var values []string
 
 	for {
-		// Values can be TokenFreeText or TokenValue (quoted strings)
-		if p.current.Type != TokenFreeText && p.current.Type != TokenValue {
+		// Comparison values are only accepted unquoted for updated:.
+		isUpdatedComparison := p.current.Type == TokenComparisonValue &&
+			strings.EqualFold(field, "updated")
+		if p.current.Type != TokenFreeText && p.current.Type != TokenValue && !isUpdatedComparison {
 			return nil, errors.Join(
 				ErrExpectedValue,
 				fmt.Errorf("at position %d, got %s", p.current.Pos, p.current.Type),

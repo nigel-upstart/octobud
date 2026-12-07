@@ -18,7 +18,6 @@ package user
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -332,8 +331,8 @@ func TestHandler_HandleGetSyncState(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						OldestNotificationSyncedAt: sql.NullTime{Time: oldestTime, Valid: true},
-						InitialSyncCompletedAt:     sql.NullTime{Time: completedTime, Valid: true},
+						OldestNotificationSyncedAt: new(oldestTime),
+						InitialSyncCompletedAt:     new(completedTime),
 					}, nil)
 				h.syncStateSvc = mockSyncState
 			},
@@ -435,7 +434,7 @@ func TestHandler_HandleSyncOlder(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						OldestNotificationSyncedAt: sql.NullTime{Time: oldestTime, Valid: true},
+						OldestNotificationSyncedAt: new(oldestTime),
 					}, nil)
 				h.syncStateSvc = mockSyncState
 
@@ -511,7 +510,7 @@ func TestHandler_HandleSyncOlder(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						OldestNotificationSyncedAt: sql.NullTime{Time: oldestTime, Valid: true},
+						OldestNotificationSyncedAt: new(oldestTime),
 					}, nil)
 				h.syncStateSvc = mockSyncState
 				mockScheduler := jobsmocks.NewMockScheduler(ctrl)
@@ -614,7 +613,7 @@ func TestHandler_HandleSyncOlder(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						OldestNotificationSyncedAt: sql.NullTime{Valid: false},
+						OldestNotificationSyncedAt: nil,
 					}, nil)
 				h.syncStateSvc = mockSyncState
 				mockScheduler := jobsmocks.NewMockScheduler(ctrl)
@@ -655,7 +654,7 @@ func TestHandler_HandleSyncOlder(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						OldestNotificationSyncedAt: sql.NullTime{Time: oldestTime, Valid: true},
+						OldestNotificationSyncedAt: new(oldestTime),
 					}, nil)
 				h.syncStateSvc = mockSyncState
 				mockScheduler := jobsmocks.NewMockScheduler(ctrl)

@@ -17,7 +17,6 @@ package view
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
@@ -93,7 +92,7 @@ func (s *Service) ListViewsWithCounts(ctx context.Context, userID string) ([]mod
 			return nil, errors.Join(ErrFailedToCalculateViewCounts, countErr)
 		}
 
-		viewResp := models.ViewFromDB(view)
+		viewResp := view.ToModel()
 		viewResp.UnreadCount = unreadCount
 		viewResp.RepositoryIDs = repositoryDefaults[view.ID]
 		response = append(response, viewResp)
@@ -206,7 +205,7 @@ func (s *Service) resolveViewKey(ctx context.Context, userID, viewKey string) er
 	}
 	if tagID, isTag := strings.CutPrefix(viewKey, "tag-"); isTag {
 		if _, err := s.queries.GetTag(ctx, userID, tagID); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return ErrViewNotFound
 			}
 			return errors.Join(ErrFailedToSaveRepositoryDefault, err)
@@ -214,7 +213,7 @@ func (s *Service) resolveViewKey(ctx context.Context, userID, viewKey string) er
 		return nil
 	}
 	if _, err := s.queries.GetView(ctx, userID, viewKey); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return ErrViewNotFound
 		}
 		return errors.Join(ErrFailedToSaveRepositoryDefault, err)
@@ -236,6 +235,7 @@ func (s *Service) SetViewRepositoryDefault(
 	if err := s.queries.SetViewRepositoryDefault(ctx, userID, viewKey, normalized); err != nil {
 		return nil, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 	}
+	s.changes.Changed()
 	if normalized == nil {
 		return []int64{}, nil
 	}
@@ -281,9 +281,9 @@ func (s *Service) CreateView(
 	params := db.CreateViewParams{
 		Name:        name,
 		Slug:        slug,
-		Description: models.StringPtrToNull(description),
-		Icon:        models.StringPtrToNull(icon),
-		Query:       models.StringPtrToNull(&queryStr),
+		Description: db.TrimmedStringPtr(description),
+		Icon:        db.TrimmedStringPtr(icon),
+		Query:       db.TrimmedStringPtr(&queryStr),
 	}
 	if isDefault != nil {
 		params.IsDefault = *isDefault
@@ -296,6 +296,7 @@ func (s *Service) CreateView(
 		}
 		return models.View{}, errors.Join(ErrFailedToCreateView, err)
 	}
+	s.changes.Changed()
 
 	// Calculate initial count for the new view
 	unreadCount, err := s.calculateViewUnreadCount(ctx, userID, view.Query)
@@ -304,10 +305,10 @@ func (s *Service) CreateView(
 		unreadCount = 0
 	}
 
-	resp := models.ViewFromDB(view)
+	resp := view.ToModel()
 	resp.UnreadCount = unreadCount
 	if ids := models.NormalizeRepositoryIDs(repositoryIDs); ids != nil {
-		if err := s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
+		if err = s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
 			return models.View{}, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 		}
 		resp.RepositoryIDs = ids
@@ -334,7 +335,7 @@ func (s *Service) UpdateView(
 		if nameTrimmed == "" {
 			return models.View{}, ErrNameCannotBeEmpty
 		}
-		params.Name = sql.NullString{String: nameTrimmed, Valid: true}
+		params.Name = db.NullString{String: nameTrimmed, Valid: true}
 
 		slug := models.Slugify(nameTrimmed)
 		if slug == "" {
@@ -347,21 +348,21 @@ func (s *Service) UpdateView(
 				ErrSlugReserved,
 			)
 		}
-		params.Slug = sql.NullString{String: slug, Valid: true}
+		params.Slug = db.NullString{String: slug, Valid: true}
 	}
 	if description != nil {
-		params.Description = sql.NullString{String: strings.TrimSpace(*description), Valid: true}
+		params.Description = db.NullString{String: strings.TrimSpace(*description), Valid: true}
 	}
 	if icon != nil {
 		iconTrimmed := strings.TrimSpace(*icon)
 		if iconTrimmed == "" {
-			params.Icon = sql.NullString{Valid: false}
+			params.Icon = db.NullString{Valid: false}
 		} else {
-			params.Icon = sql.NullString{String: iconTrimmed, Valid: true}
+			params.Icon = db.NullString{String: iconTrimmed, Valid: true}
 		}
 	}
 	if isDefault != nil {
-		params.IsDefault = sql.NullBool{Bool: *isDefault, Valid: true}
+		params.IsDefault = db.NullBool{Bool: *isDefault, Valid: true}
 	}
 	if queryStr != nil {
 		queryTrimmed := strings.TrimSpace(*queryStr)
@@ -372,12 +373,12 @@ func (s *Service) UpdateView(
 		if _, err := query.ParseAndValidate(queryTrimmed); err != nil {
 			return models.View{}, errors.Join(ErrInvalidQuery, err)
 		}
-		params.Query = sql.NullString{String: queryTrimmed, Valid: true}
+		params.Query = db.NullString{String: queryTrimmed, Valid: true}
 	}
 
 	view, err := s.queries.UpdateView(ctx, userID, params)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.View{}, errors.Join(ErrViewNotFound, err)
 		}
 		if models.IsUniqueViolation(err) {
@@ -385,6 +386,7 @@ func (s *Service) UpdateView(
 		}
 		return models.View{}, errors.Join(ErrFailedToUpdateView, err)
 	}
+	s.changes.Changed()
 
 	// Calculate count for the updated view
 	unreadCount, err := s.calculateViewUnreadCount(ctx, userID, view.Query)
@@ -393,16 +395,16 @@ func (s *Service) UpdateView(
 		unreadCount = 0
 	}
 
-	resp := models.ViewFromDB(view)
+	resp := view.ToModel()
 	resp.UnreadCount = unreadCount
 	// nil leaves the stored default untouched; an empty (non-nil) slice clears it.
 	if repositoryIDs != nil {
 		ids := models.NormalizeRepositoryIDs(repositoryIDs)
-		if err := s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
+		if err = s.queries.SetViewRepositoryDefault(ctx, userID, view.ID, ids); err != nil {
 			return models.View{}, errors.Join(ErrFailedToSaveRepositoryDefault, err)
 		}
 		resp.RepositoryIDs = ids
-	} else if ids, err := s.queries.GetViewRepositoryDefault(ctx, userID, view.ID); err == nil {
+	} else if ids, lookupErr := s.queries.GetViewRepositoryDefault(ctx, userID, view.ID); lookupErr == nil {
 		resp.RepositoryIDs = ids
 	}
 	return resp, nil
@@ -420,7 +422,7 @@ func (s *Service) DeleteView(
 	linkedRules, err := s.queries.GetRulesByViewID(
 		ctx,
 		userID,
-		sql.NullString{String: viewID, Valid: true},
+		db.NullString{String: viewID, Valid: true},
 	)
 	if err != nil {
 		return 0, errors.Join(ErrFailedToCheckLinkedRules, err)
@@ -433,16 +435,16 @@ func (s *Service) DeleteView(
 		return linkedRuleCount, nil
 	}
 
-	if _, err := s.queries.DeleteView(ctx, userID, viewID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+	if _, err = s.queries.DeleteView(ctx, userID, viewID); err != nil {
+		if errors.Is(err, db.ErrNotFound) {
 			return 0, errors.Join(ErrViewNotFound, err)
 		}
 		return 0, errors.Join(ErrFailedToDeleteView, err)
 	}
+	s.changes.Changed()
 
 	// Best effort: drop the view's repository default along with it. A failure here only
 	// leaves an orphaned row behind, which is harmless, so it does not fail the delete.
-	//nolint:errcheck // best-effort cleanup; an orphaned default row is harmless
 	_ = s.queries.SetViewRepositoryDefault(ctx, userID, viewID, nil)
 
 	return linkedRuleCount, nil
@@ -462,7 +464,7 @@ func (s *Service) ReorderViews(
 	for _, id := range viewIDs {
 		view, err := s.queries.GetView(ctx, userID, id)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return nil, errors.Join(ErrViewNotFound, err)
 			}
 			return nil, errors.Join(ErrFailedToValidateViews, err)
@@ -487,9 +489,13 @@ func (s *Service) ReorderViews(
 			DisplayOrder: displayOrder,
 		})
 		if err != nil {
+			if i > 0 {
+				s.changes.Changed() // Earlier views moved.
+			}
 			return nil, errors.Join(ErrFailedToReorderViews, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated views list
 	views, err := s.queries.ListViews(ctx, userID)
@@ -499,7 +505,7 @@ func (s *Service) ReorderViews(
 
 	viewResponses := make([]models.View, len(views))
 	for i, view := range views {
-		viewResponses[i] = models.ViewFromDB(view)
+		viewResponses[i] = view.ToModel()
 	}
 
 	return viewResponses, nil

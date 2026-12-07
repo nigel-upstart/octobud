@@ -18,14 +18,9 @@ package github
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -33,8 +28,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
-	"github.com/octobud-hq/octobud/backend/internal/xcrypto"
 )
 
 // TokenSource indicates where the active token came from
@@ -70,6 +63,9 @@ const (
 	TokenHealthInvalid TokenHealth = "invalid"
 )
 
+// statusUnauthorized is the HTTP status GitHub returns for a rejected token.
+const statusUnauthorized = 401
+
 // tokenExpirationWarningWindow is how far in advance we flag a token as "expiring".
 const tokenExpirationWarningWindow = 7 * 24 * time.Hour
 
@@ -82,11 +78,11 @@ type AuthService interface {
 type TokenManager struct {
 	mu           sync.RWMutex
 	store        db.Store
-	encryptor    *xcrypto.Encryptor
-	keychain     xcrypto.Keychain
-	githubClient githubinterfaces.Client
+	encryptor    TokenCipher
+	keychain     Keychain
+	githubClient ClientAuthenticator
+	validator    TokenValidator
 	authService  AuthService
-	httpClient   *http.Client
 	logger       *zap.Logger
 
 	// Current state
@@ -127,25 +123,26 @@ var defaultRecoveryBackoff = []time.Duration{
 	10 * time.Minute,
 }
 
-// NewTokenManager creates a new TokenManager
+// NewTokenManager creates a new TokenManager. encryptor and keychain store the
+// token (keychain on macOS, encrypted in SQLite elsewhere); githubClient is
+// configured with the active token; validator checks tokens with GitHub.
 func NewTokenManager(
 	store db.Store,
-	encryptor *xcrypto.Encryptor,
-	keychain xcrypto.Keychain,
-	githubClient githubinterfaces.Client,
+	encryptor TokenCipher,
+	keychain Keychain,
+	githubClient ClientAuthenticator,
+	validator TokenValidator,
 	authService AuthService,
 	logger *zap.Logger,
 ) *TokenManager {
 	m := &TokenManager{
-		store:        store,
-		encryptor:    encryptor,
-		keychain:     keychain,
-		githubClient: githubClient,
-		authService:  authService,
-		logger:       logger,
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		store:           store,
+		encryptor:       encryptor,
+		keychain:        keychain,
+		githubClient:    githubClient,
+		validator:       validator,
+		authService:     authService,
+		logger:          logger,
 		currentSource:   TokenSourceNone,
 		recoveryBackoff: defaultRecoveryBackoff,
 	}
@@ -171,7 +168,7 @@ func (m *TokenManager) observeResponse(statusCode int, expiresAt *time.Time) {
 
 	wasInvalid := m.tokenInvalid
 	switch {
-	case statusCode == http.StatusUnauthorized:
+	case statusCode == statusUnauthorized:
 		m.tokenInvalid = true
 	case statusCode >= 200 && statusCode < 300:
 		m.tokenInvalid = false
@@ -203,7 +200,7 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 
 	// Try to load stored token first (takes priority)
 	user, err := m.store.GetUser(ctx)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return fmt.Errorf("failed to get user: %w", err)
 	}
 
@@ -211,18 +208,18 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 	if m.keychain != nil && runtime.GOOS == darwinOS {
 		// If we have a username, try to load from keychain
 		if user.GithubUsername.Valid && user.GithubUsername.String != "" {
-			account := xcrypto.GetKeychainAccount(user.GithubUsername.String)
-			token, err := m.keychain.GetToken("io.octobud", account)
-			if err == nil && token != "" {
+			account := keychainAccount(user.GithubUsername.String)
+			token, keychainErr := m.keychain.GetToken(keychainService, account)
+			if keychainErr == nil && token != "" {
 				// Validate the token
-				userID, username, err := m.validateAndGetUser(ctx, token)
-				if err != nil {
+				userID, username, validateErr := m.validateAndGetUser(ctx, token)
+				if validateErr != nil {
 					// Token is invalid - log warning but don't delete immediately to avoid second keychain prompt.
 					// The invalid token will be automatically overwritten on next SetToken() call.
-					m.logger.Warn("stored token in keychain is invalid", zap.Error(err))
+					m.logger.Warn("stored token in keychain is invalid", zap.Error(validateErr))
 				} else {
 					// Set the token on the GitHub client
-					if err := m.githubClient.SetToken(ctx, token); err != nil {
+					if err = m.githubClient.SetToken(ctx, token); err != nil {
 						return fmt.Errorf("failed to set token on GitHub client: %w", err)
 					}
 					m.currentToken = token
@@ -237,19 +234,19 @@ func (m *TokenManager) Initialize(ctx context.Context) error {
 
 	// Fall back to SQLite encryption for non-macOS or if keychain doesn't have token
 	if user.GithubTokenEncrypted.Valid && user.GithubTokenEncrypted.String != "" {
-		token, err := m.encryptor.Decrypt(user.GithubTokenEncrypted.String)
-		if err != nil {
+		token, decryptErr := m.encryptor.Decrypt(user.GithubTokenEncrypted.String)
+		if decryptErr != nil {
 			// Log warning but don't fail
-			m.logger.Warn("failed to decrypt stored token", zap.Error(err))
+			m.logger.Warn("failed to decrypt stored token", zap.Error(decryptErr))
 		} else if token != "" {
 			// Validate the stored token
-			userID, username, err := m.validateAndGetUser(ctx, token)
-			if err != nil {
+			userID, username, validateErr := m.validateAndGetUser(ctx, token)
+			if validateErr != nil {
 				// Token is invalid, clear it
-				m.logger.Warn("stored token is invalid", zap.Error(err))
+				m.logger.Warn("stored token is invalid", zap.Error(validateErr))
 			} else {
 				// Set the token on the GitHub client
-				if err := m.githubClient.SetToken(ctx, token); err != nil {
+				if err = m.githubClient.SetToken(ctx, token); err != nil {
 					return fmt.Errorf("failed to set token on GitHub client: %w", err)
 				}
 				m.currentToken = token
@@ -392,7 +389,7 @@ func (m *TokenManager) GetStatus() Status {
 	return Status{
 		Connected:      m.currentSource != TokenSourceNone,
 		Source:         m.currentSource,
-		MaskedToken:    xcrypto.MaskToken(m.currentToken),
+		MaskedToken:    MaskToken(m.currentToken),
 		GitHubUsername: m.githubUsername,
 		GitHubUserID:   m.githubUserID,
 	}
@@ -416,7 +413,7 @@ func (m *TokenManager) GetStatusSource() string {
 func (m *TokenManager) GetStatusMaskedToken() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return xcrypto.MaskToken(m.currentToken)
+	return MaskToken(m.currentToken)
 }
 
 // GetStatusGitHubUsername returns the GitHub username associated with the token
@@ -517,8 +514,8 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 	if m.keychain != nil && runtime.GOOS == darwinOS {
 		// Delete old keychain item if username changed (graceful failure - log but don't fail)
 		if oldUsername != "" && oldUsername != username {
-			oldAccount := xcrypto.GetKeychainAccount(oldUsername)
-			if deleteErr := m.keychain.DeleteToken("io.octobud", oldAccount); deleteErr != nil {
+			oldAccount := keychainAccount(oldUsername)
+			if deleteErr := m.keychain.DeleteToken(keychainService, oldAccount); deleteErr != nil {
 				m.logger.Warn("failed to delete old keychain item when changing username",
 					zap.String("old_username", oldUsername),
 					zap.Error(deleteErr),
@@ -528,12 +525,12 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 		}
 
 		// Store in keychain on macOS
-		account := xcrypto.GetKeychainAccount(username)
-		if storeErr := m.keychain.StoreToken("io.octobud", account, token); storeErr != nil {
+		account := keychainAccount(username)
+		if storeErr := m.keychain.StoreToken(keychainService, account, token); storeErr != nil {
 			return "", fmt.Errorf("failed to store token in keychain: %w", storeErr)
 		}
 		// Clear SQLite encrypted token on macOS (set to NULL)
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: "",
 			Valid:  false,
 		})
@@ -542,11 +539,11 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 		}
 	} else {
 		// Encrypt and store in SQLite for non-macOS
-		encrypted, err := m.encryptor.Encrypt(token)
-		if err != nil {
-			return "", fmt.Errorf("failed to encrypt token: %w", err)
+		encrypted, encryptErr := m.encryptor.Encrypt(token)
+		if encryptErr != nil {
+			return "", fmt.Errorf("failed to encrypt token: %w", encryptErr)
 		}
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
 			Valid:  true,
 		})
@@ -557,13 +554,13 @@ func (m *TokenManager) SetToken(ctx context.Context, token string) (string, erro
 
 	// Update GitHub identity in database
 	if m.authService != nil {
-		if err := m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
+		if err = m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
 			return "", fmt.Errorf("failed to update GitHub identity: %w", err)
 		}
 	}
 
 	// Update GitHub client
-	if err := m.githubClient.SetToken(ctx, token); err != nil {
+	if err = m.githubClient.SetToken(ctx, token); err != nil {
 		return "", fmt.Errorf("failed to set token on GitHub client: %w", err)
 	}
 
@@ -605,8 +602,8 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 	if m.keychain != nil && runtime.GOOS == darwinOS {
 		// Delete old keychain item if username changed (graceful failure - log but don't fail)
 		if oldUsername != "" && oldUsername != username {
-			oldAccount := xcrypto.GetKeychainAccount(oldUsername)
-			if deleteErr := m.keychain.DeleteToken("io.octobud", oldAccount); deleteErr != nil {
+			oldAccount := keychainAccount(oldUsername)
+			if deleteErr := m.keychain.DeleteToken(keychainService, oldAccount); deleteErr != nil {
 				m.logger.Warn("failed to delete old keychain item when changing username via OAuth",
 					zap.String("old_username", oldUsername),
 					zap.Error(deleteErr),
@@ -616,12 +613,12 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 		}
 
 		// Store in keychain on macOS
-		account := xcrypto.GetKeychainAccount(username)
-		if storeErr := m.keychain.StoreToken("io.octobud", account, token); storeErr != nil {
+		account := keychainAccount(username)
+		if storeErr := m.keychain.StoreToken(keychainService, account, token); storeErr != nil {
 			return "", fmt.Errorf("failed to store token in keychain: %w", storeErr)
 		}
 		// Clear SQLite encrypted token on macOS (set to NULL)
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: "",
 			Valid:  false,
 		})
@@ -630,11 +627,11 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 		}
 	} else {
 		// Encrypt and store in SQLite for non-macOS
-		encrypted, err := m.encryptor.Encrypt(token)
-		if err != nil {
-			return "", fmt.Errorf("failed to encrypt token: %w", err)
+		encrypted, encryptErr := m.encryptor.Encrypt(token)
+		if encryptErr != nil {
+			return "", fmt.Errorf("failed to encrypt token: %w", encryptErr)
 		}
-		_, err = m.store.UpdateUserGitHubToken(ctx, sql.NullString{
+		_, err = m.store.UpdateUserGitHubToken(ctx, db.NullString{
 			String: encrypted,
 			Valid:  true,
 		})
@@ -645,13 +642,13 @@ func (m *TokenManager) SetTokenFromOAuth(ctx context.Context, token string) (str
 
 	// Update GitHub identity in database
 	if m.authService != nil {
-		if err := m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
+		if err = m.authService.UpdateGitHubIdentity(ctx, userID, username); err != nil {
 			return "", fmt.Errorf("failed to update GitHub identity: %w", err)
 		}
 	}
 
 	// Update GitHub client
-	if err := m.githubClient.SetToken(ctx, token); err != nil {
+	if err = m.githubClient.SetToken(ctx, token); err != nil {
 		return "", fmt.Errorf("failed to set token on GitHub client: %w", err)
 	}
 
@@ -691,8 +688,8 @@ func (m *TokenManager) ClearToken(ctx context.Context) error {
 	if m.keychain != nil && runtime.GOOS == darwinOS {
 		if username != "" {
 			// Delete keychain item for known username
-			account := xcrypto.GetKeychainAccount(username)
-			if deleteErr := m.keychain.DeleteToken("io.octobud", account); deleteErr != nil {
+			account := keychainAccount(username)
+			if deleteErr := m.keychain.DeleteToken(keychainService, account); deleteErr != nil {
 				// Log warning but don't fail - keychain deletion failures shouldn't block disconnection
 				m.logger.Warn("failed to delete token from keychain during disconnect",
 					zap.String("username", username),
@@ -729,66 +726,5 @@ func (m *TokenManager) validateAndGetUser(
 	ctx context.Context,
 	token string,
 ) (userID, username string, err error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user", http.NoBody)
-	if err != nil {
-		return "", "", err
-	}
-
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-	resp, err := m.httpClient.Do(req)
-	if err != nil {
-		return "", "", fmt.Errorf("failed to connect to GitHub: %w", err)
-	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			m.logger.Warn("failed to close response body", zap.Error(closeErr))
-		}
-	}()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", "", fmt.Errorf("failed to read response: %w", err)
-	}
-
-	if resp.StatusCode == http.StatusUnauthorized {
-		return "", "", fmt.Errorf("invalid token: unauthorized")
-	}
-
-	if resp.StatusCode == http.StatusForbidden {
-		// Check for rate limiting
-		if strings.Contains(string(body), "rate limit") {
-			return "", "", fmt.Errorf("GitHub API rate limit exceeded")
-		}
-		return "", "", fmt.Errorf("token does not have required permissions")
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return "", "", fmt.Errorf(
-			"GitHub API returned status %d: %s",
-			resp.StatusCode,
-			string(body),
-		)
-	}
-
-	// Parse response to get user info
-	var userResponse struct {
-		ID    int64  `json:"id"`
-		Login string `json:"login"`
-	}
-	if err := json.Unmarshal(body, &userResponse); err != nil {
-		return "", "", fmt.Errorf("failed to parse GitHub response: %w", err)
-	}
-
-	if userResponse.Login == "" {
-		return "", "", fmt.Errorf("GitHub response missing username")
-	}
-
-	if userResponse.ID == 0 {
-		return "", "", fmt.Errorf("GitHub response missing user ID")
-	}
-
-	return strconv.FormatInt(userResponse.ID, 10), userResponse.Login, nil
+	return m.validator.ValidateToken(ctx, token)
 }

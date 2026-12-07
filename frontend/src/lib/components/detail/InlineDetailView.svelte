@@ -29,6 +29,7 @@
 	import type { TimelineController } from "$lib/state/timelineController";
 	import TimelineThread from "$lib/components/timeline/TimelineThread.svelte";
 	import DetailActionBar from "./DetailActionBar.svelte";
+	import PullRequestSummary from "./PullRequestSummary.svelte";
 	import { getNotificationTypeConfig } from "$lib/utils/notificationTypeConfig";
 	import { renderMarkdown } from "$lib/utils/markdown";
 	import type { NotificationPageController } from "$lib/state/types";
@@ -223,13 +224,15 @@
 				detail.notification.subjectType,
 				detail.notification.subjectRaw,
 				detail.notification.subjectState,
-				detail.notification.subjectMerged
+				detail.notification.subjectMerged,
+				detail.notification.subjectDraft
 			)
 		: getNotificationChip(
 				notification.subjectType,
 				notification.subjectRaw,
 				notification.subjectState,
-				notification.subjectMerged
+				notification.subjectMerged,
+				notification.subjectDraft
 			);
 
 	// Parse subject metadata
@@ -639,6 +642,16 @@
 							{/if}
 						</div>
 					</div>
+
+					{#if isPullRequest}
+						<PullRequestSummary
+							githubId={notification.githubId}
+							reviewers={detail?.notification.githubReviewers ?? notification.githubReviewers ?? []}
+							teams={detail?.notification.githubTeamReviewers ??
+								notification.githubTeamReviewers ??
+								[]}
+						/>
+					{/if}
 
 					<!-- Fourth Row: Assignees & Reviewers (single-line with hover popovers) -->
 					{#if (notification.githubAssignees && notification.githubAssignees.length > 0) || (notification.githubReviewers && notification.githubReviewers.length > 0) || (notification.githubTeamReviewers && notification.githubTeamReviewers.length > 0)}

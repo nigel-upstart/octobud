@@ -145,25 +145,3 @@ func TestLoadOrGenerateKey(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0600), info.Mode().Perm())
 }
-
-func TestMaskToken(t *testing.T) {
-	tests := []struct {
-		name     string
-		token    string
-		expected string
-	}{
-		{"empty", "", ""},
-		{"ghp token", "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ghp_****xxxx"},
-		{"github_pat token", "github_pat_11ABCDEFG_xxxxxxxxxxxxxxxxxxxx", "github_pat_****xxxx"},
-		{"short token", "abc", "****"},
-		{"medium token", "abcdefgh", "****"},
-		{"generic token", "sk_live_xxxxxxxxxxxxxxxxxxxx", "sk_l****xxxx"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := MaskToken(tt.token)
-			require.Equal(t, tt.expected, result)
-		})
-	}
-}

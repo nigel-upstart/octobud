@@ -18,7 +18,6 @@ package rules
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,7 +62,7 @@ func (s *Service) GetRulesByViewID(
 	rules, err := s.queries.GetRulesByViewID(
 		ctx,
 		userID,
-		sql.NullString{String: viewID, Valid: true},
+		db.NullString{String: viewID, Valid: true},
 	)
 	if err != nil {
 		return nil, errors.Join(ErrFailedToGetRulesByViewID, err)
@@ -80,7 +79,7 @@ func (s *Service) ListRules(ctx context.Context, userID string) ([]models.Rule, 
 
 	response := make([]models.Rule, 0, len(rules))
 	for _, rule := range rules {
-		response = append(response, models.RuleFromDB(rule))
+		response = append(response, rule.ToModel())
 	}
 
 	return response, nil
@@ -90,13 +89,13 @@ func (s *Service) ListRules(ctx context.Context, userID string) ([]models.Rule, 
 func (s *Service) GetRule(ctx context.Context, userID, ruleID string) (models.Rule, error) {
 	rule, err := s.queries.GetRule(ctx, userID, ruleID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.Rule{}, errors.Join(ErrRuleNotFound, err)
 		}
 		return models.Rule{}, errors.Join(ErrFailedToGetRule, err)
 	}
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // CreateRule creates a new rule
@@ -122,7 +121,7 @@ func (s *Service) CreateRule(
 		return models.Rule{}, ErrQueryAndViewIDMutuallyExclusive
 	}
 
-	var viewID sql.NullString
+	var viewID db.NullString
 	var queryStr string
 
 	if hasViewID {
@@ -134,13 +133,13 @@ func (s *Service) CreateRule(
 		// Verify the view exists
 		_, err := s.queries.GetView(ctx, userID, viewIDStr)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, db.ErrNotFound) {
 				return models.Rule{}, errors.Join(ErrViewNotFound, err)
 			}
 			return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
 		}
 
-		viewID = sql.NullString{String: viewIDStr, Valid: true}
+		viewID = db.NullString{String: viewIDStr, Valid: true}
 	} else {
 		queryStr = strings.TrimSpace(*params.Query)
 		if queryStr == "" {
@@ -179,8 +178,8 @@ func (s *Service) CreateRule(
 
 	dbParams := db.CreateRuleParams{
 		Name:         name,
-		Description:  models.StringPtrToNull(params.Description),
-		Query:        sql.NullString{String: queryStr, Valid: hasQuery},
+		Description:  db.TrimmedStringPtr(params.Description),
+		Query:        db.NullString{String: queryStr, Valid: hasQuery},
 		ViewID:       viewID,
 		Enabled:      enabled,
 		Actions:      actionsJSON,
@@ -194,8 +193,9 @@ func (s *Service) CreateRule(
 		}
 		return models.Rule{}, errors.Join(ErrFailedToCreateRule, err)
 	}
+	s.changes.Changed()
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // UpdateRule updates an existing rule
@@ -214,10 +214,10 @@ func (s *Service) UpdateRule(
 		if name == "" {
 			return models.Rule{}, ErrNameCannotBeEmpty
 		}
-		dbParams.Name = sql.NullString{String: name, Valid: true}
+		dbParams.Name = db.NullString{String: name, Valid: true}
 	}
 	if params.Description != nil {
-		dbParams.Description = sql.NullString{
+		dbParams.Description = db.NullString{
 			String: strings.TrimSpace(*params.Description),
 			Valid:  true,
 		}
@@ -231,26 +231,26 @@ func (s *Service) UpdateRule(
 		if _, err := query.ParseAndValidate(queryStr); err != nil {
 			return models.Rule{}, errors.Join(ErrInvalidQuery, err)
 		}
-		dbParams.Query = sql.NullString{String: queryStr, Valid: true}
+		dbParams.Query = db.NullString{String: queryStr, Valid: true}
 		// Clear viewId when setting query (mutual exclusivity)
-		dbParams.ClearViewID = sql.NullBool{Bool: true, Valid: true}
+		dbParams.ClearViewID = db.NullBool{Bool: true, Valid: true}
 	}
 	if params.ViewID != nil {
 		viewIDStr := strings.TrimSpace(*params.ViewID)
 		if viewIDStr == "" {
-			dbParams.ClearViewID = sql.NullBool{Bool: true, Valid: true}
+			dbParams.ClearViewID = db.NullBool{Bool: true, Valid: true}
 		} else {
 			// Verify the view exists
 			_, err := s.queries.GetView(ctx, userID, viewIDStr)
 			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
+				if errors.Is(err, db.ErrNotFound) {
 					return models.Rule{}, errors.Join(ErrViewNotFound, err)
 				}
 				return models.Rule{}, errors.Join(ErrFailedToVerifyView, err)
 			}
-			dbParams.ViewID = sql.NullString{String: viewIDStr, Valid: true}
+			dbParams.ViewID = db.NullString{String: viewIDStr, Valid: true}
 			// Clear query when setting viewId (mutual exclusivity)
-			dbParams.ClearQuery = sql.NullBool{Bool: true, Valid: true}
+			dbParams.ClearQuery = db.NullBool{Bool: true, Valid: true}
 		}
 	}
 	if params.Actions != nil {
@@ -261,12 +261,12 @@ func (s *Service) UpdateRule(
 		dbParams.Actions = db.NullRawMessage{RawMessage: actionsJSON, Valid: true}
 	}
 	if params.Enabled != nil {
-		dbParams.Enabled = sql.NullBool{Bool: *params.Enabled, Valid: true}
+		dbParams.Enabled = db.NullBool{Bool: *params.Enabled, Valid: true}
 	}
 
 	rule, err := s.queries.UpdateRule(ctx, userID, dbParams)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.Rule{}, errors.Join(ErrRuleNotFound, err)
 		}
 		if models.IsUniqueViolation(err) {
@@ -274,19 +274,21 @@ func (s *Service) UpdateRule(
 		}
 		return models.Rule{}, errors.Join(ErrFailedToUpdateRule, err)
 	}
+	s.changes.Changed()
 
-	return models.RuleFromDB(rule), nil
+	return rule.ToModel(), nil
 }
 
 // DeleteRule deletes a rule
 func (s *Service) DeleteRule(ctx context.Context, userID, ruleID string) error {
 	err := s.queries.DeleteRule(ctx, userID, ruleID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return errors.Join(ErrRuleNotFound, err)
 		}
 		return errors.Join(ErrFailedToDeleteRule, err)
 	}
+	s.changes.Changed()
 	return nil
 }
 
@@ -309,12 +311,16 @@ func (s *Service) ReorderRules(
 			DisplayOrder: displayOrder,
 		})
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if i > 0 {
+				s.changes.Changed() // Earlier rules moved.
+			}
+			if errors.Is(err, db.ErrNotFound) {
 				return nil, errors.Join(ErrRuleNotFound, err)
 			}
 			return nil, errors.Join(ErrFailedToReorderRules, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated rules list
 	rules, err := s.queries.ListRules(ctx, userID)
@@ -324,7 +330,7 @@ func (s *Service) ReorderRules(
 
 	ruleResponses := make([]models.Rule, len(rules))
 	for i, rule := range rules {
-		ruleResponses[i] = models.RuleFromDB(rule)
+		ruleResponses[i] = rule.ToModel()
 	}
 
 	return ruleResponses, nil

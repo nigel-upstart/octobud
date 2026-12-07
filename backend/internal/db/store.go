@@ -17,7 +17,8 @@ package db
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 //go:generate mockgen -source=store.go -destination=mocks/mock_store.go -package=mocks
@@ -32,12 +33,12 @@ type Store interface {
 	ListNotificationsFromQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (ListNotificationsFromQueryResult, error)
 	CountNotificationsByRepository(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) ([]RepositoryNotificationCount, error)
 	MarkNotificationRead(ctx context.Context, userID, githubID string) (Notification, error)
 	MarkNotificationUnread(ctx context.Context, userID, githubID string) (Notification, error)
@@ -83,22 +84,22 @@ type Store interface {
 	BulkMarkNotificationsReadByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkMarkNotificationsUnreadByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkArchiveNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnarchiveNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkSnoozeNotificationsByQuery(
 		ctx context.Context,
@@ -110,7 +111,7 @@ type Store interface {
 	BulkUnsnoozeNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkMuteNotifications(ctx context.Context, userID string, githubIDs []string) (int64, error)
@@ -119,12 +120,12 @@ type Store interface {
 	BulkMuteNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnmuteNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkStarNotifications(ctx context.Context, userID string, githubIDs []string) (int64, error)
@@ -133,12 +134,12 @@ type Store interface {
 	BulkStarNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 	BulkUnstarNotificationsByQuery(
 		ctx context.Context,
 		userID string,
-		query NotificationQuery,
+		q query.NotificationQuery,
 	) (int64, error)
 
 	BulkMarkNotificationsUnfiltered(
@@ -185,7 +186,7 @@ type Store interface {
 	UpdateView(ctx context.Context, userID string, arg UpdateViewParams) (View, error)
 	DeleteView(ctx context.Context, userID, id string) (int64, error)
 	UpdateViewOrder(ctx context.Context, userID string, arg UpdateViewOrderParams) error
-	GetRulesByViewID(ctx context.Context, userID string, viewID sql.NullString) ([]Rule, error)
+	GetRulesByViewID(ctx context.Context, userID string, viewID NullString) ([]Rule, error)
 
 	// Rule methods (IDs are now UUIDs/strings)
 	GetRule(ctx context.Context, userID, id string) (Rule, error)
@@ -232,6 +233,9 @@ type Store interface {
 		arg UpdateNotificationSubjectParams,
 	) error
 
+	// UpdatePullRequestLifecycle updates only PR status fields if the previous snapshot is still current.
+	UpdatePullRequestLifecycle(ctx context.Context, previous *Notification, state string, merged, draft bool) (bool, error)
+
 	// Notification metadata (junction table) methods
 	ReplaceNotificationMetadata(
 		ctx context.Context,
@@ -271,11 +275,11 @@ type Store interface {
 	CreateUser(ctx context.Context) (User, error)
 	UpdateUserGitHubIdentity(ctx context.Context, arg UpdateUserGitHubIdentityParams) (User, error)
 	UpdateUserSyncSettings(ctx context.Context, syncSettings NullRawMessage) (User, error)
-	UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted sql.NullString) (User, error)
+	UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted NullString) (User, error)
 	ClearUserGitHubToken(ctx context.Context) (User, error)
-	UpdateUserRetentionSettings(ctx context.Context, retentionSettings sql.NullString) (User, error)
+	UpdateUserRetentionSettings(ctx context.Context, retentionSettings NullString) (User, error)
 	UpdateUserUpdateSettings(ctx context.Context, updateSettings NullRawMessage) (User, error)
-	UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (User, error)
+	UpdateUserMutedUntil(ctx context.Context, mutedUntil NullTime) (User, error)
 
 	// Storage management methods
 	GetStorageStats(ctx context.Context, userID string) (StorageStats, error)

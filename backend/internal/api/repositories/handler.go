@@ -76,5 +76,5 @@ func (h *Handler) handleListRepositories(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listRepositoriesResponse{Repositories: repos})
+	helpers.WriteJSON(w, http.StatusOK, ListRepositoriesResponse{Repositories: repos})
 }

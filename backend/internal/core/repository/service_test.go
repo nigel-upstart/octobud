@@ -17,7 +17,6 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -48,15 +47,15 @@ func TestService_ListRepositories(t *testing.T) {
 						ID:        1,
 						Name:      "repo1",
 						FullName:  "owner/repo1",
-						Private:   sql.NullBool{Bool: true, Valid: true},
-						CreatedAt: sql.NullTime{Time: now, Valid: true},
+						Private:   db.NullBool{Bool: true, Valid: true},
+						CreatedAt: db.NullTime{Time: now, Valid: true},
 					},
 					{
 						ID:        2,
 						Name:      "repo2",
 						FullName:  "owner/repo2",
-						Private:   sql.NullBool{Bool: false, Valid: true},
-						CreatedAt: sql.NullTime{Time: now, Valid: true},
+						Private:   db.NullBool{Bool: false, Valid: true},
+						CreatedAt: db.NullTime{Time: now, Valid: true},
 					},
 				}
 				m.EXPECT().
@@ -218,14 +217,14 @@ func TestService_GetRepositoryByID(t *testing.T) {
 			name:   "error passes through",
 			repoID: 999,
 			setupMock: func(m *mocks.MockStore, id int64) {
-				dbError := sql.ErrNoRows
+				dbError := db.ErrNotFound
 				m.EXPECT().
 					GetRepositoryByID(gomock.Any(), "test-user-id", id).
 					Return(db.Repository{}, dbError)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.ErrorIs(t, err, db.ErrNotFound)
 			},
 		},
 	}
@@ -262,35 +261,35 @@ func TestRepositoryFromModel_DataTransformation(t *testing.T) {
 	now := time.Now().UTC()
 	dbRepo := db.Repository{
 		ID:            1,
-		GithubID:      sql.NullInt64{Int64: 12345, Valid: true},
-		NodeID:        sql.NullString{String: "node123", Valid: true},
+		GithubID:      db.NullInt64{Int64: 12345, Valid: true},
+		NodeID:        db.NullString{String: "node123", Valid: true},
 		Name:          "repo1",
 		FullName:      "owner/repo1",
-		OwnerLogin:    sql.NullString{String: "owner", Valid: true},
-		OwnerID:       sql.NullInt64{Int64: 67890, Valid: true},
-		Private:       sql.NullBool{Bool: true, Valid: true},
-		Description:   sql.NullString{String: "A test repo", Valid: true},
-		HTMLURL:       sql.NullString{String: "https://github.com/owner/repo1", Valid: true},
-		Fork:          sql.NullBool{Bool: false, Valid: true},
-		Visibility:    sql.NullString{String: "private", Valid: true},
-		DefaultBranch: sql.NullString{String: "main", Valid: true},
-		Archived:      sql.NullBool{Bool: false, Valid: true},
-		Disabled:      sql.NullBool{Bool: false, Valid: true},
-		PushedAt:      sql.NullTime{Time: now, Valid: true},
-		CreatedAt:     sql.NullTime{Time: now, Valid: true},
-		UpdatedAt:     sql.NullTime{Time: now, Valid: true},
+		OwnerLogin:    db.NullString{String: "owner", Valid: true},
+		OwnerID:       db.NullInt64{Int64: 67890, Valid: true},
+		Private:       db.NullBool{Bool: true, Valid: true},
+		Description:   db.NullString{String: "A test repo", Valid: true},
+		HTMLURL:       db.NullString{String: "https://github.com/owner/repo1", Valid: true},
+		Fork:          db.NullBool{Bool: false, Valid: true},
+		Visibility:    db.NullString{String: "private", Valid: true},
+		DefaultBranch: db.NullString{String: "main", Valid: true},
+		Archived:      db.NullBool{Bool: false, Valid: true},
+		Disabled:      db.NullBool{Bool: false, Valid: true},
+		PushedAt:      db.NullTime{Time: now, Valid: true},
+		CreatedAt:     db.NullTime{Time: now, Valid: true},
+		UpdatedAt:     db.NullTime{Time: now, Valid: true},
 		Raw: db.NullRawMessage{
 			RawMessage: json.RawMessage(`{"id":12345}`),
 			Valid:      true,
 		},
-		OwnerAvatarURL: sql.NullString{
+		OwnerAvatarURL: db.NullString{
 			String: "https://avatars.githubusercontent.com/u/67890",
 			Valid:  true,
 		},
-		OwnerHTMLURL: sql.NullString{String: "https://github.com/owner", Valid: true},
+		OwnerHTMLURL: db.NullString{String: "https://github.com/owner", Valid: true},
 	}
 
-	result := models.RepositoryFromDB(dbRepo)
+	result := dbRepo.ToModel()
 
 	require.Equal(t, int64(1), result.ID)
 	require.NotNil(t, result.GithubID)

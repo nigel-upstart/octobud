@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"sort"
 	"strings"
@@ -67,10 +66,17 @@ func (s *Service) BulkUpdate(
 	}
 
 	// Execute based on target type
+	var count int64
+	var err error
 	if len(target.IDs) > 0 {
-		return s.executeBulkUpdateByIDs(ctx, userID, op, target.IDs, params)
+		count, err = s.executeBulkUpdateByIDs(ctx, userID, op, target.IDs, params)
+	} else {
+		count, err = s.executeBulkUpdateByQuery(ctx, userID, op, target, params)
 	}
-	return s.executeBulkUpdateByQuery(ctx, userID, op, target, params)
+	if err == nil && count > 0 {
+		s.changes.Changed()
+	}
+	return count, err
 }
 
 // executeBulkUpdateByIDs executes a bulk operation using notification IDs
@@ -112,7 +118,7 @@ func (s *Service) executeBulkUpdateByIDs(
 		}
 		return s.queries.BulkSnoozeNotifications(ctx, userID, db.BulkSnoozeNotificationsParams{
 			GithubIDs:    canonicalIDs,
-			SnoozedUntil: sql.NullTime{Time: t, Valid: true},
+			SnoozedUntil: db.NullTime{Time: t, Valid: true},
 		})
 	case models.BulkOpUnsnooze:
 		return s.queries.BulkUnsnoozeNotifications(ctx, userID, canonicalIDs)
@@ -155,9 +161,9 @@ func (s *Service) executeBulkUpdateByQuery(
 		return s.queries.BulkUnstarNotificationsByQuery(ctx, userID, dbQuery)
 	case models.BulkOpUnfilter:
 		// Special case: unfilter needs to fetch notifications first, then call the ID-based method
-		result, err := s.queries.ListNotificationsFromQuery(ctx, userID, dbQuery)
-		if err != nil {
-			return 0, errors.Join(ErrFailedToListNotifications, err)
+		result, listErr := s.queries.ListNotificationsFromQuery(ctx, userID, dbQuery)
+		if listErr != nil {
+			return 0, errors.Join(ErrFailedToListNotifications, listErr)
 		}
 		if len(result.Notifications) == 0 {
 			return 0, nil
@@ -174,16 +180,16 @@ func (s *Service) executeBulkUpdateByQuery(
 			models.BulkUpdateParams{},
 		)
 	case models.BulkOpSnooze:
-		t, err := time.Parse(time.RFC3339, params.SnoozedUntil)
-		if err != nil {
-			return 0, errors.Join(ErrInvalidSnoozedUntilFormat, err)
+		t, parseErr := time.Parse(time.RFC3339, params.SnoozedUntil)
+		if parseErr != nil {
+			return 0, errors.Join(ErrInvalidSnoozedUntilFormat, parseErr)
 		}
 		return s.queries.BulkSnoozeNotificationsByQuery(
 			ctx,
 			userID,
 			db.BulkSnoozeNotificationsByQueryParams{
 				Query:        dbQuery,
-				SnoozedUntil: sql.NullTime{Time: t, Valid: true},
+				SnoozedUntil: db.NullTime{Time: t, Valid: true},
 			},
 		)
 	case models.BulkOpUnsnooze:
@@ -193,13 +199,61 @@ func (s *Service) executeBulkUpdateByQuery(
 	}
 }
 
-// BulkAssignTag assigns a tag to multiple notifications
+// bulkTagTargetLimit bounds the notifications a query-targeted tag change
+// reads.
+const bulkTagTargetLimit = 999999
+
+// resolveTargets returns the user's notifications a bulk operation targets:
+// the ones with the given GitHub IDs (skipping missing ones), or those
+// matching the query (an empty query matches everything).
+func (s *Service) resolveTargets(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+) ([]db.Notification, error) {
+	if len(target.IDs) == 0 {
+		return s.ListNotificationsFromQueryString(
+			ctx, userID, target.Query, target.RepositoryIDs, bulkTagTargetLimit,
+		)
+	}
+	notifications := make([]db.Notification, 0, len(target.IDs))
+	for _, githubID := range target.IDs {
+		n, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
+		if err != nil {
+			continue // Missing or unreadable notifications are skipped.
+		}
+		notifications = append(notifications, n)
+	}
+	return notifications, nil
+}
+
+// BulkAssignTag assigns a tag to the targeted notifications and returns how
+// many have it. A failure to list query targets wraps
+// ErrFailedToListNotifications.
 func (s *Service) BulkAssignTag(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+	tagID string,
+) (int, error) {
+	notifications, err := s.resolveTargets(ctx, userID, target)
+	if err != nil {
+		return 0, err
+	}
+	count := s.assignTag(ctx, userID, notifications, tagID)
+	if count > 0 {
+		s.changes.Changed()
+	}
+	return count, nil
+}
+
+// assignTag assigns a tag to notifications, counting those already tagged.
+func (s *Service) assignTag(
 	ctx context.Context,
 	userID string,
 	notifications []db.Notification,
 	tagID string,
-) (int, error) {
+) int {
 	count := 0
 	for _, notification := range notifications {
 		_, err := s.queries.AssignTagToEntity(ctx, userID, db.AssignTagToEntityParams{
@@ -218,16 +272,35 @@ func (s *Service) BulkAssignTag(
 
 		count++
 	}
+	return count
+}
+
+// BulkRemoveTag removes a tag from the targeted notifications and returns from
+// how many. A failure to list query targets wraps ErrFailedToListNotifications.
+func (s *Service) BulkRemoveTag(
+	ctx context.Context,
+	userID string,
+	target models.BulkOperationTarget,
+	tagID string,
+) (int, error) {
+	notifications, err := s.resolveTargets(ctx, userID, target)
+	if err != nil {
+		return 0, err
+	}
+	count := s.removeTag(ctx, userID, notifications, tagID)
+	if count > 0 {
+		s.changes.Changed()
+	}
 	return count, nil
 }
 
-// BulkRemoveTag removes a tag from multiple notifications
-func (s *Service) BulkRemoveTag(
+// removeTag removes a tag from notifications.
+func (s *Service) removeTag(
 	ctx context.Context,
 	userID string,
 	notifications []db.Notification,
 	tagID string,
-) (int, error) {
+) int {
 	count := 0
 	for _, notification := range notifications {
 		err := s.queries.RemoveTagAssignment(ctx, userID, db.RemoveTagAssignmentParams{
@@ -241,7 +314,7 @@ func (s *Service) BulkRemoveTag(
 
 		count++
 	}
-	return count, nil
+	return count
 }
 
 // dedupeAndSort removes duplicates and sorts notification IDs

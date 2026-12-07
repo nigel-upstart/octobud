@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,7 +26,6 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
@@ -55,14 +53,14 @@ const (
 	BulkOpUnsnooze   BulkOperation = "unsnooze"
 )
 
-type bulkMarkNotificationsRequest struct {
+type BulkNotificationsRequest struct {
 	GithubIDs []string `json:"githubIDs,omitempty"`
 	Query     string   `json:"query,omitempty"`
 	// RepositoryIDs optionally narrows Query to these repositories (ignored with GithubIDs).
 	RepositoryIDs []int64 `json:"repositoryIds,omitempty"`
 }
 
-type bulkTagNotificationsRequest struct {
+type BulkTagNotificationsRequest struct {
 	GithubIDs []string `json:"githubIDs,omitempty"`
 	TagID     string   `json:"tagId"`
 	Query     string   `json:"query,omitempty"`
@@ -75,7 +73,7 @@ type bulkTagNotificationsRequest struct {
 func (h *Handler) handleBulkOperation(w http.ResponseWriter, r *http.Request, op BulkOperation) {
 	ctx := r.Context()
 
-	var req bulkMarkNotificationsRequest
+	var req BulkNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode bulk request",
@@ -152,7 +150,7 @@ func (h *Handler) handleBulkOperation(w http.ResponseWriter, r *http.Request, op
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: int(count)})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: int(count)})
 }
 
 // executeBulkOperationByQuery executes a bulk operation using a query string
@@ -238,7 +236,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req bulkTagNotificationsRequest
+	var req BulkTagNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode request",
@@ -279,7 +277,7 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 	// Verify the tag exists
 	_, err := h.tagSvc.GetTag(ctx, userID, req.TagID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("tag not found", zap.String("tag_id", req.TagID))
 			helpers.WriteError(
 				w,
@@ -297,62 +295,15 @@ func (h *Handler) handleBulkAssignTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var notifications []db.Notification
-	if hasQuery {
-		// Use service to list notifications from query string
-		notifications, err = h.notifications.ListNotificationsFromQueryString(
-			ctx,
-			userID,
-			req.Query,
-			normalizeRepositoryIDs(req.RepositoryIDs),
-			999999,
-		)
-		if err != nil {
-			h.logger.Error(
-				"failed to list notifications",
-				zap.Error(errors.Join(ErrFailedToListNotifications, err)),
-			)
-			helpers.WriteError(w, http.StatusInternalServerError, "failed to list notifications")
-			return
-		}
-	} else {
-		// Get notifications by IDs
-		notifications = make([]db.Notification, 0, len(req.GithubIDs))
-		for _, githubID := range req.GithubIDs {
-			notif, getErr := h.notifications.GetByGithubID(ctx, userID, githubID)
-			if getErr != nil {
-				if errors.Is(getErr, sql.ErrNoRows) {
-					continue // Skip missing notifications
-				}
-				h.logger.Warn(
-					"failed to get notification",
-					zap.String("github_id", githubID),
-					zap.Error(errors.Join(ErrFailedToGetNotification, err)),
-				)
-				continue
-			}
-			notifications = append(notifications, notif)
-		}
-	}
-
-	if len(notifications) == 0 {
-		helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: 0})
-		return
-	}
-
-	// Assign tag to all notifications using service
-	count, err := h.notifications.BulkAssignTag(ctx, userID, notifications, req.TagID)
+	count, err := h.notifications.BulkAssignTag(
+		ctx, userID, bulkTagTarget(req, hasQuery), req.TagID,
+	)
 	if err != nil {
-		h.logger.Error(
-			"failed to bulk assign tag",
-			zap.String("tag_id", req.TagID),
-			zap.Error(errors.Join(ErrFailedToAssignTag, err)),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to assign tag")
+		h.writeBulkTagError(w, req.TagID, ErrFailedToAssignTag, "failed to assign tag", err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: count})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: count})
 }
 
 // handleBulkRemoveTag removes a tag from multiple notifications
@@ -364,7 +315,7 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req bulkTagNotificationsRequest
+	var req BulkTagNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode request",
@@ -402,61 +353,44 @@ func (h *Handler) handleBulkRemoveTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var notifications []db.Notification
-	var err error
-	if hasQuery {
-		// Use service to list notifications from query string
-		notifications, err = h.notifications.ListNotificationsFromQueryString(
-			ctx,
-			userID,
-			req.Query,
-			normalizeRepositoryIDs(req.RepositoryIDs),
-			999999,
-		)
-		if err != nil {
-			h.logger.Error(
-				"failed to list notifications",
-				zap.Error(errors.Join(ErrFailedToListNotifications, err)),
-			)
-			helpers.WriteError(w, http.StatusInternalServerError, "failed to list notifications")
-			return
-		}
-	} else {
-		// Get notifications by IDs
-		notifications = make([]db.Notification, 0, len(req.GithubIDs))
-		for _, githubID := range req.GithubIDs {
-			notif, getErr := h.notifications.GetByGithubID(ctx, userID, githubID)
-			if getErr != nil {
-				if errors.Is(getErr, sql.ErrNoRows) {
-					continue // Skip missing notifications
-				}
-				h.logger.Warn(
-					"failed to get notification",
-					zap.String("github_id", githubID),
-					zap.Error(errors.Join(ErrFailedToGetNotification, err)),
-				)
-				continue
-			}
-			notifications = append(notifications, notif)
-		}
-	}
-
-	if len(notifications) == 0 {
-		helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: 0})
-		return
-	}
-
-	// Remove tag from all notifications using service
-	count, err := h.notifications.BulkRemoveTag(ctx, userID, notifications, req.TagID)
+	count, err := h.notifications.BulkRemoveTag(
+		ctx, userID, bulkTagTarget(req, hasQuery), req.TagID,
+	)
 	if err != nil {
-		h.logger.Error(
-			"failed to bulk remove tag",
-			zap.String("tag_id", req.TagID),
-			zap.Error(errors.Join(ErrFailedToRemoveTag, err)),
-		)
-		helpers.WriteError(w, http.StatusInternalServerError, "failed to remove tag")
+		h.writeBulkTagError(w, req.TagID, ErrFailedToRemoveTag, "failed to remove tag", err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: count})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: count})
+}
+
+// bulkTagTarget returns the notifications a bulk tag request targets.
+func bulkTagTarget(req BulkTagNotificationsRequest, hasQuery bool) models.BulkOperationTarget {
+	if hasQuery {
+		return models.BulkOperationTarget{
+			Query:         req.Query,
+			RepositoryIDs: normalizeRepositoryIDs(req.RepositoryIDs),
+		}
+	}
+	return models.BulkOperationTarget{IDs: req.GithubIDs}
+}
+
+// writeBulkTagError reports a failed bulk tag change.
+func (h *Handler) writeBulkTagError(
+	w http.ResponseWriter,
+	tagID string,
+	kind error,
+	message string,
+	err error,
+) {
+	if errors.Is(err, notification.ErrFailedToListNotifications) {
+		h.logger.Error(
+			"failed to list notifications",
+			zap.Error(errors.Join(ErrFailedToListNotifications, err)),
+		)
+		helpers.WriteError(w, http.StatusInternalServerError, "failed to list notifications")
+		return
+	}
+	h.logger.Error(message, zap.String("tag_id", tagID), zap.Error(errors.Join(kind, err)))
+	helpers.WriteError(w, http.StatusInternalServerError, message)
 }

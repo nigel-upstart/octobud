@@ -51,11 +51,9 @@ let lastMaxEffectiveSortDate = null; // Track the latest effectiveSortDate from 
 // Newest effectiveSortDate seen across all notifications except snoozed ones. This
 // drives UI refreshes (sidebar counts, list, open detail) independently of desktop
 // notifications, so activity that skips the inbox (rules, mutes, archives) still
-// refreshes the app. Snoozed rows are excluded because snoozing sets effectiveSortDate
-// to the wake-up time (in the future); one of those at the top of the page would mask
-// real activity for the whole snooze. Once a snooze elapses the row passes this filter
-// again with its wake-up date, so a wake-up seen before the unsnooze job resets the date
-// triggers one refresh, the same as before.
+// refreshes the app. Exclude active snoozes so their future effectiveSortDates
+// cannot advance the activity watermark. Once the snooze elapses, the row enters
+// this query again with its wake-up date and can trigger a refresh.
 let lastChangeMaxEffectiveSortDate = null;
 const CHANGE_DETECTION_QUERY = 'in:anywhere snoozed:false';
 // Belt and braces for clock skew or any other future-dated row: ignore dates more than

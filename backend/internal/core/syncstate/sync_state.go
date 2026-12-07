@@ -17,7 +17,6 @@ package syncstate
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -35,18 +34,18 @@ var (
 func (s *Service) GetSyncState(ctx context.Context, userID string) (models.SyncState, error) {
 	state, err := s.queries.GetSyncState(ctx, userID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return models.SyncState{}, nil
 		}
 		return models.SyncState{}, errors.Join(ErrFailedToGetSyncState, err)
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         state.LastSuccessfulPoll,
-		LatestNotificationAt:       state.LatestNotificationAt,
+		LastSuccessfulPoll:         state.LastSuccessfulPoll.Ptr(),
+		LatestNotificationAt:       state.LatestNotificationAt.Ptr(),
 		UpdatedAt:                  toTime(state.UpdatedAt),
-		InitialSyncCompletedAt:     state.InitialSyncCompletedAt,
-		OldestNotificationSyncedAt: state.OldestNotificationSyncedAt,
+		InitialSyncCompletedAt:     state.InitialSyncCompletedAt.Ptr(),
+		OldestNotificationSyncedAt: state.OldestNotificationSyncedAt.Ptr(),
 	}, nil
 }
 
@@ -99,11 +98,11 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	initialSyncCompletedAt, oldestNotificationSyncedAt *time.Time,
 ) (models.SyncState, error) {
 	params := db.UpsertSyncStateParams{
-		LastSuccessfulPoll:         models.SQLNullTime(lastSuccessfulPoll),
-		LatestNotificationAt:       models.SQLNullTime(latestNotificationAt),
-		LastNotificationEtag:       sql.NullString{},
-		InitialSyncCompletedAt:     models.SQLNullTime(initialSyncCompletedAt),
-		OldestNotificationSyncedAt: models.SQLNullTime(oldestNotificationSyncedAt),
+		LastSuccessfulPoll:         db.TimePtr(lastSuccessfulPoll),
+		LatestNotificationAt:       db.TimePtr(latestNotificationAt),
+		LastNotificationEtag:       db.NullString{},
+		InitialSyncCompletedAt:     db.TimePtr(initialSyncCompletedAt),
+		OldestNotificationSyncedAt: db.TimePtr(oldestNotificationSyncedAt),
 	}
 
 	result, err := s.queries.UpsertSyncState(ctx, userID, params)
@@ -112,10 +111,10 @@ func (s *Service) UpsertSyncStateWithInitialSync(
 	}
 
 	return models.SyncState{
-		LastSuccessfulPoll:         result.LastSuccessfulPoll,
-		LatestNotificationAt:       result.LatestNotificationAt,
+		LastSuccessfulPoll:         result.LastSuccessfulPoll.Ptr(),
+		LatestNotificationAt:       result.LatestNotificationAt.Ptr(),
 		UpdatedAt:                  toTime(result.UpdatedAt),
-		InitialSyncCompletedAt:     result.InitialSyncCompletedAt,
-		OldestNotificationSyncedAt: result.OldestNotificationSyncedAt,
+		InitialSyncCompletedAt:     result.InitialSyncCompletedAt.Ptr(),
+		OldestNotificationSyncedAt: result.OldestNotificationSyncedAt.Ptr(),
 	}, nil
 }

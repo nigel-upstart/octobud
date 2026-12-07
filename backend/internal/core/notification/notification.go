@@ -18,7 +18,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"sort"
 	"strings"
@@ -96,11 +95,11 @@ func (s *Service) ListNotifications(
 	// Build responses for each notification
 	responses := make([]models.Notification, 0, len(result.Notifications))
 	for _, notification := range result.Notifications {
-		item, err := s.BuildResponse(ctx, userID, notification, repoMap, evaluator)
-		if err != nil {
+		item, buildErr := s.BuildResponse(ctx, userID, notification, repoMap, evaluator)
+		if buildErr != nil {
 			return models.ListDetailsResult{}, errors.Join(
 				ErrFailedToBuildNotificationResponse,
-				err,
+				buildErr,
 			)
 		}
 
@@ -163,7 +162,7 @@ func (s *Service) ListPollNotifications(
 			Muted:             notification.Muted,
 			SubjectTitle:      notification.SubjectTitle,
 			SubjectType:       notification.SubjectType,
-			Reason:            models.NullStringPtr(notification.Reason),
+			Reason:            notification.Reason.Ptr(),
 		}
 
 		// Only include repo fullName if available
@@ -235,9 +234,9 @@ func (s *Service) ListRepositoryCounts(
 				ID:             count.RepositoryID,
 				Name:           count.Name,
 				FullName:       count.FullName,
-				OwnerLogin:     models.NullStringPtr(count.OwnerLogin),
-				OwnerAvatarURL: models.NullStringPtr(count.OwnerAvatarURL),
-				HTMLURL:        models.NullStringPtr(count.HTMLURL),
+				OwnerLogin:     count.OwnerLogin.Ptr(),
+				OwnerAvatarURL: count.OwnerAvatarURL.Ptr(),
+				HTMLURL:        count.HTMLURL.Ptr(),
 			},
 			Total:  count.Total,
 			Unread: count.Unread,
@@ -250,14 +249,14 @@ func (s *Service) ListRepositoryCounts(
 			continue
 		}
 		seen[id] = struct{}{}
-		repo, err := s.queries.GetRepositoryByID(ctx, userID, id)
-		if errors.Is(err, sql.ErrNoRows) {
+		repo, repoErr := s.queries.GetRepositoryByID(ctx, userID, id)
+		if errors.Is(repoErr, db.ErrNotFound) {
 			continue // unknown or deleted repository: nothing to identify
 		}
-		if err != nil {
-			return nil, errors.Join(ErrFailedToGetRepository, err)
+		if repoErr != nil {
+			return nil, errors.Join(ErrFailedToGetRepository, repoErr)
 		}
-		repoResponse := models.RepositoryFromDB(repo)
+		repoResponse := repo.ToModel()
 		repoResponse.Raw = nil
 		extra = append(extra, models.RepositoryCount{Repository: repoResponse})
 	}
@@ -279,7 +278,7 @@ func (s *Service) GetTagsForNotification(
 		EntityType: "notification",
 		EntityID:   notificationID,
 	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		return nil, errors.Join(ErrFailedToFetchTags, err)
 	}
 	return tags, nil

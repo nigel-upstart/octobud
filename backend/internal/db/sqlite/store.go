@@ -71,16 +71,16 @@ func parseTime(s string) time.Time {
 	return time.Time{}
 }
 
-// parseNullTime converts a nullable SQLite TEXT timestamp to sql.NullTime
-func parseNullTime(ns sql.NullString) sql.NullTime {
+// parseNullTime converts a nullable SQLite TEXT timestamp to db.NullTime
+func parseNullTime(ns sql.NullString) db.NullTime {
 	if !ns.Valid || ns.String == "" {
-		return sql.NullTime{}
+		return db.NullTime{}
 	}
 	t := parseTime(ns.String)
 	if t.IsZero() {
-		return sql.NullTime{}
+		return db.NullTime{}
 	}
-	return sql.NullTime{Time: t, Valid: true}
+	return db.NullTime{Time: t, Valid: true}
 }
 
 // formatTime formats a time.Time for SQLite storage
@@ -91,8 +91,8 @@ func formatTime(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-// formatNullTime formats a sql.NullTime for SQLite storage
-func formatNullTime(nt sql.NullTime) sql.NullString {
+// formatNullTime formats a db.NullTime for SQLite storage
+func formatNullTime(nt db.NullTime) sql.NullString {
 	if !nt.Valid {
 		return sql.NullString{}
 	}
@@ -104,16 +104,16 @@ func toBool(i int64) bool {
 	return i != 0
 }
 
-// toNullBool converts SQLite nullable int64 to sql.NullBool
-func toNullBool(ni sql.NullInt64) sql.NullBool {
+// toNullBool converts SQLite nullable int64 to db.NullBool
+func toNullBool(ni sql.NullInt64) db.NullBool {
 	if !ni.Valid {
-		return sql.NullBool{}
+		return db.NullBool{}
 	}
-	return sql.NullBool{Bool: ni.Int64 != 0, Valid: true}
+	return db.NullBool{Bool: ni.Int64 != 0, Valid: true}
 }
 
-// fromNullBool converts sql.NullBool to SQLite nullable int64
-func fromNullBool(nb sql.NullBool) sql.NullInt64 {
+// fromNullBool converts db.NullBool to SQLite nullable int64
+func fromNullBool(nb db.NullBool) sql.NullInt64 {
 	if !nb.Valid {
 		return sql.NullInt64{}
 	}
@@ -143,6 +143,26 @@ func fromNullRawMessage(nrm db.NullRawMessage) sql.NullString {
 	return sql.NullString{String: string(nrm.RawMessage), Valid: true}
 }
 
+// toNullString converts a SQLite nullable TEXT to db.NullString
+func toNullString(ns sql.NullString) db.NullString {
+	return db.NullString{String: ns.String, Valid: ns.Valid}
+}
+
+// fromNullString converts db.NullString to SQLite nullable TEXT
+func fromNullString(ns db.NullString) sql.NullString {
+	return sql.NullString{String: ns.String, Valid: ns.Valid}
+}
+
+// toNullInt64 converts a SQLite nullable INTEGER to db.NullInt64
+func toNullInt64(ni sql.NullInt64) db.NullInt64 {
+	return db.NullInt64{Int64: ni.Int64, Valid: ni.Valid}
+}
+
+// fromNullInt64 converts db.NullInt64 to SQLite nullable INTEGER
+func fromNullInt64(ni db.NullInt64) sql.NullInt64 {
+	return sql.NullInt64{Int64: ni.Int64, Valid: ni.Valid}
+}
+
 // toRawMessage converts SQLite TEXT to json.RawMessage
 func toRawMessage(s string) json.RawMessage {
 	if s == "" {
@@ -151,16 +171,16 @@ func toRawMessage(s string) json.RawMessage {
 	return json.RawMessage(s)
 }
 
-// toNullInt32 converts sql.NullInt64 to sql.NullInt32
-func toNullInt32(ni sql.NullInt64) sql.NullInt32 {
+// toNullInt32 converts SQLite nullable int64 to db.NullInt32
+func toNullInt32(ni sql.NullInt64) db.NullInt32 {
 	if !ni.Valid {
-		return sql.NullInt32{}
+		return db.NullInt32{}
 	}
-	return sql.NullInt32{Int32: int32(ni.Int64), Valid: true}
+	return db.NullInt32{Int32: int32(ni.Int64), Valid: true}
 }
 
-// fromNullInt32 converts sql.NullInt32 to sql.NullInt64
-func fromNullInt32(ni sql.NullInt32) sql.NullInt64 {
+// fromNullInt32 converts db.NullInt32 to SQLite nullable int64
+func fromNullInt32(ni db.NullInt32) sql.NullInt64 {
 	if !ni.Valid {
 		return sql.NullInt64{}
 	}
@@ -188,24 +208,24 @@ func (s *Store) toDBNotification(
 		UserID:                  n.UserID,
 		GithubID:                n.GithubID,
 		RepositoryID:            n.RepositoryID,
-		PullRequestID:           n.PullRequestID,
+		PullRequestID:           toNullInt64(n.PullRequestID),
 		SubjectType:             n.SubjectType,
 		SubjectTitle:            n.SubjectTitle,
-		SubjectURL:              n.SubjectUrl,
-		SubjectLatestCommentURL: n.SubjectLatestCommentUrl,
-		Reason:                  n.Reason,
+		SubjectURL:              toNullString(n.SubjectUrl),
+		SubjectLatestCommentURL: toNullString(n.SubjectLatestCommentUrl),
+		Reason:                  toNullString(n.Reason),
 		Archived:                toBool(n.Archived),
 		GithubUnread:            toNullBool(n.GithubUnread),
 		GithubUpdatedAt:         parseNullTime(n.GithubUpdatedAt),
 		GithubLastReadAt:        parseNullTime(n.GithubLastReadAt),
-		GithubURL:               n.GithubUrl,
-		GithubSubscriptionURL:   n.GithubSubscriptionUrl,
+		GithubURL:               toNullString(n.GithubUrl),
+		GithubSubscriptionURL:   toNullString(n.GithubSubscriptionUrl),
 		ImportedAt:              parseTime(n.ImportedAt),
 		Payload:                 toNullRawMessage(n.Payload),
 		SubjectRaw:              toNullRawMessage(n.SubjectRaw),
 		SubjectFetchedAt:        parseNullTime(n.SubjectFetchedAt),
-		AuthorLogin:             n.AuthorLogin,
-		AuthorID:                n.AuthorID,
+		AuthorLogin:             toNullString(n.AuthorLogin),
+		AuthorID:                toNullInt64(n.AuthorID),
 		IsRead:                  toBool(n.IsRead),
 		Muted:                   toBool(n.Muted),
 		SnoozedUntil:            parseNullTime(n.SnoozedUntil),
@@ -215,9 +235,9 @@ func (s *Store) toDBNotification(
 		Filtered:                toBool(n.Filtered),
 		TagIDs:                  tagIDs,
 		SubjectNumber:           toNullInt32(n.SubjectNumber),
-		SubjectState:            n.SubjectState,
+		SubjectState:            toNullString(n.SubjectState),
 		SubjectMerged:           toNullBool(n.SubjectMerged),
-		SubjectStateReason:      n.SubjectStateReason,
+		SubjectStateReason:      toNullString(n.SubjectStateReason),
 		SubjectDraft:            toNullBool(n.SubjectDraft),
 		TimelineLastSeenAt:      parseNullTime(n.TimelineLastSeenAt),
 	}
@@ -228,7 +248,7 @@ func (s *Store) getNotificationTagIDs(
 	userID string,
 	notificationID int64,
 ) ([]string, error) {
-	tagIDs, err := db.RetryOnBusy(ctx, func() ([]string, error) {
+	tagIDs, err := retry(ctx, func() ([]string, error) {
 		return s.q.GetNotificationTagIDs(ctx, GetNotificationTagIDsParams{
 			UserID:   userID,
 			EntityID: notificationID,
@@ -246,26 +266,26 @@ func toDBRepository(r Repository) db.Repository {
 	return db.Repository{
 		ID:             r.ID,
 		UserID:         r.UserID,
-		GithubID:       r.GithubID,
-		NodeID:         r.NodeID,
+		GithubID:       toNullInt64(r.GithubID),
+		NodeID:         toNullString(r.NodeID),
 		Name:           r.Name,
 		FullName:       r.FullName,
-		OwnerLogin:     r.OwnerLogin,
-		OwnerID:        r.OwnerID,
+		OwnerLogin:     toNullString(r.OwnerLogin),
+		OwnerID:        toNullInt64(r.OwnerID),
 		Private:        toNullBool(r.Private),
-		Description:    r.Description,
-		HTMLURL:        r.HtmlUrl,
+		Description:    toNullString(r.Description),
+		HTMLURL:        toNullString(r.HtmlUrl),
 		Fork:           toNullBool(r.Fork),
-		Visibility:     r.Visibility,
-		DefaultBranch:  r.DefaultBranch,
+		Visibility:     toNullString(r.Visibility),
+		DefaultBranch:  toNullString(r.DefaultBranch),
 		Archived:       toNullBool(r.Archived),
 		Disabled:       toNullBool(r.Disabled),
 		PushedAt:       parseNullTime(r.PushedAt),
 		CreatedAt:      parseNullTime(r.CreatedAt),
 		UpdatedAt:      parseNullTime(r.UpdatedAt),
 		Raw:            toNullRawMessage(r.Raw),
-		OwnerAvatarURL: r.OwnerAvatarUrl,
-		OwnerHTMLURL:   r.OwnerHtmlUrl,
+		OwnerAvatarURL: toNullString(r.OwnerAvatarUrl),
+		OwnerHTMLURL:   toNullString(r.OwnerHtmlUrl),
 	}
 }
 
@@ -276,8 +296,8 @@ func toDBTag(t Tag) db.Tag {
 		ID:           t.ID,
 		UserID:       t.UserID,
 		Name:         t.Name,
-		Color:        t.Color,
-		Description:  t.Description,
+		Color:        toNullString(t.Color),
+		Description:  toNullString(t.Description),
 		CreatedAt:    parseTime(t.CreatedAt),
 		DisplayOrder: int32(t.DisplayOrder),
 		Slug:         t.Slug,
@@ -302,12 +322,12 @@ func toDBView(v View) db.View {
 		ID:           v.ID,
 		UserID:       v.UserID,
 		Name:         v.Name,
-		Description:  v.Description,
+		Description:  toNullString(v.Description),
 		IsDefault:    toBool(v.IsDefault),
 		CreatedAt:    parseTime(v.CreatedAt),
-		Icon:         v.Icon,
+		Icon:         toNullString(v.Icon),
 		Slug:         v.Slug,
-		Query:        v.Query,
+		Query:        toNullString(v.Query),
 		DisplayOrder: int32(v.DisplayOrder),
 	}
 }
@@ -319,14 +339,14 @@ func toDBRule(r Rule) db.Rule {
 		ID:           r.ID,
 		UserID:       r.UserID,
 		Name:         r.Name,
-		Description:  r.Description,
-		Query:        r.Query,
+		Description:  toNullString(r.Description),
+		Query:        toNullString(r.Query),
 		Enabled:      toBool(r.Enabled),
 		Actions:      toRawMessage(r.Actions),
 		DisplayOrder: int32(r.DisplayOrder),
 		CreatedAt:    parseTime(r.CreatedAt),
 		UpdatedAt:    parseTime(r.UpdatedAt),
-		ViewID:       r.ViewID,
+		ViewID:       toNullString(r.ViewID),
 	}
 }
 
@@ -335,9 +355,9 @@ func toDBRule(r Rule) db.Rule {
 func toDBUser(u User) db.User {
 	return db.User{
 		ID:                   u.ID,
-		GithubUserID:         u.GithubUserID,
-		GithubUsername:       u.GithubUsername,
-		GithubTokenEncrypted: u.GithubTokenEncrypted,
+		GithubUserID:         toNullString(u.GithubUserID),
+		GithubUsername:       toNullString(u.GithubUsername),
+		GithubTokenEncrypted: toNullString(u.GithubTokenEncrypted),
 		CreatedAt:            parseTime(u.CreatedAt),
 		UpdatedAt:            parseTime(u.UpdatedAt),
 		SyncSettings:         toNullRawMessage(u.SyncSettings),
@@ -354,15 +374,15 @@ func toDBPullRequest(pr PullRequest) db.PullRequest {
 		ID:           pr.ID,
 		UserID:       pr.UserID,
 		RepositoryID: pr.RepositoryID,
-		GithubID:     pr.GithubID,
-		NodeID:       pr.NodeID,
+		GithubID:     toNullInt64(pr.GithubID),
+		NodeID:       toNullString(pr.NodeID),
 		Number:       int32(pr.Number),
-		Title:        pr.Title,
-		State:        pr.State,
+		Title:        toNullString(pr.Title),
+		State:        toNullString(pr.State),
 		Draft:        toNullBool(pr.Draft),
 		Merged:       toNullBool(pr.Merged),
-		AuthorLogin:  pr.AuthorLogin,
-		AuthorID:     pr.AuthorID,
+		AuthorLogin:  toNullString(pr.AuthorLogin),
+		AuthorID:     toNullInt64(pr.AuthorID),
 		CreatedAt:    parseNullTime(pr.CreatedAt),
 		UpdatedAt:    parseNullTime(pr.UpdatedAt),
 		ClosedAt:     parseNullTime(pr.ClosedAt),
@@ -378,7 +398,7 @@ func toDBGetSyncStateRow(ss SyncState) db.GetSyncStateRow {
 		ID:                         ss.ID,
 		UserID:                     ss.UserID,
 		LastSuccessfulPoll:         parseNullTime(ss.LastSuccessfulPoll),
-		LastNotificationEtag:       ss.LastNotificationEtag,
+		LastNotificationEtag:       toNullString(ss.LastNotificationEtag),
 		CreatedAt:                  parseTime(ss.CreatedAt),
 		UpdatedAt:                  parseTime(ss.UpdatedAt),
 		LatestNotificationAt:       parseNullTime(ss.LatestNotificationAt),
@@ -392,7 +412,7 @@ func toDBUpsertSyncStateRow(ss SyncState) db.UpsertSyncStateRow {
 		ID:                         ss.ID,
 		UserID:                     ss.UserID,
 		LastSuccessfulPoll:         parseNullTime(ss.LastSuccessfulPoll),
-		LastNotificationEtag:       ss.LastNotificationEtag,
+		LastNotificationEtag:       toNullString(ss.LastNotificationEtag),
 		CreatedAt:                  parseTime(ss.CreatedAt),
 		UpdatedAt:                  parseTime(ss.UpdatedAt),
 		LatestNotificationAt:       parseNullTime(ss.LatestNotificationAt),

@@ -91,6 +91,13 @@ func (l *Lexer) nextToken() (Token, error) {
 			return Token{}, err
 		}
 		return Token{Type: TokenValue, Value: str, Pos: pos}, nil
+	case '<', '>':
+		start := l.pos - 1
+		l.readChar()
+		for isWordChar(l.ch) {
+			l.readChar()
+		}
+		return Token{Type: TokenComparisonValue, Value: l.input[start : l.pos-1], Pos: pos}, nil
 	case '-':
 		// Could be NOT operator or part of a word/value
 		// If at start of token and followed by a letter (like -repo:), it's NOT

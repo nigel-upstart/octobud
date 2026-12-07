@@ -988,10 +988,10 @@ func TestFetchSubjectRaw_RetryHeaders(t *testing.T) {
 					"RateLimitReset should be in the future")
 			}
 
-			// Verify GetRetryDelay works
-			delay := apiErr.GetRetryDelay()
+			// Verify RetryDelay works
+			delay := apiErr.RetryDelay()
 			if tt.expectRetryAfter || tt.expectRateLimitReset {
-				require.NotNil(t, delay, "GetRetryDelay should return a value")
+				require.NotNil(t, delay, "RetryDelay should return a value")
 				require.True(t, *delay > 0, "delay should be positive")
 			}
 		})

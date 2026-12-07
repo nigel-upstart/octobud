@@ -17,12 +17,13 @@
 	import { getThemeStore } from "$lib/stores/themeStore";
 	import { getNotificationSettingsStore } from "$lib/stores/notificationSettings";
 	import { toastStore } from "$lib/stores/toastStore";
+	import { SNOOZE_PRESETS } from "$lib/utils/snoozePresets";
 
 	const themeStore = getThemeStore();
 	const { theme } = themeStore;
 
 	const settingsStore = getNotificationSettingsStore();
-	const { timelineAutoScroll, hoverActionsEnabled } = settingsStore;
+	const { timelineAutoScroll, hoverActionsEnabled, snoozePresets } = settingsStore;
 
 	function handleThemeToggle() {
 		themeStore.toggle();
@@ -115,4 +116,39 @@
 			></div>
 		</label>
 	</div>
+
+	<fieldset class="pt-3 border-t border-gray-200 dark:border-gray-800">
+		<legend class="sr-only">Snooze shortcuts</legend>
+		<div class="flex items-start justify-between gap-4">
+			<div>
+				<h3 class="text-md font-medium text-gray-900 dark:text-gray-100">Snooze shortcuts</h3>
+				<p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
+					Choose the three presets in the snooze menu. Custom date is always available.
+				</p>
+			</div>
+			<button
+				type="button"
+				class="shrink-0 text-xs text-indigo-600 hover:underline dark:text-indigo-300"
+				on:click={settingsStore.resetSnoozePresets}
+			>
+				Reset defaults
+			</button>
+		</div>
+		<div class="mt-3 flex flex-wrap gap-3">
+			{#each $snoozePresets as preset, index (index)}
+				<label class="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-400">
+					Shortcut {index + 1}
+					<select
+						class="rounded border border-gray-300 bg-white text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+						value={preset}
+						on:change={(event) => settingsStore.setSnoozePreset(index, event.currentTarget.value)}
+					>
+						{#each Object.entries(SNOOZE_PRESETS) as [key, choice] (key)}
+							<option value={key}>{choice.label}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 </div>

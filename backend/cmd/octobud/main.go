@@ -42,22 +42,18 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/api"
 	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
+	"github.com/octobud-hq/octobud/backend/internal/app"
+	"github.com/octobud-hq/octobud/backend/internal/changes"
 	config "github.com/octobud-hq/octobud/backend/internal/config"
-	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
-	"github.com/octobud-hq/octobud/backend/internal/core/notification"
-	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
-	"github.com/octobud-hq/octobud/backend/internal/core/repository"
-	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
+	"github.com/octobud-hq/octobud/backend/internal/db/sqlite/jobqueue"
 	"github.com/octobud-hq/octobud/backend/internal/github"
-	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 	"github.com/octobud-hq/octobud/backend/internal/query"
 	"github.com/octobud-hq/octobud/backend/internal/server"
-	"github.com/octobud-hq/octobud/backend/internal/sync"
 	"github.com/octobud-hq/octobud/backend/internal/tray"
 	"github.com/octobud-hq/octobud/backend/internal/xcrypto"
 	"github.com/octobud-hq/octobud/backend/web"
@@ -72,10 +68,11 @@ const indexHTML = "index.html"
 
 // appConfig holds the parsed command-line configuration.
 type appConfig struct {
-	port        int
-	dataDir     string
-	noOpen      bool
-	frontendURL string // URL to open in browser (defaults to http://localhost:<port>)
+	port            int
+	dataDir         string
+	noOpen          bool
+	frontendURL     string // URL to open in browser (defaults to http://localhost:<port>)
+	keychainService string
 }
 
 func main() {
@@ -87,6 +84,11 @@ func main() {
 		"frontend-url",
 		"",
 		"Frontend URL for tray/browser (default: http://localhost:<port>)",
+	)
+	keychainService := flag.String(
+		"keychain-service",
+		"",
+		"Override the macOS Keychain service name (default: io.octobud)",
 	)
 	showVersion := flag.Bool("version", false, "Show version and exit")
 	flag.Parse()
@@ -133,10 +135,11 @@ func main() {
 	}
 
 	cfg := appConfig{
-		port:        *port,
-		dataDir:     *dataDir,
-		noOpen:      *noOpen,
-		frontendURL: fURL,
+		port:            *port,
+		dataDir:         *dataDir,
+		noOpen:          *noOpen,
+		frontendURL:     fURL,
+		keychainService: *keychainService,
 	}
 
 	// Create a logger for tray operations that writes to both console and logfile
@@ -153,8 +156,6 @@ func main() {
 }
 
 // runServer contains all the server initialization and lifecycle logic.
-//
-//nolint:gocyclo // cyclomatic complexity is high but function is cohesive
 func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) {
 	// Print startup banner
 	fmt.Println()
@@ -191,7 +192,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	dbConn, err := db.OpenDatabase(dsn)
 	if err != nil {
 		cancel()
-		//nolint:gocritic // exitAfterDefer: cancel() is called explicitly before log.Fatalf
+		// log.Fatalf skips deferred calls, so cancel explicitly first.
 		log.Fatalf("Failed to open database: %v", err)
 	}
 	defer func() {
@@ -212,8 +213,18 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create store
 	store := db.NewStore(dbConn)
 
-	// Initialize auth service and ensure user record exists
-	authService := authsvc.NewService(store)
+	// Initialize GitHub client
+	githubClient := github.NewClient()
+
+	// Tells connected clients (the terminal inbox) when data changes. The
+	// application services publish to it; the API serves its stream.
+	changeNotifier := changes.New(changes.DefaultDelay)
+
+	// The application services, shared by the API and the scheduler.
+	core := app.NewCore(store, githubClient, logger, changeNotifier)
+
+	// Ensure the user record exists
+	authService := core.Auth
 	if err = authService.EnsureUser(ctx); err != nil {
 		log.Fatalf("Failed to ensure user exists: %v", err)
 	}
@@ -224,7 +235,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	//   - Non-macOS: fallback that returns errors (tokens stored in SQLite instead)
 	// Both platforms also get an encryptor for SQLite fallback/legacy support
 	var encryptor *xcrypto.Encryptor
-	var keychain = xcrypto.NewKeychain()
+	keychain := xcrypto.WithKeychainService(xcrypto.NewKeychain(), cfg.keychainService)
 	encryptionKey, err := xcrypto.LoadOrGenerateKey(cfg.dataDir)
 	if err != nil {
 		log.Fatalf("Failed to load/generate encryption key: %v", err)
@@ -234,15 +245,13 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 		log.Fatalf("Failed to create encryptor: %v", err)
 	}
 
-	// Initialize GitHub client
-	githubClient := github.NewClient()
-
 	// Create token manager
 	tokenManager := coregithub.NewTokenManager(
 		store,
 		encryptor,
 		keychain,
 		githubClient,
+		github.NewTokenValidator(),
 		authService,
 		logger,
 	)
@@ -262,35 +271,13 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Check if token is configured
 	tokenConfigured := tokenManager.IsConnected()
 
-	// Initialize business logic services
-	syncStateSvc := syncstate.NewSyncStateService(store)
-	repositorySvc := repository.NewService(store)
-	pullRequestSvc := pullrequest.NewService(store)
-	notificationSvc := notification.NewService(store)
-
-	// Initialize sync service
-	syncService := sync.NewService(
-		logger,
-		time.Now,
-		githubClient,
-		syncStateSvc,
-		repositorySvc,
-		pullRequestSvc,
-		notificationSvc,
-		store,
-	)
-
-	// Create update service
-	updateService := update.NewService(logger)
+	// Update checks read Octobud's releases on GitHub.
+	updateService := update.NewService(logger, github.NewReleaseClient(logger))
 
 	// Create scheduler with persistent job queue
-	scheduler := jobs.NewSQLiteScheduler(jobs.SQLiteSchedulerConfig{
-		Logger:        logger,
-		DBConn:        dbConn, // For persistent job queue
-		Store:         store,
-		SyncService:   syncService,
+	scheduler := core.NewScheduler(app.SchedulerConfig{
+		JobQueue:      jobqueue.New(dbConn),
 		SyncInterval:  20 * time.Second,
-		AuthService:   authService,
 		UpdateService: updateService,
 	})
 
@@ -309,14 +296,21 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Create navigation broadcaster for tray menu navigation
 	navBroadcaster := navigation.NewBroadcaster(logger)
 
+	// The application services the HTTP API calls. The sync service is
+	// always set up: OAuth can configure the token later.
+	services := core.API()
+	services.Scheduler = scheduler
+	services.StorageCleanup = scheduler.StorageCleanup()
+	services.Updates = updateService
+	services.OSActions = osactions.NewService()
+
 	// Configure API handler
-	// Always set up sync service - OAuth can configure the token later
 	diagnosticsLogDir := filepath.Join(cfg.dataDir, "logs")
 	opts := []api.HandlerOption{
-		api.WithScheduler(scheduler),
 		api.WithTokenManager(tokenManager),
-		api.WithSyncService(store, githubClient, logger),
+		api.WithOAuthClient(coregithub.NewOAuthClient(github.NewDeviceFlowClient())),
 		api.WithNavigationBroadcaster(navBroadcaster),
+		api.WithChangeNotifier(changeNotifier),
 		api.WithDiagnostics(version.Get(), cfg.dataDir, diagnosticsLogDir, "octobud.log"),
 	}
 	if tokenConfigured {
@@ -325,14 +319,11 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	} else {
 		fmt.Println("     GitHub: Not configured (configure in app)")
 	}
-	apiHandler := api.NewHandler(store, opts...)
+	apiHandler := api.NewHandler(services, opts...)
 
-	// Pass navigation broadcaster to tray if available
+	// The tray navigates the GUI through the API's navigation stream.
 	if trayApp != nil {
-		navBroadcasterFromHandler := apiHandler.GetNavigationBroadcaster()
-		if navBroadcasterFromHandler != nil {
-			trayApp.SetNavigationBroadcaster(navBroadcasterFromHandler)
-		}
+		trayApp.SetNavigator(navBroadcaster)
 	}
 
 	// Set up router with standard middleware
@@ -355,8 +346,8 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	// Start server in goroutine
 	serverErr := make(chan error, 1)
 	go func() {
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			serverErr <- err
+		if serveErr := httpServer.ListenAndServe(); serveErr != nil && serveErr != http.ErrServerClosed {
+			serverErr <- serveErr
 		}
 		close(serverErr)
 	}()
@@ -388,13 +379,13 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 			userID := user.GithubUserID
 
 			// Update last sync time
-			state, err := syncStateSvc.GetSyncState(ctx, userID)
-			if err == nil && state.LastSuccessfulPoll.Valid {
-				trayApp.SetLastSync(state.LastSuccessfulPoll.Time)
+			state, stateErr := core.SyncState.GetSyncState(ctx, userID)
+			if stateErr == nil && state.LastSuccessfulPoll != nil {
+				trayApp.SetLastSync(*state.LastSuccessfulPoll)
 			}
 			// Update unread count
-			unreadCount, err := getUnreadCount(ctx, store, userID)
-			if err == nil {
+			unreadCount, countErr := getUnreadCount(ctx, store, userID)
+			if countErr == nil {
 				trayApp.SetUnreadCount(int(unreadCount))
 			}
 		}
@@ -421,9 +412,9 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	select {
 	case <-ctx.Done():
 		// Signal received, shutdown gracefully
-	case err := <-serverErr:
-		if err != nil {
-			log.Fatalf("Server error: %v", err)
+	case serveErr := <-serverErr:
+		if serveErr != nil {
+			log.Fatalf("Server error: %v", serveErr)
 		}
 	}
 
@@ -435,7 +426,7 @@ func runServer(cfg appConfig, trayApp *tray.Tray, logWriter *lumberjack.Logger) 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
 
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+	if err = httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("Warning: server shutdown error: %v", err)
 	}
 
@@ -503,13 +494,13 @@ func serveStaticFiles(router chi.Router, frontendFS fs.FS) {
 		if seeker, ok := file.(io.ReadSeeker); ok {
 			http.ServeContent(w, r, path, stat.ModTime(), seeker)
 		} else {
-			content, err := io.ReadAll(file)
-			if err != nil {
+			content, readErr := io.ReadAll(file)
+			if readErr != nil {
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
 			}
 			setContentType(w, path)
-			if _, err := w.Write(content); err != nil {
+			if _, err = w.Write(content); err != nil {
 				log.Printf("Error writing response: %v", err)
 			}
 		}

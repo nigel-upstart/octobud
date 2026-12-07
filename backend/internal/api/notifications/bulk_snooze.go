@@ -33,7 +33,7 @@ var (
 	ErrFailedToBulkSnooze              = errors.New("failed to bulk snooze")
 )
 
-type bulkSnoozeNotificationsRequest struct {
+type BulkSnoozeNotificationsRequest struct {
 	GithubIDs    []string `json:"githubIDs,omitempty"`
 	SnoozedUntil string   `json:"snoozedUntil"`
 	Query        string   `json:"query,omitempty"`
@@ -43,7 +43,7 @@ type bulkSnoozeNotificationsRequest struct {
 func (h *Handler) handleBulkSnoozeNotifications(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	var req bulkSnoozeNotificationsRequest
+	var req BulkSnoozeNotificationsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Error(
 			"failed to decode request",
@@ -127,7 +127,7 @@ func (h *Handler) handleBulkSnoozeNotifications(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, bulkNotificationsResponse{Count: int(count)})
+	helpers.WriteJSON(w, http.StatusOK, BulkNotificationsResponse{Count: int(count)})
 }
 
 // handleBulkUnsnoozeNotifications is now handled by the unified bulk handler in bulk.go

@@ -15,6 +15,8 @@
 	// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 	import type { Notification } from "$lib/api/types";
+	import { getNotificationSettingsStore } from "$lib/stores/notificationSettings";
+	import { getSnoozePresetDate, SNOOZE_PRESETS, type SnoozePreset } from "$lib/utils/snoozePresets";
 	import { onMount, onDestroy, tick } from "svelte";
 
 	export let notification: Notification;
@@ -106,174 +108,17 @@
 		void calculatePosition();
 	}
 
-	interface SnoozeOption {
-		id: number;
-		label: string;
-		value: string | null;
-		isCustom?: boolean;
+	const { snoozePresets } = getNotificationSettingsStore();
+
+	$: isSnoozed = forceShowUnsnooze || !!notification.snoozedUntil;
+
+	function handlePreset(preset: SnoozePreset) {
+		onSnooze(getSnoozePresetDate(preset).toISOString());
+		onClose();
 	}
 
-	function calculateLaterToday(): string | null {
-		const now = new Date();
-		const currentHour = now.getHours();
-
-		// Only show if before 6pm
-		if (currentHour >= 18) {
-			return null;
-		}
-
-		const laterToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0, 0);
-		return laterToday.toISOString();
-	}
-
-	function calculateTomorrow(): string {
-		const now = new Date();
-		const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 8, 0, 0, 0);
-		return tomorrow.toISOString();
-	}
-
-	function calculateNextWeek(): string {
-		const now = new Date();
-		const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-
-		// Calculate days until next Monday
-		// If today is Monday (1), we want next Monday (7 days away)
-		// If today is Sunday (0), we want next Monday (1 day away)
-		const daysUntilMonday = currentDay === 0 ? 1 : currentDay === 1 ? 7 : 8 - currentDay;
-
-		const nextMonday = new Date(
-			now.getFullYear(),
-			now.getMonth(),
-			now.getDate() + daysUntilMonday,
-			8,
-			0,
-			0,
-			0
-		);
-		return nextMonday.toISOString();
-	}
-
-	function calculateLaterThisWeek(): string {
-		const now = new Date();
-		const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-
-		// Calculate days until Wednesday
-		// If today is Sunday (0), Wednesday is 3 days away
-		// If today is Monday (1), Wednesday is 2 days away
-		// If today is Tuesday (2), Wednesday is 1 day away
-		// If today is Wednesday (3) or later, this shouldn't be called
-		const daysUntilWednesday = currentDay === 0 ? 3 : currentDay === 1 ? 2 : 1;
-
-		const wednesday = new Date(
-			now.getFullYear(),
-			now.getMonth(),
-			now.getDate() + daysUntilWednesday,
-			8,
-			0,
-			0,
-			0
-		);
-		return wednesday.toISOString();
-	}
-
-	function formatOptionLabel(option: SnoozeOption): string {
-		if (!option.value) return option.label;
-
-		const date = new Date(option.value);
-		const now = new Date();
-
-		// Check if it's today
-		const isToday =
-			date.getDate() === now.getDate() &&
-			date.getMonth() === now.getMonth() &&
-			date.getFullYear() === now.getFullYear();
-
-		// Check if it's tomorrow
-		const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-		const isTomorrow =
-			date.getDate() === tomorrow.getDate() &&
-			date.getMonth() === tomorrow.getMonth() &&
-			date.getFullYear() === tomorrow.getFullYear();
-
-		if (isToday) {
-			return `Later today (${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
-		} else if (isTomorrow) {
-			return `Tomorrow (${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
-		} else {
-			// Next week - show day name
-			const dayName = date.toLocaleDateString([], { weekday: "long" });
-			return `${dayName} (${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
-		}
-	}
-
-	function buildOptions(): SnoozeOption[] {
-		const options: SnoozeOption[] = [];
-		let optionId = 1;
-
-		const laterToday = calculateLaterToday();
-		if (laterToday) {
-			options.push({
-				id: optionId++,
-				label: "Later today (6pm)",
-				value: laterToday,
-			});
-		}
-
-		const tomorrow = calculateTomorrow();
-		const nextWeek = calculateNextWeek();
-
-		// Check if tomorrow and next week are the same day
-		const tomorrowDate = new Date(tomorrow);
-		const nextWeekDate = new Date(nextWeek);
-		const isSameDay =
-			tomorrowDate.getDate() === nextWeekDate.getDate() &&
-			tomorrowDate.getMonth() === nextWeekDate.getMonth() &&
-			tomorrowDate.getFullYear() === nextWeekDate.getFullYear();
-
-		options.push({
-			id: optionId++,
-			label: "Tomorrow (8am)",
-			value: tomorrow,
-		});
-
-		if (isSameDay) {
-			// If tomorrow and next week are the same, show "Later this week" for Wednesday
-			options.push({
-				id: optionId++,
-				label: "Later this week (Wednesday 8am)",
-				value: calculateLaterThisWeek(),
-			});
-		} else {
-			options.push({
-				id: optionId++,
-				label: "Next week (Monday 8am)",
-				value: nextWeek,
-			});
-		}
-
-		options.push({
-			id: optionId++,
-			label: "Custom date...",
-			value: null,
-			isCustom: true,
-		});
-
-		return options;
-	}
-
-	let options: SnoozeOption[] = buildOptions();
-	$: if (isOpen) {
-		options = buildOptions();
-	}
-	$: isSnoozed =
-		forceShowUnsnooze || (notification.snoozedUntil && notification.snoozedUntil !== null);
-
-	function handleOptionClick(option: SnoozeOption) {
-		if (option.isCustom) {
-			onOpenCustomDialog();
-		} else if (option.value) {
-			onSnooze(option.value);
-		}
+	function handleCustomDate() {
+		onOpenCustomDialog();
 		onClose();
 	}
 
@@ -298,13 +143,13 @@
 
 		const key = event.key;
 
-		// Handle number keys 1-4 for quick selection of snooze options
-		if (key >= "1" && key <= "4") {
-			const index = parseInt(key) - 1;
-			if (index < options.length) {
-				event.preventDefault();
-				handleOptionClick(options[index]);
-			}
+		// Handle number keys 1-3 for presets, 4 for a custom date.
+		if (key >= "1" && key <= "3") {
+			event.preventDefault();
+			handlePreset($snoozePresets[Number(key) - 1]);
+		} else if (key === "4") {
+			event.preventDefault();
+			handleCustomDate();
 		}
 
 		// Handle key 5 for unsnooze (if snoozed)
@@ -386,16 +231,24 @@
 
 		<!-- Options -->
 		<div class="py-1 cursor-default">
-			{#each options as option (option.id)}
+			{#each $snoozePresets as preset, index (preset)}
 				<button
 					type="button"
 					class="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800 cursor-pointer"
-					on:click|stopPropagation={() => handleOptionClick(option)}
+					on:click|stopPropagation={() => handlePreset(preset)}
 				>
-					<span>{formatOptionLabel(option)}</span>
-					<span class="ml-2 text-xs text-gray-400 dark:text-gray-500">{option.id}</span>
+					<span>{SNOOZE_PRESETS[preset].label}</span>
+					<span class="ml-2 text-xs text-gray-400 dark:text-gray-500">{index + 1}</span>
 				</button>
 			{/each}
+			<button
+				type="button"
+				class="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800 cursor-pointer"
+				on:click|stopPropagation={handleCustomDate}
+			>
+				<span>Custom date...</span>
+				<span class="ml-2 text-xs text-gray-400 dark:text-gray-500">4</span>
+			</button>
 		</div>
 
 		{#if isSnoozed}

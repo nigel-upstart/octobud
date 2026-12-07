@@ -17,7 +17,6 @@ package sync
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -26,10 +25,9 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/retry"
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	"github.com/octobud-hq/octobud/backend/internal/github/types"
-	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 // Error definitions
@@ -69,7 +67,7 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 	}
 
 	// Determine if this is initial sync
-	isInitialSync := !state.InitialSyncCompletedAt.Valid
+	isInitialSync := state.InitialSyncCompletedAt == nil
 
 	// Pre-compute the 'since' timestamp for GitHub API
 	var sinceTimestamp *time.Time
@@ -82,8 +80,8 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 		// If InitialSyncDays is nil (all time), sinceTimestamp stays nil
 	} else {
 		// Regular sync: use the latest notification timestamp
-		if state.LatestNotificationAt.Valid {
-			t := state.LatestNotificationAt.Time
+		if state.LatestNotificationAt != nil {
+			t := *state.LatestNotificationAt
 			sinceTimestamp = &t
 		}
 		// If no LatestNotificationAt, sinceTimestamp stays nil
@@ -99,8 +97,8 @@ func (s *Service) GetSyncContext(ctx context.Context, userID string) (SyncContex
 		UnreadOnly:       syncSettings.InitialSyncUnreadOnly,
 	}
 
-	if state.OldestNotificationSyncedAt.Valid {
-		syncCtx.OldestNotificationSyncedAt = state.OldestNotificationSyncedAt.Time
+	if state.OldestNotificationSyncedAt != nil {
+		syncCtx.OldestNotificationSyncedAt = *state.OldestNotificationSyncedAt
 	}
 
 	s.logger.Debug("sync context prepared",
@@ -272,7 +270,7 @@ func (s *Service) IsInitialSyncComplete(ctx context.Context, userID string) (boo
 	if err != nil {
 		return false, err
 	}
-	return state.InitialSyncCompletedAt.Valid, nil
+	return state.InitialSyncCompletedAt != nil, nil
 }
 
 // ProcessNotification handles the complete processing of a single notification.
@@ -285,25 +283,25 @@ func (s *Service) ProcessNotification(
 	// Upsert repository
 	rawRepo := thread.Repository.Raw()
 	repoParams := db.UpsertRepositoryParams{
-		GithubID:       models.SQLNullInt64(thread.Repository.ID),
-		NodeID:         models.SQLNullString(thread.Repository.NodeID),
+		GithubID:       db.NonZeroInt64(thread.Repository.ID),
+		NodeID:         db.NonBlankString(thread.Repository.NodeID),
 		Name:           thread.Repository.Name,
 		FullName:       thread.Repository.FullName,
-		OwnerLogin:     models.SQLNullString(thread.Repository.Owner.Login),
-		OwnerID:        models.SQLNullInt64(thread.Repository.Owner.ID),
-		OwnerAvatarURL: models.SQLNullString(thread.Repository.Owner.AvatarURL),
-		OwnerHTMLURL:   models.SQLNullString(thread.Repository.Owner.HTMLURL),
-		Private:        models.SQLNullBoolPtr(&thread.Repository.Private),
-		Description:    models.SQLNullStringPtr(thread.Repository.Description),
-		HTMLURL:        models.SQLNullString(thread.Repository.HTMLURL),
-		Fork:           models.SQLNullBoolPtr(&thread.Repository.Fork),
-		Visibility:     models.SQLNullStringPtr(thread.Repository.Visibility),
-		DefaultBranch:  models.SQLNullStringPtr(thread.Repository.DefaultBranch),
+		OwnerLogin:     db.NonBlankString(thread.Repository.Owner.Login),
+		OwnerID:        db.NonZeroInt64(thread.Repository.Owner.ID),
+		OwnerAvatarURL: db.NonBlankString(thread.Repository.Owner.AvatarURL),
+		OwnerHTMLURL:   db.NonBlankString(thread.Repository.Owner.HTMLURL),
+		Private:        db.BoolPtr(&thread.Repository.Private),
+		Description:    db.NonBlankStringPtr(thread.Repository.Description),
+		HTMLURL:        db.NonBlankString(thread.Repository.HTMLURL),
+		Fork:           db.BoolPtr(&thread.Repository.Fork),
+		Visibility:     db.NonBlankStringPtr(thread.Repository.Visibility),
+		DefaultBranch:  db.NonBlankStringPtr(thread.Repository.DefaultBranch),
 		Archived:       thread.Repository.Archived,
-		Disabled:       models.SQLNullBoolPtr(&thread.Repository.Disabled),
-		PushedAt:       models.SQLNullTime(thread.Repository.PushedAt),
-		CreatedAt:      models.SQLNullTime(thread.Repository.CreatedAt),
-		UpdatedAt:      models.SQLNullTime(thread.Repository.UpdatedAt),
+		Disabled:       db.BoolPtr(&thread.Repository.Disabled),
+		PushedAt:       db.TimePtr(thread.Repository.PushedAt),
+		CreatedAt:      db.TimePtr(thread.Repository.CreatedAt),
+		UpdatedAt:      db.TimePtr(thread.Repository.UpdatedAt),
 		Raw: db.NullRawMessage{
 			RawMessage: rawRepo,
 			Valid:      len(rawRepo) > 0,
@@ -323,7 +321,7 @@ func (s *Service) ProcessNotification(
 	// Fetch subject details
 	var (
 		subjectPayload   db.NullRawMessage
-		subjectFetchedAt sql.NullTime
+		subjectFetchedAt db.NullTime
 	)
 
 	rawSubject, fetchErr := s.client.FetchSubjectRaw(ctx, thread.Subject.URL)
@@ -333,54 +331,52 @@ func (s *Service) ProcessNotification(
 			Valid:      true,
 		}
 		fetched := s.clock().UTC()
-		subjectFetchedAt = models.SQLNullTime(&fetched)
+		subjectFetchedAt = db.TimePtr(&fetched)
 	} else if fetchErr != nil {
 		// Check if error is retriable - if so, return error to trigger job retry
-		if github.IsRetriableError(fetchErr) {
+		if retry.IsRetriable(fetchErr) {
 			fields := []zap.Field{
 				zap.String("githubID", thread.ID),
 				zap.String("subjectURL", thread.Subject.URL),
 				zap.Error(fetchErr),
 			}
-			if retryDelay := github.GetRetryDelayFromError(fetchErr); retryDelay != nil {
+			if retryDelay := retry.Delay(fetchErr); retryDelay != nil {
 				fields = append(fields, zap.Duration("serverRetryAfter", *retryDelay))
 			}
 			s.logger.Warn("failed to fetch subject data (retriable error, will retry)", fields...)
 			return errors.Join(ErrFailedToFetchSubject, fetchErr)
 		}
 		// Non-retriable error - log but don't fail, continue without subject data
-		//nolint:lll // Long warning message with multiple zap fields
 		s.logger.Warn("failed to fetch subject data (non-retriable, continuing without it)", zap.String("githubID", thread.ID), zap.String("subjectURL", thread.Subject.URL), zap.Error(fetchErr))
 	}
 
 	// Process pull request metadata if subject is a PullRequest
-	var pullRequestID sql.NullInt64
+	var pullRequestID db.NullInt64
 	if strings.EqualFold(thread.Subject.Type, "PullRequest") && subjectPayload.Valid {
 		pr, prErr := s.upsertPullRequestFromSubject(ctx, userID, repo.ID, subjectPayload.RawMessage)
 		if prErr == nil && pr != nil {
-			pullRequestID = sql.NullInt64{Int64: pr.ID, Valid: true}
+			pullRequestID = db.NullInt64{Int64: pr.ID, Valid: true}
 		} else if prErr != nil {
 			// Log but don't fail - PR metadata is optional
-			//nolint:lll // Long warning message with multiple zap fields
 			s.logger.Warn("failed to upsert pull request metadata (continuing without it)", zap.String("githubID", thread.ID), zap.Int64("repoID", repo.ID), zap.Error(prErr))
 		}
 	}
 
 	// Extract author and subject metadata from subject data
-	var authorLogin sql.NullString
-	var authorID sql.NullInt64
-	var subjectNumber sql.NullInt32
-	var subjectState sql.NullString
-	var subjectMerged sql.NullBool
-	var subjectStateReason sql.NullString
-	var subjectDraft sql.NullBool
+	var authorLogin db.NullString
+	var authorID db.NullInt64
+	var subjectNumber db.NullInt32
+	var subjectState db.NullString
+	var subjectMerged db.NullBool
+	var subjectStateReason db.NullString
+	var subjectDraft db.NullBool
 	if subjectPayload.Valid {
-		authorLogin, authorID = github.ExtractAuthorFromSubject(subjectPayload.RawMessage)
-		subjectNumber = github.ExtractSubjectNumber(subjectPayload.RawMessage)
-		subjectState = github.ExtractSubjectState(subjectPayload.RawMessage)
-		subjectMerged = github.ExtractSubjectMerged(subjectPayload.RawMessage)
-		subjectStateReason = github.ExtractSubjectStateReason(subjectPayload.RawMessage)
-		subjectDraft = github.ExtractSubjectDraft(subjectPayload.RawMessage)
+		authorLogin, authorID = ExtractAuthorFromSubject(subjectPayload.RawMessage)
+		subjectNumber = ExtractSubjectNumber(subjectPayload.RawMessage)
+		subjectState = ExtractSubjectState(subjectPayload.RawMessage)
+		subjectMerged = ExtractSubjectMerged(subjectPayload.RawMessage)
+		subjectStateReason = ExtractSubjectStateReason(subjectPayload.RawMessage)
+		subjectDraft = ExtractSubjectDraft(subjectPayload.RawMessage)
 	}
 
 	// Upsert notification
@@ -390,14 +386,14 @@ func (s *Service) ProcessNotification(
 		PullRequestID:           pullRequestID,
 		SubjectType:             thread.Subject.Type,
 		SubjectTitle:            thread.Subject.Title,
-		SubjectURL:              models.SQLNullString(thread.Subject.URL),
-		SubjectLatestCommentURL: models.SQLNullString(thread.Subject.LatestCommentURL),
-		Reason:                  models.SQLNullString(thread.Reason),
-		GithubUnread:            models.SQLNullBoolPtr(&thread.Unread),
-		GithubUpdatedAt:         models.SQLNullTime(&thread.UpdatedAt),
-		GithubLastReadAt:        models.SQLNullTime(thread.LastReadAt),
-		GithubURL:               models.SQLNullString(thread.URL),
-		GithubSubscriptionURL:   models.SQLNullString(thread.SubscriptionURL),
+		SubjectURL:              db.NonBlankString(thread.Subject.URL),
+		SubjectLatestCommentURL: db.NonBlankString(thread.Subject.LatestCommentURL),
+		Reason:                  db.NonBlankString(thread.Reason),
+		GithubUnread:            db.BoolPtr(&thread.Unread),
+		GithubUpdatedAt:         db.TimePtr(&thread.UpdatedAt),
+		GithubLastReadAt:        db.TimePtr(thread.LastReadAt),
+		GithubURL:               db.NonBlankString(thread.URL),
+		GithubSubscriptionURL:   db.NonBlankString(thread.SubscriptionURL),
 		Payload: db.NullRawMessage{
 			RawMessage: thread.Raw,
 			Valid:      len(thread.Raw) > 0,
@@ -427,7 +423,7 @@ func (s *Service) ProcessNotification(
 	s.replaceMetadataFromSubject(ctx, notification, subjectPayload, thread.ID)
 
 	// Stamp with current enrichment version so this notification is not re-enriched
-	if err := s.userStore.UpdateNotificationEnrichmentVersion(
+	if err = s.userStore.UpdateNotificationEnrichmentVersion(
 		ctx, notification.ID, CurrentEnrichmentVersion,
 	); err != nil {
 		s.logger.Warn(
@@ -437,6 +433,7 @@ func (s *Service) ProcessNotification(
 		)
 	}
 
+	s.changes.Changed()
 	return nil
 }
 
@@ -473,13 +470,13 @@ func (s *Service) replaceMetadataFromSubject(
 func extractNotificationMetadata(subjectJSON json.RawMessage) db.NotificationMetadata {
 	var metadata db.NotificationMetadata
 
-	for _, l := range github.ExtractSubjectLabels(subjectJSON) {
+	for _, l := range ExtractSubjectLabels(subjectJSON) {
 		metadata.Labels = append(
 			metadata.Labels,
 			db.NotificationLabel{Name: l.Name, Color: l.Color},
 		)
 	}
-	for _, a := range github.ExtractSubjectAssignees(subjectJSON) {
+	for _, a := range ExtractSubjectAssignees(subjectJSON) {
 		metadata.Assignees = append(
 			metadata.Assignees,
 			db.NotificationAssignee{Login: a.Login, GithubID: a.GithubID, AvatarURL: a.AvatarURL},
@@ -488,7 +485,7 @@ func extractNotificationMetadata(subjectJSON json.RawMessage) db.NotificationMet
 	// Note: reviewers are NOT populated here. For PRs, they are populated separately
 	// via mergeReviewers() which combines requested_reviewers with the reviews API.
 	// For non-PR subjects, there are no reviewers.
-	for _, t := range github.ExtractSubjectTeamReviewers(subjectJSON) {
+	for _, t := range ExtractSubjectTeamReviewers(subjectJSON) {
 		metadata.TeamReviewers = append(
 			metadata.TeamReviewers,
 			db.NotificationTeamReviewer{Slug: t.Slug, GithubID: t.GithubID},
@@ -536,7 +533,7 @@ func mergeReviewers(
 	}
 
 	// Get requested reviewers from subject_raw
-	requested := github.ExtractSubjectReviewers(subjectJSON)
+	requested := ExtractSubjectReviewers(subjectJSON)
 
 	// Merge: requested reviewers override with "pending" status,
 	// but preserve avatar URL from the reviews API if the requested data doesn't have one.
@@ -590,7 +587,7 @@ func (s *Service) fetchAndMergeReviewers(
 	subjectURL string,
 	subjectJSON json.RawMessage,
 ) []db.NotificationReviewer {
-	info, err := github.ExtractSubjectInfo(subjectURL, subjectJSON)
+	info, err := ExtractSubjectInfo(subjectURL, subjectJSON)
 	if err != nil {
 		s.logger.Debug("could not extract subject info for reviews fetch", zap.Error(err))
 		return requestedReviewersAsPending(subjectJSON)
@@ -622,7 +619,7 @@ func (s *Service) fetchAndMergeReviewers(
 
 // requestedReviewersAsPending returns requested reviewers with "pending" status as a fallback.
 func requestedReviewersAsPending(subjectJSON json.RawMessage) []db.NotificationReviewer {
-	requested := github.ExtractSubjectReviewers(subjectJSON)
+	requested := ExtractSubjectReviewers(subjectJSON)
 	result := make([]db.NotificationReviewer, 0, len(requested))
 	for _, r := range requested {
 		result = append(result, db.NotificationReviewer{
@@ -645,7 +642,7 @@ func (s *Service) upsertPullRequestFromSubject(
 	repoID int64,
 	subjectJSON json.RawMessage,
 ) (*db.PullRequest, error) {
-	prData, err := github.ExtractPullRequestData(subjectJSON)
+	prData, err := ExtractPullRequestData(subjectJSON)
 	if err != nil {
 		s.logger.Error("failed to extract pull request data", zap.Error(err))
 		return nil, errors.Join(ErrFailedToExtractPullRequestData, err)
@@ -654,20 +651,20 @@ func (s *Service) upsertPullRequestFromSubject(
 	// Convert extracted data to database params
 	params := db.UpsertPullRequestParams{
 		RepositoryID: repoID,
-		GithubID:     models.SQLNullInt64Ptr(prData.GithubID),
-		NodeID:       models.SQLNullStringPtr(prData.NodeID),
+		GithubID:     db.Int64Ptr(prData.GithubID),
+		NodeID:       db.NonBlankStringPtr(prData.NodeID),
 
 		Number:      int32(prData.Number),
-		Title:       models.SQLNullStringPtr(prData.Title),
-		State:       models.SQLNullStringPtr(prData.State),
-		Draft:       models.SQLNullBoolPtr(prData.Draft),
-		Merged:      models.SQLNullBoolPtr(prData.Merged),
-		AuthorLogin: models.SQLNullStringPtr(prData.AuthorLogin),
-		AuthorID:    models.SQLNullInt64Ptr(prData.AuthorID),
-		CreatedAt:   models.SQLNullTime(prData.CreatedAt),
-		UpdatedAt:   models.SQLNullTime(prData.UpdatedAt),
-		ClosedAt:    models.SQLNullTime(prData.ClosedAt),
-		MergedAt:    models.SQLNullTime(prData.MergedAt),
+		Title:       db.NonBlankStringPtr(prData.Title),
+		State:       db.NonBlankStringPtr(prData.State),
+		Draft:       db.BoolPtr(prData.Draft),
+		Merged:      db.BoolPtr(prData.Merged),
+		AuthorLogin: db.NonBlankStringPtr(prData.AuthorLogin),
+		AuthorID:    db.Int64Ptr(prData.AuthorID),
+		CreatedAt:   db.TimePtr(prData.CreatedAt),
+		UpdatedAt:   db.TimePtr(prData.UpdatedAt),
+		ClosedAt:    db.TimePtr(prData.ClosedAt),
+		MergedAt:    db.TimePtr(prData.MergedAt),
 		Raw: db.NullRawMessage{
 			RawMessage: subjectJSON,
 			Valid:      true,
@@ -740,10 +737,10 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 		Valid:      len(subjectRaw) > 0,
 	}
 	fetched := s.clock().UTC()
-	subjectFetchedAt := models.SQLNullTime(&fetched)
+	subjectFetchedAt := db.TimePtr(&fetched)
 
 	// If it's a PR, update the pull_request table too
-	var pullRequestID sql.NullInt64
+	var pullRequestID db.NullInt64
 	if strings.EqualFold(notification.SubjectType, "PullRequest") && subjectPayload.Valid {
 		repo, repoErr := s.repositoryService.GetRepositoryByID(
 			ctx,
@@ -761,7 +758,7 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 
 		if pr, prErr := s.upsertPullRequestFromSubject(ctx, userID, repo.ID, subjectPayload.RawMessage); prErr == nil &&
 			pr != nil {
-			pullRequestID = sql.NullInt64{Int64: pr.ID, Valid: true}
+			pullRequestID = db.NullInt64{Int64: pr.ID, Valid: true}
 		} else if prErr != nil {
 			// Log but don't fail - PR metadata update is optional
 			s.logger.Warn(
@@ -774,25 +771,25 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	}
 
 	// Extract author and subject metadata from fresh subject data
-	var authorLogin sql.NullString
-	var authorID sql.NullInt64
-	var subjectNumber sql.NullInt32
-	var subjectState sql.NullString
-	var subjectMerged sql.NullBool
-	var subjectStateReason sql.NullString
-	var subjectDraft sql.NullBool
+	var authorLogin db.NullString
+	var authorID db.NullInt64
+	var subjectNumber db.NullInt32
+	var subjectState db.NullString
+	var subjectMerged db.NullBool
+	var subjectStateReason db.NullString
+	var subjectDraft db.NullBool
 	// Use existing title as default; override if fresh subject data has one
 	subjectTitle := notification.SubjectTitle
 	if subjectPayload.Valid {
-		if extracted := github.ExtractSubjectTitle(subjectPayload.RawMessage); extracted.Valid {
+		if extracted := ExtractSubjectTitle(subjectPayload.RawMessage); extracted.Valid {
 			subjectTitle = extracted.String
 		}
-		authorLogin, authorID = github.ExtractAuthorFromSubject(subjectPayload.RawMessage)
-		subjectNumber = github.ExtractSubjectNumber(subjectPayload.RawMessage)
-		subjectState = github.ExtractSubjectState(subjectPayload.RawMessage)
-		subjectMerged = github.ExtractSubjectMerged(subjectPayload.RawMessage)
-		subjectStateReason = github.ExtractSubjectStateReason(subjectPayload.RawMessage)
-		subjectDraft = github.ExtractSubjectDraft(subjectPayload.RawMessage)
+		authorLogin, authorID = ExtractAuthorFromSubject(subjectPayload.RawMessage)
+		subjectNumber = ExtractSubjectNumber(subjectPayload.RawMessage)
+		subjectState = ExtractSubjectState(subjectPayload.RawMessage)
+		subjectMerged = ExtractSubjectMerged(subjectPayload.RawMessage)
+		subjectStateReason = ExtractSubjectStateReason(subjectPayload.RawMessage)
+		subjectDraft = ExtractSubjectDraft(subjectPayload.RawMessage)
 	}
 
 	// Update the notification with the fresh subject data
@@ -826,6 +823,7 @@ func (s *Service) RefreshSubjectData(ctx context.Context, userID, githubID strin
 	// Replace junction table metadata (labels, assignees, reviewers)
 	s.replaceMetadataFromSubject(ctx, notification, subjectPayload, githubID)
 
+	s.changes.Changed()
 	return wasMissing, nil
 }
 

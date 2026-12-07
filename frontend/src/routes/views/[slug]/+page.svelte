@@ -25,7 +25,7 @@
 	import { SvelteSet } from "svelte/reactivity";
 	import { goto, afterNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
-	import { page as pageStore } from "$app/stores";
+	import { navigating, page as pageStore } from "$app/stores";
 	import type { PageData } from "./$types";
 
 	// Components
@@ -49,6 +49,7 @@
 
 	// Utilities
 	import { registerListShortcuts } from "$lib/keyboard/listShortcuts";
+	import { hasUpdatedFilter } from "$lib/utils/queryParser";
 	import { registerCommand, unregisterCommand } from "$lib/keyboard/commandRegistry";
 	import type { CommandContext } from "$lib/keyboard/commandRegistry";
 
@@ -363,6 +364,30 @@
 		};
 		window.addEventListener("popstate", handlePopstate);
 		return () => window.removeEventListener("popstate", handlePopstate);
+	});
+
+	// Relative queries can gain or lose matches without a GitHub sync event.
+	onMount(() => {
+		let refreshing = false;
+		const timer = setInterval(async () => {
+			if (refreshing || document.hidden || get(navigating)) return;
+
+			const relativeList = hasUpdatedFilter(get(quickQuery));
+			const relativeBadge = get(views).some((view) => hasUpdatedFilter(view.query));
+			if (!relativeList && !relativeBadge) return;
+
+			refreshing = true;
+			try {
+				if (relativeList) {
+					await pageController.actions.handleSyncNewNotifications();
+				} else {
+					await pageController.actions.refreshViewCounts();
+				}
+			} finally {
+				refreshing = false;
+			}
+		}, 30_000);
+		return () => clearInterval(timer);
 	});
 
 	// ============================================================================

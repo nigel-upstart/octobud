@@ -22,6 +22,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
 
@@ -44,6 +45,7 @@ type SyncOlderHandler struct {
 	syncService sync.SyncOperations
 	enqueuer    NotificationEnqueuer
 	logger      *zap.Logger
+	changes     change.Publisher
 }
 
 // NewSyncOlderHandler creates a new SyncOlderHandler.
@@ -56,7 +58,16 @@ func NewSyncOlderHandler(
 		syncService: syncService,
 		enqueuer:    enqueuer,
 		logger:      logger,
+		changes:     change.Discard,
 	}
+}
+
+// WithChanges sets the publisher told when the sync state moved back to the
+// oldest notification synced. The notifications themselves publish as their
+// processing jobs complete.
+func (h *SyncOlderHandler) WithChanges(p change.Publisher) *SyncOlderHandler {
+	h.changes = change.Or(p)
+	return h
 }
 
 // Handle syncs older notifications from GitHub.
@@ -107,15 +118,15 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 			}
 			continue
 		}
-		threadData, err := json.Marshal(thread)
-		if err != nil {
+		threadData, marshalErr := json.Marshal(thread)
+		if marshalErr != nil {
 			h.logger.Warn("failed to marshal notification thread",
 				zap.String("threadID", thread.ID),
-				zap.Error(err))
+				zap.Error(marshalErr))
 			continue
 		}
 
-		if err := h.enqueuer.EnqueueProcessNotification(ctx, args.UserID, threadData); err != nil {
+		if err = h.enqueuer.EnqueueProcessNotification(ctx, args.UserID, threadData); err != nil {
 			h.logger.Warn("failed to enqueue notification processing",
 				zap.String("threadID", thread.ID),
 				zap.Error(err))
@@ -137,7 +148,7 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 		h.logger.Info("updating oldest notification synced timestamp",
 			zap.Time("oldestNotification", oldestNotification))
 
-		if err := h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
+		if err = h.syncService.UpdateSyncStateAfterProcessingWithInitialSync(
 			ctx,
 			args.UserID,
 			time.Time{}, // Don't update latest_notification_at
@@ -145,6 +156,8 @@ func (h *SyncOlderHandler) Handle(ctx context.Context, args SyncOlderArgs) error
 			&oldestNotification,
 		); err != nil {
 			h.logger.Warn("failed to update oldest notification timestamp", zap.Error(err))
+		} else {
+			h.changes.Changed()
 		}
 	}
 

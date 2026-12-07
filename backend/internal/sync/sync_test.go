@@ -17,7 +17,6 @@ package sync
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -27,6 +26,7 @@ import (
 	"go.uber.org/mock/gomock"
 	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/core/change/changetest"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
 	notificationmocks "github.com/octobud-hq/octobud/backend/internal/core/notification/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
@@ -360,10 +360,14 @@ func TestProcessNotification_RepositoryError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "upsert repository")
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestRefreshSubjectData_NotificationNotFound tests error when notification doesn't exist
@@ -380,7 +384,7 @@ func TestRefreshSubjectData_NotificationNotFound(t *testing.T) {
 
 	mockNotification.EXPECT().
 		GetByGithubID(gomock.Any(), "test-user-id", "nonexistent").
-		Return(db.Notification{}, sql.ErrNoRows)
+		Return(db.Notification{}, db.ErrNotFound)
 
 	service := setupSyncService(
 		ctrl,
@@ -392,10 +396,14 @@ func TestRefreshSubjectData_NotificationNotFound(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	_, err := service.RefreshSubjectData(context.Background(), "test-user-id", "nonexistent")
 
 	require.Error(t, err)
-	require.Equal(t, sql.ErrNoRows, err)
+	require.Equal(t, db.ErrNotFound, err)
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestProcessNotification_RetriableSubjectFetchError tests that retriable errors cause ProcessNotification to fail
@@ -443,10 +451,14 @@ func TestProcessNotification_RetriableSubjectFetchError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "fetch subject")
+	require.Zero(t, changes.Count(), "nothing was written")
 }
 
 // TestProcessNotification_NonRetriableSubjectFetchError tests that non-retriable errors allow processing to continue
@@ -503,9 +515,13 @@ func TestProcessNotification_NonRetriableSubjectFetchError(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	err := service.ProcessNotification(context.Background(), "test-user-id", thread)
 
 	require.NoError(t, err)
+	require.Equal(t, 1, changes.Count(), "the upserted notification is published")
 }
 
 // TestRefreshSubjectData_ExtractsAuthor tests that RefreshSubjectData extracts and saves author information
@@ -526,12 +542,12 @@ func TestRefreshSubjectData_ExtractsAuthor(t *testing.T) {
 		GithubID:     "notif-123",
 		RepositoryID: 1,
 		SubjectType:  "Issue", // Not a PullRequest, so GetRepositoryByID won't be called
-		SubjectURL: sql.NullString{
+		SubjectURL: db.NullString{
 			String: "https://api.github.com/repos/owner/test-repo/issues/1",
 			Valid:  true,
 		},
-		SubjectFetchedAt: sql.NullTime{Valid: false},
-		AuthorLogin:      sql.NullString{Valid: false},
+		SubjectFetchedAt: db.NullTime{Valid: false},
+		AuthorLogin:      db.NullString{Valid: false},
 	}
 	mockNotification.EXPECT().
 		GetByGithubID(gomock.Any(), "test-user-id", "notif-123").
@@ -566,10 +582,14 @@ func TestRefreshSubjectData_ExtractsAuthor(t *testing.T) {
 		mockUserStore,
 	)
 
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
 	wasMissing, err := service.RefreshSubjectData(context.Background(), "test-user-id", "notif-123")
 
 	require.NoError(t, err)
 	require.True(t, wasMissing)
+	require.Equal(t, 1, changes.Count(), "the refreshed subject is published")
 }
 
 // TestRefreshSubjectData_WasMissing tests the wasMissing return value
@@ -578,32 +598,32 @@ func TestRefreshSubjectData_WasMissing(t *testing.T) {
 
 	tests := []struct {
 		name            string
-		subjectFetched  sql.NullTime
-		authorLogin     sql.NullString
+		subjectFetched  db.NullTime
+		authorLogin     db.NullString
 		expectedMissing bool
 	}{
 		{
 			name:            "both missing returns true",
-			subjectFetched:  sql.NullTime{Valid: false},
-			authorLogin:     sql.NullString{Valid: false},
+			subjectFetched:  db.NullTime{Valid: false},
+			authorLogin:     db.NullString{Valid: false},
 			expectedMissing: true,
 		},
 		{
 			name:            "subjectFetched missing returns true",
-			subjectFetched:  sql.NullTime{Valid: false},
-			authorLogin:     sql.NullString{String: "testuser", Valid: true},
+			subjectFetched:  db.NullTime{Valid: false},
+			authorLogin:     db.NullString{String: "testuser", Valid: true},
 			expectedMissing: true,
 		},
 		{
 			name:            "authorLogin missing returns true",
-			subjectFetched:  sql.NullTime{Time: time.Now(), Valid: true},
-			authorLogin:     sql.NullString{Valid: false},
+			subjectFetched:  db.NullTime{Time: time.Now(), Valid: true},
+			authorLogin:     db.NullString{Valid: false},
 			expectedMissing: true,
 		},
 		{
 			name:            "both present returns false",
-			subjectFetched:  sql.NullTime{Time: time.Now(), Valid: true},
-			authorLogin:     sql.NullString{String: "testuser", Valid: true},
+			subjectFetched:  db.NullTime{Time: time.Now(), Valid: true},
+			authorLogin:     db.NullString{String: "testuser", Valid: true},
 			expectedMissing: false,
 		},
 	}
@@ -626,7 +646,7 @@ func TestRefreshSubjectData_WasMissing(t *testing.T) {
 				GithubID:     "notif-123",
 				RepositoryID: 1,
 				SubjectType:  "Issue", // Not a PullRequest, so GetRepositoryByID won't be called
-				SubjectURL: sql.NullString{
+				SubjectURL: db.NullString{
 					String: "https://api.github.com/repos/owner/test-repo/issues/1",
 					Valid:  true,
 				},
@@ -898,7 +918,7 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						InitialSyncCompletedAt: nil,
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -933,7 +953,7 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						InitialSyncCompletedAt: nil,
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -970,8 +990,8 @@ func TestGetSyncContext(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: latestNotification},
-						InitialSyncCompletedAt: sql.NullTime{Valid: true, Time: completedAt},
+						LatestNotificationAt:   new(latestNotification),
+						InitialSyncCompletedAt: new(completedAt),
 					}, nil)
 
 				return mockUserStore, mockSyncState
@@ -1137,8 +1157,8 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: time.Now()},
-						InitialSyncCompletedAt: sql.NullTime{Valid: true, Time: completedAt},
+						LatestNotificationAt:   new(time.Now()),
+						InitialSyncCompletedAt: new(completedAt),
 					}, nil)
 				return mockSyncState
 			},
@@ -1152,8 +1172,8 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
 					Return(models.SyncState{
-						LatestNotificationAt:   sql.NullTime{Valid: true, Time: time.Now()},
-						InitialSyncCompletedAt: sql.NullTime{Valid: false},
+						LatestNotificationAt:   new(time.Now()),
+						InitialSyncCompletedAt: nil,
 					}, nil)
 				return mockSyncState
 			},
@@ -1178,7 +1198,7 @@ func TestIsInitialSyncComplete(t *testing.T) {
 				mockSyncState := syncstatemocks.NewMockSyncStateService(ctrl)
 				mockSyncState.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
-					Return(models.SyncState{}, sql.ErrNoRows)
+					Return(models.SyncState{}, db.ErrNotFound)
 				return mockSyncState
 			},
 			expectedResult: false,
@@ -1223,4 +1243,32 @@ func TestIsInitialSyncComplete(t *testing.T) {
 // timePtr is a helper function to create a pointer to a time.Time
 func timePtr(t time.Time) *time.Time {
 	return &t
+}
+
+// Enrichment batches publish only when they enriched a notification.
+func TestEnrichNotificationBatchPublishesWhenItEnriched(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	store := dbmocks.NewMockStore(ctrl)
+	service := setupSyncService(ctrl, nil, nil, nil, nil, nil, store)
+	changes := &changetest.Recorder{}
+	service.WithChanges(changes)
+
+	store.EXPECT().ListNotificationsForEnrichment(gomock.Any(), "user", CurrentEnrichmentVersion, int32(5)).
+		Return(nil, nil)
+	processed, err := service.EnrichNotificationBatch(t.Context(), "user", 5)
+	require.NoError(t, err)
+	require.Zero(t, processed)
+	require.Zero(t, changes.Count(), "nothing to enrich, nothing published")
+
+	store.EXPECT().ListNotificationsForEnrichment(gomock.Any(), "user", CurrentEnrichmentVersion, int32(5)).
+		Return([]db.EnrichmentRow{{ID: 1, GithubID: "a"}, {ID: 2, GithubID: "b"}}, nil)
+	store.EXPECT().UpdateNotificationEnrichmentVersion(gomock.Any(), gomock.Any(), CurrentEnrichmentVersion).
+		Return(nil).Times(2)
+	processed, err = service.EnrichNotificationBatch(t.Context(), "user", 5)
+	require.NoError(t, err)
+	require.Equal(t, int64(2), processed)
+	require.Equal(t, 1, changes.Count(), "a batch publishes once")
+
+	require.Equal(t, service.changes, service.WithClient(nil).(*Service).changes,
+		"a service for another client publishes to the same place")
 }

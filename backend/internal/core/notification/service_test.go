@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -28,6 +27,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/mocks"
 	"github.com/octobud-hq/octobud/backend/internal/models"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
 
 func TestService_GetByGithubID(t *testing.T) {
@@ -67,11 +67,11 @@ func TestService_GetByGithubID(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, id).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.ErrorIs(t, err, db.ErrNotFound)
 			},
 		},
 	}
@@ -217,10 +217,10 @@ func TestService_GetTagsForNotification(t *testing.T) {
 			name:           "no rows returns empty slice without error",
 			notificationID: 1,
 			setupMock: func(m *mocks.MockStore, userID string, _ int64) {
-				// sql.ErrNoRows should not be wrapped as an error
+				// db.ErrNotFound should not be wrapped as an error
 				m.EXPECT().
 					ListTagsForEntity(gomock.Any(), userID, gomock.Any()).
-					Return([]db.Tag{}, sql.ErrNoRows)
+					Return([]db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, tags []db.Tag) {
@@ -277,9 +277,7 @@ func TestService_BulkRemoveTag(t *testing.T) {
 		notifications []db.Notification
 		tagID         string
 		setupMock     func(*mocks.MockStore, string, []db.Notification, string)
-		expectErr     bool
 		expectedCount int
-		checkErr      func(*testing.T, error)
 	}{
 		{
 			name: "success removes tag from notifications",
@@ -295,7 +293,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 						Return(nil)
 				}
 			},
-			expectErr:     false,
 			expectedCount: 2,
 		},
 		{
@@ -315,7 +312,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 					RemoveTagAssignment(gomock.Any(), userID, gomock.Any()).
 					Return(nil)
 			},
-			expectErr:     false,
 			expectedCount: 1,
 		},
 		{
@@ -334,7 +330,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 					RemoveTagAssignment(gomock.Any(), userID, gomock.Any()).
 					Return(nil)
 			},
-			expectErr:     false,
 			expectedCount: 2,
 		},
 		{
@@ -344,7 +339,6 @@ func TestService_BulkRemoveTag(t *testing.T) {
 			setupMock: func(_ *mocks.MockStore, _ string, _ []db.Notification, _ string) {
 				// No mock expectations
 			},
-			expectErr:     false,
 			expectedCount: 0,
 		},
 	}
@@ -359,17 +353,8 @@ func TestService_BulkRemoveTag(t *testing.T) {
 			service := NewService(mockQuerier)
 
 			ctx := context.Background()
-			count, err := service.BulkRemoveTag(ctx, testUserID, tt.notifications, tt.tagID)
-
-			if tt.expectErr {
-				require.Error(t, err)
-				if tt.checkErr != nil {
-					tt.checkErr(t, err)
-				}
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tt.expectedCount, count)
-			}
+			count := service.removeTag(ctx, testUserID, tt.notifications, tt.tagID)
+			require.Equal(t, tt.expectedCount, count)
 		})
 	}
 }
@@ -516,7 +501,7 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 			mockQuerier := mocks.NewMockStore(ctrl)
 			mockQuerier.EXPECT().
 				CountNotificationsByRepository(gomock.Any(), testUserID, gomock.Any()).
-				DoAndReturn(func(_ context.Context, _ string, q db.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
+				DoAndReturn(func(_ context.Context, _ string, q query.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
 					// The counts query must not be paginated.
 					require.Equal(t, int32(0), q.Limit)
 					require.Equal(t, int32(0), q.Offset)
@@ -525,8 +510,8 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 							RepositoryID: 3,
 							Name:         "Zeta",
 							FullName:     "org/Zeta",
-							OwnerLogin:   sql.NullString{String: "org", Valid: true},
-							OwnerAvatarURL: sql.NullString{
+							OwnerLogin:   db.NullString{String: "org", Valid: true},
+							OwnerAvatarURL: db.NullString{
 								String: "https://avatars/org",
 								Valid:  true,
 							},
@@ -539,7 +524,7 @@ func TestService_ListRepositoryCounts(t *testing.T) {
 			// Included repositories: 1 is already counted, 9 is unknown, 5 and 4 are appended by name.
 			mockQuerier.EXPECT().
 				GetRepositoryByID(gomock.Any(), testUserID, int64(9)).
-				Return(db.Repository{}, sql.ErrNoRows)
+				Return(db.Repository{}, db.ErrNotFound)
 			mockQuerier.EXPECT().
 				GetRepositoryByID(gomock.Any(), testUserID, int64(5)).
 				Return(db.Repository{ID: 5, FullName: "org/quiet-b"}, nil)
@@ -633,10 +618,8 @@ func TestService_ListNotifications_AppliesRepositoryFilter(t *testing.T) {
 	mockQuerier := mocks.NewMockStore(ctrl)
 	mockQuerier.EXPECT().
 		ListNotificationsFromQuery(gomock.Any(), testUserID, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, q db.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
-			require.Contains(t, q.Where, "n.repository_id IN (?, ?)")
-			require.Equal(t, int64(5), q.Args[len(q.Args)-2])
-			require.Equal(t, int64(6), q.Args[len(q.Args)-1])
+		DoAndReturn(func(_ context.Context, _ string, q query.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
+			require.Equal(t, []int64{5, 6}, q.RepositoryIDs)
 			return db.ListNotificationsFromQueryResult{}, nil
 		})
 	mockQuerier.EXPECT().ListRepositories(gomock.Any(), testUserID).Return(nil, nil)

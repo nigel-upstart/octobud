@@ -43,7 +43,7 @@ func (s *Service) ListRepositories(
 
 	response := make([]models.Repository, 0, len(repositories))
 	for _, repository := range repositories {
-		response = append(response, models.RepositoryFromDB(repository))
+		response = append(response, repository.ToModel())
 	}
 
 	return response, nil

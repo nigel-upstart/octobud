@@ -17,7 +17,6 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,8 +61,8 @@ func (rm *RuleMatcher) MatchAndApplyRules(
 
 	// Check each rule
 	for _, rule := range rules {
-		matched, err := rm.checkRuleMatch(ctx, userID, notification, rule)
-		if err != nil {
+		matched, matchErr := rm.checkRuleMatch(ctx, userID, notification, rule)
+		if matchErr != nil {
 			// Skip rules that fail to match - don't fail the entire job
 			continue
 		}
@@ -74,12 +73,12 @@ func (rm *RuleMatcher) MatchAndApplyRules(
 			// Parse and apply actions
 			var actions models.RuleActions
 			if len(rule.Actions) > 0 {
-				if err := json.Unmarshal(rule.Actions, &actions); err != nil {
+				if err = json.Unmarshal(rule.Actions, &actions); err != nil {
 					continue
 				}
 			}
 
-			if err := rm.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
+			if err = rm.ApplyRuleActions(ctx, userID, notification.GithubID, actions); err != nil {
 				// Continue processing other rules even if one fails
 				continue
 			}
@@ -126,8 +125,7 @@ func (rm *RuleMatcher) checkRuleMatch(
 	}
 
 	// Add constraint that id must match the notification we're checking
-	dbQuery.Where = append(dbQuery.Where, "n.id = ?")
-	dbQuery.Args = append(dbQuery.Args, notification.ID)
+	dbQuery.NotificationID = notification.ID
 
 	// Execute the query
 	result, err := rm.store.ListNotificationsFromQuery(ctx, userID, dbQuery)
@@ -152,7 +150,7 @@ type RuleMatcherInterface interface {
 }
 
 // ApplyRuleActions applies the actions specified by a rule to a notification
-func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is high but straightforward.
+func (rm *RuleMatcher) ApplyRuleActions(
 	ctx context.Context,
 	userID string,
 	githubID string,
@@ -204,7 +202,7 @@ func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is h
 				// Verify tag exists
 				_, err = rm.store.GetTag(ctx, userID, tagID)
 				if err != nil {
-					if errors.Is(err, sql.ErrNoRows) {
+					if errors.Is(err, db.ErrNotFound) {
 						errs = append(errs, fmt.Errorf("tag with ID %s not found", tagID))
 						continue
 					}
@@ -228,7 +226,7 @@ func (rm *RuleMatcher) ApplyRuleActions( //nolint:gocyclo // The complexity is h
 				// Verify tag exists (optional check, but good for error messages)
 				_, err = rm.store.GetTag(ctx, userID, tagID)
 				if err != nil {
-					if !errors.Is(err, sql.ErrNoRows) {
+					if !errors.Is(err, db.ErrNotFound) {
 						errs = append(errs, fmt.Errorf("failed to get tag %s for removal: %w", tagID, err))
 					}
 					continue

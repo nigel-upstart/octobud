@@ -16,20 +16,19 @@
 package query
 
 import (
-	"database/sql"
 	"testing"
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 func TestComputeActionHints(t *testing.T) {
 	now := time.Now()
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	tests := []struct {
 		name           string
-		notif          *db.Notification
+		notif          *models.Notification
 		query          string
 		wantDismissed  []string
 		wantNotDismiss []string // Actions that should NOT be in dismissedOn
@@ -38,12 +37,12 @@ func TestComputeActionHints(t *testing.T) {
 		// Default inbox semantics (empty query) - should dismiss on archive, snooze, mute, filter
 		{
 			name: "default inbox - unarchived unmuted unsnoozed unfiltered",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "",
 			wantDismissed: []string{"archive", "mute", "snooze", "filter"},
@@ -51,12 +50,12 @@ func TestComputeActionHints(t *testing.T) {
 		},
 		{
 			name: "default inbox - already archived",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "",
 			wantDismissed: []string{}, // Already archived, so doesn't match inbox query
@@ -66,12 +65,12 @@ func TestComputeActionHints(t *testing.T) {
 		// in:inbox - explicit inbox query
 		{
 			name: "in:inbox - unarchived unmuted unsnoozed unfiltered",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "in:inbox",
 			wantDismissed: []string{"archive", "mute", "snooze", "filter"},
@@ -83,12 +82,12 @@ func TestComputeActionHints(t *testing.T) {
 		// Muting dismisses (archive view excludes muted notifications per evaluator logic)
 		{
 			name: "in:archive - already archived notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "in:archive",
 			wantDismissed: []string{"unarchive", "mute"},
@@ -98,12 +97,12 @@ func TestComputeActionHints(t *testing.T) {
 		// in:anywhere - everything view, nothing should dismiss
 		{
 			name: "in:anywhere - no dismissive actions",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "in:anywhere",
 			wantDismissed: []string{},
@@ -121,12 +120,12 @@ func TestComputeActionHints(t *testing.T) {
 		},
 		{
 			name: "in:anywhere - already archived",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     true,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "in:anywhere",
 			wantDismissed: []string{},
@@ -146,12 +145,12 @@ func TestComputeActionHints(t *testing.T) {
 		// in:snoozed - snoozed view, unsnoozing, muting, or archiving dismisses
 		{
 			name: "in:snoozed - currently snoozed notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: true, Time: now.Add(24 * time.Hour)},
+				SnoozedUntil: new(now.Add(24 * time.Hour)),
 			},
 			query:         "in:snoozed",
 			wantDismissed: []string{"unsnooze", "mute", "archive"},
@@ -159,12 +158,12 @@ func TestComputeActionHints(t *testing.T) {
 		},
 		{
 			name: "in:snoozed - not snoozed notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "in:snoozed",
 			wantDismissed: []string{}, // Not snoozed, so doesn't match query
@@ -174,12 +173,12 @@ func TestComputeActionHints(t *testing.T) {
 		// Read/unread should NEVER dismiss (Gmail UX)
 		{
 			name: "read/unread never dismiss - is:read query",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:          "is:read",
 			wantNotDismiss: []string{"read", "unread"},
@@ -189,12 +188,12 @@ func TestComputeActionHints(t *testing.T) {
 		// Repo query
 		{
 			name: "repo query - archive still dismisses",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "repo:repo",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only
@@ -244,11 +243,11 @@ func TestComputeActionHints(t *testing.T) {
 }
 
 func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	tests := []struct {
 		name           string
-		notif          *db.Notification
+		notif          *models.Notification
 		query          string
 		wantDismissed  []string
 		wantNotDismiss []string
@@ -256,12 +255,12 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 	}{
 		{
 			name: "empty query - filtered notification doesn't match",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     true, // Filtered notifications excluded by inbox defaults
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "",
 			wantDismissed: []string{}, // Already filtered, so doesn't match empty query (inbox defaults)
@@ -269,12 +268,12 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 		},
 		{
 			name: "empty query - unfiltered notification",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query: "",
 			wantDismissed: []string{
@@ -287,12 +286,12 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 		},
 		{
 			name: "custom view - is:filtered query",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     false,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "is:filtered",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only
@@ -300,12 +299,12 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 		},
 		{
 			name: "custom view - unfilter dismisses when querying for filtered",
-			notif: &db.Notification{
+			notif: &models.Notification{
 				Archived:     false,
 				IsRead:       false,
 				Muted:        false,
 				Filtered:     true,
-				SnoozedUntil: sql.NullTime{Valid: false},
+				SnoozedUntil: nil,
 			},
 			query:         "is:filtered",
 			wantDismissed: []string{"mute"}, // Non-empty query without in: excludes muted only
@@ -355,19 +354,19 @@ func TestComputeActionHints_CustomViewScenarios(t *testing.T) {
 }
 
 func TestComputeActionHintsWithEvaluator_ReuseEvaluator(t *testing.T) {
-	notif1 := &db.Notification{
+	notif1 := &models.Notification{
 		Archived: false,
 		IsRead:   false,
 		Muted:    false,
 		Filtered: false,
 	}
-	notif2 := &db.Notification{
+	notif2 := &models.Notification{
 		Archived: false,
 		IsRead:   true,
 		Muted:    false,
 		Filtered: false,
 	}
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	// Create evaluator once
 	evaluator, err := NewEvaluator("is:unread")
@@ -392,13 +391,13 @@ func TestComputeActionHintsWithEvaluator_ReuseEvaluator(t *testing.T) {
 }
 
 func TestComputeActionHints_InvalidQuery(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		Archived: false,
 		IsRead:   false,
 		Muted:    false,
 		Filtered: false,
 	}
-	repo := &db.Repository{FullName: "owner/repo"}
+	repo := &models.Repository{FullName: "owner/repo"}
 
 	// Invalid query should return empty hints (conservative)
 	hints := ComputeActionHints(notif, repo, "invalid:query:syntax")

@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"net/url"
@@ -49,7 +48,6 @@ var (
 	ErrFailedToParseSubjectInfo          = errors.New("failed to parse subject info")
 	ErrGitHubClientNotConfigured         = errors.New("GitHub client not configured")
 	ErrGitHubClientTypeMismatch          = errors.New("GitHub client type mismatch")
-	ErrFailedToFetchTimeline             = errors.New("failed to fetch timeline")
 	ErrFailedToFetchTags                 = errors.New("failed to fetch tags")
 )
 
@@ -91,7 +89,7 @@ func (h *Handler) handleListNotifications(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listNotificationsResponse{
+	helpers.WriteJSON(w, http.StatusOK, ListNotificationsResponse{
 		Notifications: result.Notifications,
 		Total:         result.Total,
 		Page:          result.Page,
@@ -134,7 +132,7 @@ func (h *Handler) handlePollNotifications(w http.ResponseWriter, r *http.Request
 		})
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listPollNotificationsResponse{
+	helpers.WriteJSON(w, http.StatusOK, ListPollNotificationsResponse{
 		Notifications: notifications,
 		Total:         result.Total,
 		Page:          result.Page,
@@ -175,7 +173,7 @@ func (h *Handler) handleListRepositoryCounts(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, listRepositoryCountsResponse{Repositories: counts})
+	helpers.WriteJSON(w, http.StatusOK, ListRepositoryCountsResponse{Repositories: counts})
 }
 
 func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) {
@@ -205,7 +203,7 @@ func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) 
 	queryStr := r.URL.Query().Get("query")
 	notif, err := h.notifications.GetNotificationWithDetails(ctx, userID, githubID, queryStr)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
@@ -219,7 +217,7 @@ func (h *Handler) handleGetNotification(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, notificationDetailResponse{Notification: notif})
+	helpers.WriteJSON(w, http.StatusOK, NotificationDetailResponse{Notification: notif})
 }
 
 func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *http.Request) {
@@ -259,7 +257,7 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	// Verify the notification exists
 	_, err = h.notifications.GetByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, models.ErrNotFound) {
 			h.logger.Debug("notification not found for refresh", zap.String("github_id", githubID))
 			helpers.WriteError(w, http.StatusNotFound, "notification not found")
 			return
@@ -310,7 +308,11 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	if wasMissing && h.scheduler != nil {
 		h.logger.Debug("subject data was missing, enqueuing rule re-application",
 			zap.String("github_id", githubID))
-		if enqueueErr := h.scheduler.EnqueueApplyRulesToNotification(ctx, userID, githubID); enqueueErr != nil {
+		if enqueueErr := h.scheduler.EnqueueApplyRulesToNotification(
+			ctx,
+			userID,
+			githubID,
+		); enqueueErr != nil {
 			// Log but don't fail the request - rule application is best-effort
 			h.logger.Warn("failed to enqueue rule re-application job",
 				zap.String("github_id", githubID),
@@ -339,7 +341,7 @@ func (h *Handler) handleRefreshNotificationSubject(w http.ResponseWriter, r *htt
 	helpers.WriteJSON(
 		w,
 		http.StatusOK,
-		refreshNotificationSubjectResponse{Notification: updatedNotification},
+		RefreshNotificationSubjectResponse{Notification: updatedNotification},
 	)
 }
 

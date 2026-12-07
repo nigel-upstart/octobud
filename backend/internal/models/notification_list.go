@@ -15,27 +15,14 @@
 
 package models
 
-import (
-	"github.com/octobud-hq/octobud/backend/internal/db"
-)
-
 // ListOptions captures the available filtering and pagination controls for listing notifications.
 type ListOptions struct {
-	//nolint:lll // Long comment with example
 	Query          string // Combined query string with key-value pairs and free text (e.g., "repo:cli/cli urgent PR -author:bot")
 	Page           int
 	PageSize       int
 	IncludeSubject bool // Whether to include subjectRaw in the response (default: false to reduce payload size)
 	// RepositoryIDs, when non-empty, restricts results to these repositories on top of Query.
 	RepositoryIDs []int64
-}
-
-// ListResult is the normalized output of a filtered list request.
-type ListResult struct {
-	Notifications []db.Notification
-	Total         int64
-	Page          int
-	PageSize      int
 }
 
 // ListDetailsResult is the output of a filtered list request with enriched notification data.

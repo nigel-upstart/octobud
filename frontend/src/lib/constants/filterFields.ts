@@ -69,6 +69,11 @@ export const FILTER_FIELDS: FilterFieldConfig[] = [
 		valueSuggestions: ["open", "closed"],
 	},
 	{
+		value: "updated",
+		description: "Time since the GitHub notification was updated",
+		valueSuggestions: [">30m", "<30m", ">2h", ">7d"],
+	},
+	{
 		value: "merged",
 		description: "PR merged status",
 		valueSuggestions: ["true", "false"],

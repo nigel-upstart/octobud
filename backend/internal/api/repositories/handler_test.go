@@ -68,7 +68,7 @@ func TestHandler_handleListRepositories(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRepositoriesResponse
+				var response ListRepositoriesResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Repositories, 2)
@@ -85,7 +85,7 @@ func TestHandler_handleListRepositories(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRepositoriesResponse
+				var response ListRepositoriesResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Repositories, 0)

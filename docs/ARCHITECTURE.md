@@ -8,18 +8,27 @@ Octobud is a desktop application for managing GitHub notifications. It consists 
 
 - **Backend**: Go-based HTTP server with SQLite database
 - **Frontend**: SvelteKit web application
+- **Terminal inbox**: `octobud-tui`, a terminal client for a running backend
 - **Desktop Integration**: macOS menu bar integration (via systray)
 
-The application runs as a single binary with an embedded frontend, accessible via a local web interface.
+The application runs as a single binary with an embedded frontend, accessible via a local web interface. Both the GUI and the terminal inbox talk to the backend only over its HTTP/SSE API. The terminal inbox is a separate Go module (`clients/tui`) that doesn't depend on the backend module; a test in it fails if it ever does.
+
+The backend is moving to a hexagonal (ports and adapters) architecture. See
+[ADR 0001](adr/0001-hexagonal-architecture.md) for the layers, dependency
+rules, and migration plan. `internal/architecture` enforces the rules in
+`go test ./...`; its allowlist of known violations is empty.
 
 ## Project Structure
 
 ```
 octobud/
 ├── backend/              # Go backend
-│   ├── cmd/octobud/     # Main entry point
+│   ├── cmd/octobud/     # Main entry point and composition root
 │   ├── internal/
 │   │   ├── api/         # HTTP handlers
+│   │   ├── app/         # Builds the application services (composition root)
+│   │   ├── architecture/ # Import-boundary test (ADR 0001)
+│   │   ├── changes/     # Change notifications and the /api/events stream
 │   │   ├── core/        # Business logic services
 │   │   ├── db/          # Database layer (SQLite)
 │   │   ├── github/      # GitHub API client
@@ -28,14 +37,33 @@ octobud/
 │   │   ├── sync/        # Sync service
 │   │   └── tray/        # System tray integration
 │   └── web/             # Embedded frontend assets
+├── api/                 # OpenAPI contract (generated from the backend)
+├── clients/
+│   └── tui/             # Terminal inbox: its own Go module (HTTP/SSE client)
+│       ├── cmd/octobud-tui/          # Entry point
+│       ├── internal/tui/             # Terminal UI
+│       ├── internal/tui/apitypes/    # Types generated from api/openapi.json
+│       └── tools/                    # Pinned code generators (oapi-codegen)
 ├── frontend/            # SvelteKit frontend
 │   └── src/
 │       ├── lib/         # Components and utilities
 │       └── routes/      # SvelteKit routes
+├── tools/
+│   └── strictvet/       # Strict go vet for make lint: its own Go module
 └── docs/                # Documentation
+    └── adr/             # Architecture decision records
 ```
 
 ## Backend Architecture
+
+### Composition Root
+
+`cmd/octobud` is the only production code that wires adapters to ports. It
+opens the SQLite store, builds the GitHub adapters (API client, release
+client for update checks, OAuth device flow), the application services and
+the scheduler, and hands the services to the HTTP API as `api.Services`.
+It also connects the menu bar tray to the API's navigation stream (the tray's
+`Navigator` port). Handlers never construct services or touch the store.
 
 ### Database Layer
 
@@ -67,6 +95,7 @@ Key tables:
 - **TokenManager**: Manages GitHub token storage (Keychain on macOS, encrypted SQLite elsewhere)
 - **SyncService**: Handles syncing notifications from GitHub API
 - **JobScheduler**: Background job queue for async operations
+- **UpdateService**: Checks for new releases through a `ReleaseSource` port (GitHub adapter)
 - **QueryEngine**: Parses and evaluates notification queries
 
 ### GitHub Integration
@@ -200,8 +229,12 @@ goose -dir internal/db/sqlite/migrations sqlite3 path/to/db.db up
 ### Code Generation
 
 ```bash
-make generate  # Runs sqlc and mockgen
+make generate      # Runs sqlc, mockgen and generate-api
+make generate-api  # Regenerates api/openapi.json and the GUI/TUI API types
 ```
+
+The HTTP API contract, `api/openapi.json`, is generated from the Go handler
+types. See [ADR 0001](adr/0001-hexagonal-architecture.md#api-contract).
 
 ## Dependencies
 

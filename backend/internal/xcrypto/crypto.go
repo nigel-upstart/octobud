@@ -63,7 +63,7 @@ func LoadOrGenerateKey(dataDir string) ([]byte, error) {
 	keyFile := filepath.Join(dataDir, KeyFileName)
 
 	// Try to read existing key
-	//nolint:gosec // G304: file path is controlled via dataDir parameter
+	// The file path is controlled via the dataDir parameter.
 	data, err := os.ReadFile(keyFile)
 	if err == nil {
 		return hex.DecodeString(strings.TrimSpace(string(data)))
@@ -75,12 +75,12 @@ func LoadOrGenerateKey(dataDir string) ([]byte, error) {
 
 	// Generate new key
 	key := make([]byte, KeySize)
-	if _, err := rand.Read(key); err != nil {
+	if _, err = rand.Read(key); err != nil {
 		return nil, fmt.Errorf("failed to generate key: %w", err)
 	}
 
 	// Save to file with restricted permissions
-	if err := os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0600); err != nil {
+	if err = os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0600); err != nil {
 		return nil, fmt.Errorf("failed to save key: %w", err)
 	}
 
@@ -106,7 +106,7 @@ func (e *Encryptor) Encrypt(plaintext string) (string, error) {
 
 	// Generate random nonce
 	nonce := make([]byte, gcm.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
+	if _, err = rand.Read(nonce); err != nil {
 		return "", fmt.Errorf("failed to generate nonce: %w", err)
 	}
 
@@ -153,26 +153,4 @@ func (e *Encryptor) Decrypt(encoded string) (string, error) {
 	}
 
 	return string(plaintext), nil
-}
-
-// MaskToken returns a masked version of a token for display purposes.
-// Shows the prefix (e.g., "ghp_") and last 4 characters.
-func MaskToken(token string) string {
-	if token == "" {
-		return ""
-	}
-
-	// Handle GitHub PAT formats
-	if strings.HasPrefix(token, "ghp_") && len(token) > 8 {
-		return "ghp_****" + token[len(token)-4:]
-	}
-	if strings.HasPrefix(token, "github_pat_") && len(token) > 15 {
-		return "github_pat_****" + token[len(token)-4:]
-	}
-
-	// Generic masking for other tokens
-	if len(token) <= 8 {
-		return "****"
-	}
-	return token[:4] + "****" + token[len(token)-4:]
 }

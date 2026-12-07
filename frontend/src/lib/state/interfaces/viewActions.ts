@@ -21,8 +21,13 @@ import type { PageData as ViewPageData } from "../../../routes/views/[slug]/$typ
  * View Actions
  * Actions related to view management and navigation
  */
+export interface ListRefreshOptions {
+	background?: boolean;
+	signal?: AbortSignal;
+}
+
 export interface ViewActions {
-	refresh: () => Promise<void>;
+	refresh: (options?: ListRefreshOptions) => Promise<void>;
 	refreshViewCounts: () => Promise<void>;
 	/** Targeted tag count refresh (fetchTags + setTags). Pairs with refreshViewCounts for sidebar count updates after read-state changes. */
 	refreshTagCounts: () => Promise<void>;

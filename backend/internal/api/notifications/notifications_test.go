@@ -18,7 +18,6 @@ package notifications
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -54,12 +53,9 @@ func setupTestHandler(
 
 	handler := &Handler{
 		logger:        logger,
-		store:         nil, // Not used in handler methods
 		notifications: mockNotificationSvc,
 		repositorySvc: mockRepositorySvc,
 		tagSvc:        mockTagSvc,
-		timelineSvc:   nil, // Set in individual tests if needed
-		githubClient:  nil, // Set in individual tests if needed
 		syncService:   mockSyncService,
 		scheduler:     nil, // Set in individual tests if needed
 		authSvc:       mockAuthSvc,
@@ -73,7 +69,12 @@ func createRequest(method, requestURL string, body interface{}) *http.Request {
 	if body != nil {
 		reqBody, _ = json.Marshal(body)
 	}
-	req := httptest.NewRequest(method, requestURL, bytes.NewReader(reqBody))
+	req := httptest.NewRequestWithContext(
+		context.Background(),
+		method,
+		requestURL,
+		bytes.NewReader(reqBody),
+	)
 	req.Header.Set("Content-Type", "application/json")
 	return req
 }
@@ -103,7 +104,7 @@ func TestHandler_handleListNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listNotificationsResponse
+				var response ListNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, int64(1), response.Total)
@@ -126,7 +127,7 @@ func TestHandler_handleListNotifications(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listNotificationsResponse
+				var response ListNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 			},
@@ -205,7 +206,7 @@ func TestHandler_handleGetNotification(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response notificationDetailResponse
+				var response NotificationDetailResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "test-id", response.Notification.GithubID)
@@ -229,7 +230,7 @@ func TestHandler_handleGetNotification(t *testing.T) {
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
 					GetNotificationWithDetails(gomock.Any(), "test-user-id", "not-found", "").
-					Return(models.Notification{}, sql.ErrNoRows)
+					Return(models.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -309,7 +310,7 @@ func TestHandler_handleRefreshNotificationSubject_Basic(t *testing.T) {
 				// GetByGithubID is called first to verify notification exists (before refreshSubjectData)
 				mockNotifSvc.EXPECT().
 					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -430,7 +431,7 @@ func TestHandler_handleListRepositoryCounts(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listRepositoryCountsResponse
+				var response ListRepositoryCountsResponse
 				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 				require.Len(t, response.Repositories, 1)
 				require.Equal(t, "org/a", response.Repositories[0].Repository.FullName)

@@ -21,11 +21,10 @@ import (
 
 	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
 	"github.com/octobud-hq/octobud/backend/internal/core/notification"
+	"github.com/octobud-hq/octobud/backend/internal/core/pullrequest"
 	"github.com/octobud-hq/octobud/backend/internal/core/repository"
 	"github.com/octobud-hq/octobud/backend/internal/core/tag"
 	timelinesvc "github.com/octobud-hq/octobud/backend/internal/core/timeline"
-	"github.com/octobud-hq/octobud/backend/internal/db"
-	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/sync"
 )
@@ -33,42 +32,43 @@ import (
 // Handler handles notification-related HTTP routes
 type Handler struct {
 	logger        *zap.Logger
-	store         db.Store
 	notifications notification.NotificationService
 	repositorySvc repository.RepositoryService
 	tagSvc        tag.TagService
-	timelineSvc   *timelinesvc.Service
-	githubClient  githubinterfaces.Client
+	timeline      timelinesvc.TimelineService
 	syncService   sync.SyncOperations
 	scheduler     jobs.Scheduler
 	authSvc       authsvc.AuthService
+	prLifecycle   pullrequest.LifecycleRefresher
+	prActions     pullrequest.ActionRunner
 }
 
 // New creates a new notifications handler
 func New(
 	logger *zap.Logger,
-	store db.Store,
 	notificationsSvc notification.NotificationService,
 	repositorySvc repository.RepositoryService,
 	tagSvc tag.TagService,
-	timelineSvc *timelinesvc.Service,
-	githubClient githubinterfaces.Client,
+	timelineSvc timelinesvc.TimelineService,
 	syncService sync.SyncOperations,
 	scheduler jobs.Scheduler,
 	authSvc authsvc.AuthService,
+	prLifecycle pullrequest.LifecycleRefresher,
+	prActions pullrequest.ActionRunner,
 ) *Handler {
-	return &Handler{
+	h := &Handler{
 		logger:        logger,
-		store:         store,
 		notifications: notificationsSvc,
 		repositorySvc: repositorySvc,
 		tagSvc:        tagSvc,
-		timelineSvc:   timelineSvc,
-		githubClient:  githubClient,
+		timeline:      timelineSvc,
 		syncService:   syncService,
 		scheduler:     scheduler,
 		authSvc:       authSvc,
+		prLifecycle:   prLifecycle,
+		prActions:     prActions,
 	}
+	return h
 }
 
 // Register registers notification routes on the provided router
@@ -77,11 +77,16 @@ func (h *Handler) Register(r chi.Router) {
 		r.Get("/", h.handleListNotifications)
 		r.Get("/poll", h.handlePollNotifications) // Poll endpoint for service worker polling
 		r.Get("/repositories", h.handleListRepositoryCounts)
+		r.Post("/pull-request-lifecycle", h.handleRefreshPullRequestLifecycles)
 		r.Get("/{githubID}", h.handleGetNotification)
 		r.Get("/{githubID}/timeline", h.handleGetNotificationTimeline)
 		r.Get("/{githubID}/review-comments", h.handleGetReviewComments)
 		r.Get("/{githubID}/pr-commits", h.handleGetPRCommits)
 		r.Post("/{githubID}/refresh-subject", h.handleRefreshNotificationSubject)
+		r.Post("/{githubID}/pull-request/approve", h.handleApprovePullRequest)
+		r.Post("/{githubID}/pull-request/merge", h.handleMergePullRequest)
+		r.Post("/{githubID}/pull-request/ready", h.handleReadyPullRequest)
+		r.Post("/{githubID}/pull-request/draft", h.handleDraftPullRequest)
 
 		// Bulk operations - MUST come before individual routes to avoid "bulk" being treated as a githubID
 		r.Post("/bulk/mark-read", h.handleBulkMarkNotificationsRead)

@@ -1,6 +1,6 @@
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend lint lint-backend lint-frontend test test-backend test-frontend test-integration clean generate build run tray-icon build-macos build-macos-unsigned
+.PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend format-tui lint lint-backend lint-frontend lint-tui test test-backend test-frontend test-tui test-integration clean generate generate-api build build-tui run tray-icon build-macos build-macos-unsigned
 
 .DEFAULT_GOAL := help
 
@@ -11,7 +11,8 @@ help:
 	@echo "Setup & Installation:"
 	@echo "  make setup              - Complete first-time setup"
 	@echo "  make install-tools      - Install Go tools (goose, sqlc, mockgen)"
-	@echo "  make generate           - Generate code (sqlc, mocks)"
+	@echo "  make generate           - Generate code (sqlc, mocks, API contract and types)"
+	@echo "  make generate-api       - Regenerate api/openapi.json and the GUI/TUI API types"
 	@echo "  make frontend-install   - Install frontend npm dependencies"
 	@echo ""
 	@echo "Development (hot reload):"
@@ -26,18 +27,21 @@ help:
 	@echo ""
 	@echo "Build:"
 	@echo "  make build              - Build self-contained Octobud binary (macOS)"
+	@echo "  make build-tui          - Build the terminal client (uses the running backend)"
 	@echo "  make build-macos        - Build signed macOS .app + .pkg installer"
 	@echo "  make build-macos-unsigned - Build unsigned macOS .app + .pkg (for testing)"
 	@echo "  make run                - Build and run Octobud locally"
 	@echo ""
 	@echo "Utilities:"
 	@echo "  make format             - Format Go and frontend code"
-	@echo "  make lint               - Lint backend and frontend"
+	@echo "  make lint               - Lint backend, frontend and terminal client"
 	@echo "  make lint-backend       - Lint backend only"
 	@echo "  make lint-frontend      - Lint frontend only"
-	@echo "  make test               - Run backend and frontend tests"
+	@echo "  make lint-tui           - Lint the terminal client only (clients/tui)"
+	@echo "  make test               - Run backend, frontend and terminal client tests"
 	@echo "  make test-backend       - Run backend tests only"
 	@echo "  make test-frontend      - Run frontend tests only"
+	@echo "  make test-tui           - Run terminal client tests only (clients/tui)"
 	@echo "  make test-integration   - Run integration tests"
 	@echo "  make tray-icon          - Regenerate menu bar icon from baby_octo.png"
 	@echo "  make clean              - Remove built binaries"
@@ -84,7 +88,7 @@ frontend-dev:
 dev: backend-dev
 
 
-format: format-backend format-frontend
+format: format-backend format-frontend format-tui
 	@echo ""
 	@echo "✓ All formatting complete!"
 
@@ -97,7 +101,11 @@ format-frontend:
 	@cd frontend && npm run format
 	@echo "✓ Frontend formatting complete"
 
-lint: lint-backend lint-frontend
+format-tui:
+	@echo "Formatting terminal client..."
+	cd clients/tui && gofmt -s -w .
+
+lint: lint-backend lint-frontend lint-tui
 	@echo ""
 	@echo "✓ All linting complete!"
 
@@ -111,7 +119,22 @@ lint-frontend:
 	@cd frontend && npm run lint || (echo "⚠ ESLint found issues" && exit 1)
 	@echo "✓ Frontend linting complete"
 
-test: test-backend test-frontend
+# The terminal client is its own Go module, checked like the backend: gofmt -s,
+# go vet, and strictvet (tools/strictvet) on non-test code.
+lint-tui:
+	@echo "Linting terminal client..."
+	@cd clients/tui && unformatted="$$(gofmt -s -l .)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "These files need formatting (run 'make format-tui'):"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
+	cd clients/tui && go vet ./...
+	go build -C tools/strictvet -o $(CURDIR)/bin/strictvet .
+	cd clients/tui && $(CURDIR)/bin/strictvet -test=false ./...
+	@echo "✓ Terminal client linting complete"
+
+test: test-backend test-frontend test-tui
 	@echo ""
 	@echo "✓ All tests passed!"
 
@@ -122,6 +145,10 @@ test-backend:
 test-frontend:
 	@echo "Running frontend tests..."
 	cd frontend && npm test
+
+test-tui:
+	@echo "Running terminal client tests..."
+	cd clients/tui && go test ./...
 
 test-integration:
 	@echo "Running integration tests..."
@@ -152,6 +179,12 @@ build: frontend-install
 	@echo ""
 	@echo "Run with: ./bin/octobud"
 
+# Build the terminal client (its own Go module in clients/tui) without
+# building frontend assets.
+build-tui:
+	@mkdir -p bin
+	cd clients/tui && go build -o ../../bin/octobud-tui ./cmd/octobud-tui
+
 # Build and run Octobud locally
 run: build
 	@echo ""
@@ -163,7 +196,16 @@ run: build
 generate:
 	@echo "Generating code..."
 	$(MAKE) -C backend generate
+	cd clients/tui && go generate ./internal/tui/apitypes
+	cd frontend && npm run generate:api
 	@echo "✓ Code generation complete"
+
+# Regenerate the API contract from the Go handlers, then the TUI's Go types
+# and the GUI's TypeScript types from the contract.
+generate-api:
+	$(MAKE) -C backend generate-api
+	cd clients/tui && go generate ./internal/tui/apitypes
+	cd frontend && npm run generate:api
 
 # Regenerate tray icon from baby_octo.png (22x22 for macOS menu bar)
 tray-icon:

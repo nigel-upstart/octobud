@@ -44,7 +44,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 		csp := "default-src 'self'; " +
 			"script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
 			"style-src 'self' 'unsafe-inline'; " +
-			"img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://*.githubusercontent.com https://dependabot-badges.githubapp.com; " + //nolint:lll // URLs are long.
+			"img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://*.githubusercontent.com https://dependabot-badges.githubapp.com; " +
 			"font-src 'self' data:; " +
 			"connect-src 'self'; " +
 			"frame-ancestors 'self'; " +

@@ -29,7 +29,7 @@ import (
 	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
-type createViewRequest struct {
+type CreateViewRequest struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
 	Icon        *string `json:"icon"`
@@ -39,7 +39,7 @@ type createViewRequest struct {
 	RepositoryIDs []int64 `json:"repositoryIds"`
 }
 
-type updateViewRequest struct {
+type UpdateViewRequest struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	Icon        *string `json:"icon"`
@@ -49,16 +49,16 @@ type updateViewRequest struct {
 	RepositoryIDs []int64 `json:"repositoryIds"`
 }
 
-type setViewRepositoryDefaultRequest struct {
+type SetViewRepositoryDefaultRequest struct {
 	RepositoryIDs []int64 `json:"repositoryIds"`
 }
 
-type viewRepositoryDefaultResponse struct {
+type ViewRepositoryDefaultResponse struct {
 	ViewKey       string  `json:"viewKey"`
 	RepositoryIDs []int64 `json:"repositoryIds"`
 }
 
-type reorderViewsRequest struct {
+type ReorderViewsRequest struct {
 	ViewIDs []string `json:"viewIDs"`
 }
 
@@ -79,7 +79,7 @@ func (h *Handler) handleListViews(w http.ResponseWriter, r *http.Request) {
 	response := make([]ViewResponse, 0, len(views))
 	response = append(response, views...)
 
-	helpers.WriteJSON(w, http.StatusOK, listViewsResponse{Views: response})
+	helpers.WriteJSON(w, http.StatusOK, ListViewsResponse{Views: response})
 }
 
 func (h *Handler) handleCreateView(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +90,7 @@ func (h *Handler) handleCreateView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req createViewRequest
+	var req CreateViewRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -143,7 +143,7 @@ func (h *Handler) handleCreateView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusCreated, viewEnvelope{View: view})
+	helpers.WriteJSON(w, http.StatusCreated, ViewEnvelope{View: view})
 }
 
 func (h *Handler) handleUpdateView(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +160,7 @@ func (h *Handler) handleUpdateView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req updateViewRequest
+	var req UpdateViewRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -237,7 +237,7 @@ func (h *Handler) handleUpdateView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, viewEnvelope{View: view})
+	helpers.WriteJSON(w, http.StatusOK, ViewEnvelope{View: view})
 }
 
 // handleSetViewRepositoryDefault stores the default repository selection for any view key
@@ -256,7 +256,7 @@ func (h *Handler) handleSetViewRepositoryDefault(w http.ResponseWriter, r *http.
 		return
 	}
 
-	var req setViewRepositoryDefaultRequest
+	var req SetViewRepositoryDefaultRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -281,7 +281,7 @@ func (h *Handler) handleSetViewRepositoryDefault(w http.ResponseWriter, r *http.
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, viewRepositoryDefaultResponse{
+	helpers.WriteJSON(w, http.StatusOK, ViewRepositoryDefaultResponse{
 		ViewKey:       viewKey,
 		RepositoryIDs: stored,
 	})
@@ -321,9 +321,9 @@ func (h *Handler) handleDeleteView(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusConflict)
 
-		if err := json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":           "This view has linked rules that will also be deleted",
-			"linkedRuleCount": linkedRuleCount,
+		if err = json.NewEncoder(w).Encode(DeleteViewConflictResponse{
+			Error:           "This view has linked rules that will also be deleted",
+			LinkedRuleCount: linkedRuleCount,
 		}); err != nil {
 			// Best effort - status already written
 			_ = err
@@ -342,7 +342,7 @@ func (h *Handler) handleReorderViews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req reorderViewsRequest
+	var req ReorderViewsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
@@ -373,7 +373,7 @@ func (h *Handler) handleReorderViews(w http.ResponseWriter, r *http.Request) {
 
 	response = append(response, views...)
 
-	helpers.WriteJSON(w, http.StatusOK, listViewsResponse{Views: response})
+	helpers.WriteJSON(w, http.StatusOK, ListViewsResponse{Views: response})
 }
 
 func parseViewIDParam(r *http.Request) (string, error) {

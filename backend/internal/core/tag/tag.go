@@ -17,7 +17,6 @@ package tag
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 
@@ -66,13 +65,13 @@ func (s *Service) ListTagsWithUnreadCounts(
 
 	response := make([]models.Tag, 0, len(tags))
 	for _, tag := range tags {
-		tagResp := models.TagFromDB(tag)
+		tagResp := tag.ToModel()
 		tagResp.RepositoryIDs = repositoryDefaults[models.TagViewKey(tag.ID)]
 
 		// Calculate unread count for this tag
-		unreadCount, err := s.calculateTagUnreadCount(ctx, userID, tag.Slug)
+		unreadCount, countErr := s.calculateTagUnreadCount(ctx, userID, tag.Slug)
 		// If there's an error or unread count is 0, don't include it.
-		if err == nil && unreadCount > 0 {
+		if countErr == nil && unreadCount > 0 {
 			// Only include unreadCount if > 0
 			tagResp.UnreadCount = &unreadCount
 		}
@@ -94,12 +93,12 @@ func (s *Service) CreateTag(
 		return db.Tag{}, ErrInvalidTagName
 	}
 
-	var colorNull, descriptionNull sql.NullString
+	var colorNull, descriptionNull db.NullString
 	if color != nil && *color != "" {
-		colorNull = sql.NullString{String: *color, Valid: true}
+		colorNull = db.NullString{String: *color, Valid: true}
 	}
 	if description != nil && *description != "" {
-		descriptionNull = sql.NullString{String: *description, Valid: true}
+		descriptionNull = db.NullString{String: *description, Valid: true}
 	}
 
 	tag, err := s.queries.UpsertTag(ctx, userID, db.UpsertTagParams{
@@ -111,6 +110,7 @@ func (s *Service) CreateTag(
 	if err != nil {
 		return db.Tag{}, errors.Join(ErrFailedToCreateTag, err)
 	}
+	s.changes.Changed()
 
 	return tag, nil
 }
@@ -126,12 +126,12 @@ func (s *Service) UpdateTag(
 		return db.Tag{}, ErrInvalidTagName
 	}
 
-	var colorNull, descriptionNull sql.NullString
+	var colorNull, descriptionNull db.NullString
 	if color != nil && *color != "" {
-		colorNull = sql.NullString{String: *color, Valid: true}
+		colorNull = db.NullString{String: *color, Valid: true}
 	}
 	if description != nil && *description != "" {
-		descriptionNull = sql.NullString{String: *description, Valid: true}
+		descriptionNull = db.NullString{String: *description, Valid: true}
 	}
 
 	tag, err := s.queries.UpdateTag(ctx, userID, db.UpdateTagParams{
@@ -142,11 +142,12 @@ func (s *Service) UpdateTag(
 		Description: descriptionNull,
 	})
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Tag{}, errors.Join(ErrTagNotFound, err)
 		}
 		return db.Tag{}, errors.Join(ErrFailedToUpdateTag, err)
 	}
+	s.changes.Changed()
 
 	return tag, nil
 }
@@ -157,9 +158,9 @@ func (s *Service) DeleteTag(ctx context.Context, userID, tagID string) error {
 	if err != nil {
 		return errors.Join(ErrFailedToDeleteTag, err)
 	}
+	s.changes.Changed()
 	// Best effort: drop the tag view's repository default along with it. An orphaned
 	// default row is harmless, so a cleanup failure does not fail the delete.
-	//nolint:errcheck // best-effort cleanup
 	_ = s.queries.SetViewRepositoryDefault(ctx, userID, models.TagViewKey(tagID), nil)
 	return nil
 }
@@ -181,9 +182,13 @@ func (s *Service) ReorderTags(
 			DisplayOrder: int32(i),
 		})
 		if err != nil {
+			if i > 0 {
+				s.changes.Changed() // Earlier tags moved.
+			}
 			return nil, errors.Join(ErrFailedToUpdateTagDisplayOrder, err)
 		}
 	}
+	s.changes.Changed()
 
 	// Return the updated tags list
 	tags, err := s.queries.ListAllTags(ctx, userID)

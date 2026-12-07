@@ -10,14 +10,17 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 RETURNING *;
 
 -- name: UpdateView :one
+-- Every field is optional: NULL keeps the stored value. sqlc.narg makes the
+-- generated parameters nullable even for NOT NULL columns, so callers can't
+-- blank a name or clear the default flag by leaving them out.
 UPDATE views SET
-    name = COALESCE(?, name),
-    slug = COALESCE(?, slug),
-    description = COALESCE(?, description),
-    icon = COALESCE(?, icon),
-    query = COALESCE(?, query),
-    is_default = COALESCE(?, is_default)
-WHERE user_id = ? AND id = ?
+    name = COALESCE(sqlc.narg(name), name),
+    slug = COALESCE(sqlc.narg(slug), slug),
+    description = COALESCE(sqlc.narg(description), description),
+    icon = COALESCE(sqlc.narg(icon), icon),
+    query = COALESCE(sqlc.narg(query), query),
+    is_default = COALESCE(sqlc.narg(is_default), is_default)
+WHERE user_id = sqlc.arg(user_id) AND id = sqlc.arg(id)
 RETURNING *;
 
 -- name: DeleteView :execrows

@@ -137,7 +137,7 @@ func (c *Client) ListRepositoryCounts(
 	}
 
 	var result ListRepositoryCountsResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ListRepositoryCounts response: %v", err)
 	}
 
@@ -183,7 +183,7 @@ func (c *Client) ListNotificationsInRepositories(
 	}
 
 	var result ListNotificationsResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ListNotificationsInRepositories response: %v", err)
 	}
 
@@ -211,7 +211,7 @@ func (c *Client) BulkArchiveInRepositories(t *testing.T, query string, repositor
 	}
 
 	var result BulkResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode BulkArchiveInRepositories response: %v", err)
 	}
 
@@ -250,7 +250,7 @@ func (c *Client) ListNotifications(t *testing.T, query string, page, pageSize in
 	}
 
 	var result ListNotificationsResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ListNotifications response: %v", err)
 	}
 
@@ -273,7 +273,7 @@ func (c *Client) GetNotification(t *testing.T, githubID string) *NotificationRes
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode GetNotification response: %v", err)
 	}
 
@@ -300,7 +300,7 @@ func (c *Client) SnoozeNotification(t *testing.T, githubID string, until time.Ti
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode SnoozeNotification response: %v", err)
 	}
 
@@ -323,7 +323,7 @@ func (c *Client) UnsnoozeNotification(t *testing.T, githubID string) *Notificati
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode UnsnoozeNotification response: %v", err)
 	}
 
@@ -346,7 +346,7 @@ func (c *Client) ArchiveNotification(t *testing.T, githubID string) *Notificatio
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ArchiveNotification response: %v", err)
 	}
 
@@ -369,7 +369,7 @@ func (c *Client) UnarchiveNotification(t *testing.T, githubID string) *Notificat
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode UnarchiveNotification response: %v", err)
 	}
 
@@ -392,7 +392,7 @@ func (c *Client) MuteNotification(t *testing.T, githubID string) *NotificationRe
 	}
 
 	var result NotificationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode MuteNotification response: %v", err)
 	}
 
@@ -432,7 +432,7 @@ func (c *Client) BulkSnooze(t *testing.T, req BulkSnoozeRequest) *BulkResponse {
 	}
 
 	var result BulkResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode BulkSnooze response: %v", err)
 	}
 
@@ -463,7 +463,7 @@ func (c *Client) BulkArchive(t *testing.T, githubIDs []string, query string) *Bu
 	}
 
 	var result BulkResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode BulkArchive response: %v", err)
 	}
 
@@ -494,7 +494,7 @@ func (c *Client) BulkUnsnooze(t *testing.T, githubIDs []string, query string) *B
 	}
 
 	var result BulkResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode BulkUnsnooze response: %v", err)
 	}
 
@@ -551,7 +551,7 @@ func (c *Client) ListViews(t *testing.T) []ViewResponse {
 	var result struct {
 		Views []ViewResponse `json:"views"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ListViews response: %v", err)
 	}
 	return result.Views
@@ -576,7 +576,7 @@ func (c *Client) SetViewRepositoryDefault(t *testing.T, viewKey string, reposito
 	var result struct {
 		RepositoryIDs []int64 `json:"repositoryIds"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode SetViewRepositoryDefault response: %v", err)
 	}
 	return result.RepositoryIDs
@@ -607,7 +607,7 @@ func (c *Client) ListTags(t *testing.T) []TagResponse {
 	var result struct {
 		Tags []TagResponse `json:"tags"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		t.Fatalf("Failed to decode ListTags response: %v", err)
 	}
 	return result.Tags

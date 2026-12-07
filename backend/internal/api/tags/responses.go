@@ -22,12 +22,12 @@ import (
 // TagResponse is the response type for a tag.
 type TagResponse = models.Tag
 
-// listTagsResponse is the response type for a list of tags.
-type listTagsResponse struct {
+// ListTagsResponse is the response type for a list of tags.
+type ListTagsResponse struct {
 	Tags []TagResponse `json:"tags"`
 }
 
-// tagEnvelope is the envelope type for a tag.
-type tagEnvelope struct {
+// TagEnvelope is the envelope type for a tag.
+type TagEnvelope struct {
 	Tag TagResponse `json:"tag"`
 }

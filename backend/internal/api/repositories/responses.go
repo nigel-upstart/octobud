@@ -22,7 +22,7 @@ import (
 // RepositoryResponse is the response type for a repository
 type RepositoryResponse = models.Repository
 
-// listRepositoriesResponse is the response type for a list of repositories
-type listRepositoriesResponse struct {
+// ListRepositoriesResponse is the response type for a list of repositories
+type ListRepositoriesResponse struct {
 	Repositories []RepositoryResponse `json:"repositories"`
 }

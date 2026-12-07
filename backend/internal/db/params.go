@@ -13,22 +13,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Package db provides the database layer for the application.
+// Package db is the application's persistence port: the Store interface and
+// the records and parameters it exchanges. internal/db/sqlite implements it.
 package db
 
 import (
-	"database/sql"
+	"github.com/octobud-hq/octobud/backend/internal/query"
 )
-
-// NotificationQuery represents a complete notification query ready for SQL execution
-type NotificationQuery struct {
-	Joins          []string      // SQL JOIN clauses needed
-	Where          []string      // SQL WHERE conditions
-	Args           []interface{} // Query parameters for prepared statements
-	Limit          int32
-	Offset         int32
-	IncludeSubject bool // Whether to include subject_raw in SELECT (default: true for backward compatibility)
-}
 
 // ListNotificationsFromQueryResult contains the notifications and total count
 type ListNotificationsFromQueryResult struct {
@@ -42,37 +33,37 @@ type RepositoryNotificationCount struct {
 	RepositoryID   int64
 	Name           string
 	FullName       string
-	OwnerLogin     sql.NullString
-	OwnerAvatarURL sql.NullString
-	HTMLURL        sql.NullString
+	OwnerLogin     NullString
+	OwnerAvatarURL NullString
+	HTMLURL        NullString
 	Total          int64
 	Unread         int64
 }
 
 // BulkSnoozeNotificationsByQueryParams contains the parameters for snoozing by query
 type BulkSnoozeNotificationsByQueryParams struct {
-	Query        NotificationQuery
-	SnoozedUntil sql.NullTime
+	Query        query.NotificationQuery
+	SnoozedUntil NullTime
 }
 
 // BulkSnoozeNotificationsParams contains the parameters for bulk snooze
 type BulkSnoozeNotificationsParams struct {
 	GithubIDs    []string
-	SnoozedUntil sql.NullTime
+	SnoozedUntil NullTime
 }
 
 // SnoozeNotificationParams contains the parameters for snoozing a notification
 type SnoozeNotificationParams struct {
 	GithubID     string
-	SnoozedUntil sql.NullTime
+	SnoozedUntil NullTime
 }
 
 // UpsertTagParams contains the parameters for upserting a tag
 type UpsertTagParams struct {
 	Name        string
 	Slug        string
-	Color       sql.NullString
-	Description sql.NullString
+	Color       NullString
+	Description NullString
 }
 
 // UpdateTagParams contains the parameters for updating a tag
@@ -80,8 +71,8 @@ type UpdateTagParams struct {
 	ID          string // UUID
 	Name        string
 	Slug        string
-	Color       sql.NullString
-	Description sql.NullString
+	Color       NullString
+	Description NullString
 }
 
 // UpdateTagDisplayOrderParams contains the parameters for updating tag display order
@@ -114,21 +105,21 @@ type RemoveTagAssignmentParams struct {
 type CreateViewParams struct {
 	Name        string
 	Slug        string
-	Description sql.NullString
+	Description NullString
 	IsDefault   interface{}
-	Icon        sql.NullString
-	Query       sql.NullString
+	Icon        NullString
+	Query       NullString
 }
 
 // UpdateViewParams contains the parameters for updating a view
 type UpdateViewParams struct {
 	ID          string // UUID
-	Name        sql.NullString
-	Slug        sql.NullString
-	Description sql.NullString
-	Icon        sql.NullString
-	Query       sql.NullString
-	IsDefault   sql.NullBool
+	Name        NullString
+	Slug        NullString
+	Description NullString
+	Icon        NullString
+	Query       NullString
+	IsDefault   NullBool
 }
 
 // UpdateViewOrderParams contains the parameters for updating view display order
@@ -140,9 +131,9 @@ type UpdateViewOrderParams struct {
 // CreateRuleParams contains the parameters for creating a rule
 type CreateRuleParams struct {
 	Name         string
-	Description  sql.NullString
-	Query        sql.NullString
-	ViewID       sql.NullString // UUID
+	Description  NullString
+	Query        NullString
+	ViewID       NullString // UUID
 	Enabled      bool
 	Actions      []byte
 	DisplayOrder int32
@@ -151,13 +142,13 @@ type CreateRuleParams struct {
 // UpdateRuleParams contains the parameters for updating a rule
 type UpdateRuleParams struct {
 	ID          string // UUID
-	Name        sql.NullString
-	Description sql.NullString
-	Query       sql.NullString
-	ClearQuery  sql.NullBool
-	ViewID      sql.NullString // UUID
-	ClearViewID sql.NullBool
-	Enabled     sql.NullBool
+	Name        NullString
+	Description NullString
+	Query       NullString
+	ClearQuery  NullBool
+	ViewID      NullString // UUID
+	ClearViewID NullBool
+	Enabled     NullBool
 	Actions     NullRawMessage
 }
 
@@ -169,44 +160,44 @@ type UpdateRuleOrderParams struct {
 
 // UpsertRepositoryParams contains the parameters for upserting a repository
 type UpsertRepositoryParams struct {
-	GithubID       sql.NullInt64
-	NodeID         sql.NullString
+	GithubID       NullInt64
+	NodeID         NullString
 	Name           string
 	FullName       string
-	OwnerLogin     sql.NullString
-	OwnerID        sql.NullInt64
-	Private        sql.NullBool
-	Description    sql.NullString
-	HTMLURL        sql.NullString
-	Fork           sql.NullBool
-	Visibility     sql.NullString
-	DefaultBranch  sql.NullString
+	OwnerLogin     NullString
+	OwnerID        NullInt64
+	Private        NullBool
+	Description    NullString
+	HTMLURL        NullString
+	Fork           NullBool
+	Visibility     NullString
+	DefaultBranch  NullString
 	Archived       interface{}
-	Disabled       sql.NullBool
-	PushedAt       sql.NullTime
-	CreatedAt      sql.NullTime
-	UpdatedAt      sql.NullTime
+	Disabled       NullBool
+	PushedAt       NullTime
+	CreatedAt      NullTime
+	UpdatedAt      NullTime
 	Raw            NullRawMessage
-	OwnerAvatarURL sql.NullString
-	OwnerHTMLURL   sql.NullString
+	OwnerAvatarURL NullString
+	OwnerHTMLURL   NullString
 }
 
 // UpsertPullRequestParams contains the parameters for upserting a pull request
 type UpsertPullRequestParams struct {
 	RepositoryID int64
-	GithubID     sql.NullInt64
-	NodeID       sql.NullString
+	GithubID     NullInt64
+	NodeID       NullString
 	Number       int32
-	Title        sql.NullString
-	State        sql.NullString
-	Draft        sql.NullBool
-	Merged       sql.NullBool
-	AuthorLogin  sql.NullString
-	AuthorID     sql.NullInt64
-	CreatedAt    sql.NullTime
-	UpdatedAt    sql.NullTime
-	ClosedAt     sql.NullTime
-	MergedAt     sql.NullTime
+	Title        NullString
+	State        NullString
+	Draft        NullBool
+	Merged       NullBool
+	AuthorLogin  NullString
+	AuthorID     NullInt64
+	CreatedAt    NullTime
+	UpdatedAt    NullTime
+	ClosedAt     NullTime
+	MergedAt     NullTime
 	Raw          NullRawMessage
 }
 
@@ -214,62 +205,62 @@ type UpsertPullRequestParams struct {
 type GetSyncStateRow struct {
 	ID                         int64
 	UserID                     string
-	LastSuccessfulPoll         sql.NullTime
-	LastNotificationEtag       sql.NullString
+	LastSuccessfulPoll         NullTime
+	LastNotificationEtag       NullString
 	CreatedAt                  interface{}
 	UpdatedAt                  interface{}
-	LatestNotificationAt       sql.NullTime
-	InitialSyncCompletedAt     sql.NullTime
-	OldestNotificationSyncedAt sql.NullTime
+	LatestNotificationAt       NullTime
+	InitialSyncCompletedAt     NullTime
+	OldestNotificationSyncedAt NullTime
 }
 
 // UpsertSyncStateParams contains the parameters for upserting sync state
 type UpsertSyncStateParams struct {
-	LastSuccessfulPoll         sql.NullTime
-	LastNotificationEtag       sql.NullString
-	LatestNotificationAt       sql.NullTime
-	InitialSyncCompletedAt     sql.NullTime
-	OldestNotificationSyncedAt sql.NullTime
+	LastSuccessfulPoll         NullTime
+	LastNotificationEtag       NullString
+	LatestNotificationAt       NullTime
+	InitialSyncCompletedAt     NullTime
+	OldestNotificationSyncedAt NullTime
 }
 
 // UpsertSyncStateRow contains the result of upserting sync state
 type UpsertSyncStateRow struct {
 	ID                         int64
 	UserID                     string
-	LastSuccessfulPoll         sql.NullTime
-	LastNotificationEtag       sql.NullString
+	LastSuccessfulPoll         NullTime
+	LastNotificationEtag       NullString
 	CreatedAt                  interface{}
 	UpdatedAt                  interface{}
-	LatestNotificationAt       sql.NullTime
-	InitialSyncCompletedAt     sql.NullTime
-	OldestNotificationSyncedAt sql.NullTime
+	LatestNotificationAt       NullTime
+	InitialSyncCompletedAt     NullTime
+	OldestNotificationSyncedAt NullTime
 }
 
 // UpsertNotificationParams contains the parameters for upserting a notification
 type UpsertNotificationParams struct {
 	GithubID                string
 	RepositoryID            int64
-	PullRequestID           sql.NullInt64
+	PullRequestID           NullInt64
 	SubjectType             string
 	SubjectTitle            string
-	SubjectURL              sql.NullString
-	SubjectLatestCommentURL sql.NullString
-	Reason                  sql.NullString
-	GithubUnread            sql.NullBool
-	GithubUpdatedAt         sql.NullTime
-	GithubLastReadAt        sql.NullTime
-	GithubURL               sql.NullString
-	GithubSubscriptionURL   sql.NullString
+	SubjectURL              NullString
+	SubjectLatestCommentURL NullString
+	Reason                  NullString
+	GithubUnread            NullBool
+	GithubUpdatedAt         NullTime
+	GithubLastReadAt        NullTime
+	GithubURL               NullString
+	GithubSubscriptionURL   NullString
 	Payload                 NullRawMessage
 	SubjectRaw              NullRawMessage
-	SubjectFetchedAt        sql.NullTime
-	AuthorLogin             sql.NullString
-	AuthorID                sql.NullInt64
-	SubjectNumber           sql.NullInt32
-	SubjectState            sql.NullString
-	SubjectMerged           sql.NullBool
-	SubjectStateReason      sql.NullString
-	SubjectDraft            sql.NullBool
+	SubjectFetchedAt        NullTime
+	AuthorLogin             NullString
+	AuthorID                NullInt64
+	SubjectNumber           NullInt32
+	SubjectState            NullString
+	SubjectMerged           NullBool
+	SubjectStateReason      NullString
+	SubjectDraft            NullBool
 }
 
 // UpdateNotificationSubjectParams contains the parameters for updating notification subject
@@ -277,19 +268,19 @@ type UpdateNotificationSubjectParams struct {
 	GithubID           string
 	SubjectTitle       string // Updated title from subject JSON
 	SubjectRaw         NullRawMessage
-	SubjectFetchedAt   sql.NullTime
-	PullRequestID      sql.NullInt64
-	SubjectNumber      sql.NullInt32
-	SubjectState       sql.NullString
-	SubjectMerged      sql.NullBool
-	SubjectStateReason sql.NullString
-	SubjectDraft       sql.NullBool
-	AuthorLogin        sql.NullString
-	AuthorID           sql.NullInt64
+	SubjectFetchedAt   NullTime
+	PullRequestID      NullInt64
+	SubjectNumber      NullInt32
+	SubjectState       NullString
+	SubjectMerged      NullBool
+	SubjectStateReason NullString
+	SubjectDraft       NullBool
+	AuthorLogin        NullString
+	AuthorID           NullInt64
 }
 
 // UpdateUserGitHubIdentityParams contains the parameters for updating user's GitHub identity
 type UpdateUserGitHubIdentityParams struct {
-	GithubUserID   sql.NullString
-	GithubUsername sql.NullString
+	GithubUserID   NullString
+	GithubUsername NullString
 }

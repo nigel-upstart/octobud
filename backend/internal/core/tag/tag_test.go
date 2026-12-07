@@ -17,7 +17,6 @@ package tag
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 
@@ -127,8 +126,8 @@ func TestService_CreateTag(t *testing.T) {
 					ID:          "1",
 					Name:        name,
 					Slug:        "bug",
-					Color:       sql.NullString{String: *color, Valid: true},
-					Description: sql.NullString{String: *desc, Valid: true},
+					Color:       db.NullString{String: *color, Valid: true},
+					Description: db.NullString{String: *desc, Valid: true},
 				}
 				m.EXPECT().
 					UpsertTag(gomock.Any(), "test-user-id", gomock.Any()).
@@ -253,7 +252,7 @@ func TestService_UpdateTag(t *testing.T) {
 					ID:    id,
 					Name:  name,
 					Slug:  "bug",
-					Color: sql.NullString{String: *color, Valid: true},
+					Color: db.NullString{String: *color, Valid: true},
 				}
 				m.EXPECT().
 					UpdateTag(gomock.Any(), "test-user-id", gomock.Any()).
@@ -277,12 +276,12 @@ func TestService_UpdateTag(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, _ string, _ string, _ *string, _ *string) {
 				m.EXPECT().
 					UpdateTag(gomock.Any(), "test-user-id", gomock.Any()).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
 				require.True(t, errors.Is(err, ErrTagNotFound))
-				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.ErrorIs(t, err, db.ErrNotFound)
 			},
 		},
 		{

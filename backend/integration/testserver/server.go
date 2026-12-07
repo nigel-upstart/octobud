@@ -27,9 +27,14 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/octobud-hq/octobud/backend/internal/api"
-	authsvc "github.com/octobud-hq/octobud/backend/internal/core/auth"
+	"github.com/octobud-hq/octobud/backend/internal/app"
+	"github.com/octobud-hq/octobud/backend/internal/changes"
+	"github.com/octobud-hq/octobud/backend/internal/config"
+	"github.com/octobud-hq/octobud/backend/internal/core/update"
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/sqlite"
+	"github.com/octobud-hq/octobud/backend/internal/github"
+	"github.com/octobud-hq/octobud/backend/internal/osactions"
 	"github.com/octobud-hq/octobud/backend/internal/server"
 
 	// SQLite driver
@@ -58,18 +63,18 @@ func NewSQLite(t *testing.T) *TestServer {
 	}
 
 	// Enable foreign keys and WAL mode
-	if _, err := dbConn.Exec("PRAGMA foreign_keys = ON"); err != nil {
+	if _, err = dbConn.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to enable foreign keys: %v", err)
 	}
 
 	// Run migrations
-	if err := goose.SetDialect("sqlite3"); err != nil {
+	if err = goose.SetDialect("sqlite3"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to set goose dialect: %v", err)
 	}
 	goose.SetBaseFS(sqlite.MigrationsFS)
-	if err := goose.Up(dbConn, "migrations"); err != nil {
+	if err = goose.Up(dbConn, "migrations"); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to run SQLite migrations: %v", err)
 	}
@@ -77,9 +82,16 @@ func NewSQLite(t *testing.T) *TestServer {
 	// Create store
 	store := db.NewStore(dbConn)
 
+	// The application services, publishing to the change stream the API
+	// serves, as cmd/octobud wires them. There is no GitHub client:
+	// integration tests seed the store directly.
+	logger := config.NewConsoleLogger()
+	notifier := changes.New(changes.DefaultDelay)
+	core := app.NewCore(store, nil, logger, notifier)
+
 	// Initialize user record with GitHub identity
-	authService := authsvc.NewService(store)
-	if err := authService.EnsureUser(ctx); err != nil {
+	authService := core.Auth
+	if err = authService.EnsureUser(ctx); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to ensure user: %v", err)
 	}
@@ -88,13 +100,16 @@ func NewSQLite(t *testing.T) *TestServer {
 	// Use a test GitHub user ID and username
 	testUserID := "test-user-12345"
 	testUsername := "testuser"
-	if err := authService.UpdateGitHubIdentity(ctx, testUserID, testUsername); err != nil {
+	if err = authService.UpdateGitHubIdentity(ctx, testUserID, testUsername); err != nil {
 		dbConn.Close()
 		t.Fatalf("Failed to set GitHub identity: %v", err)
 	}
 
 	// Create API handler (trusts localhost - no JWT auth needed)
-	apiHandler := api.NewHandler(store)
+	services := core.API()
+	services.Updates = update.NewService(logger, github.NewReleaseClient(logger))
+	services.OSActions = osactions.NewService()
+	apiHandler := api.NewHandler(services, api.WithChangeNotifier(notifier))
 
 	// Set up router
 	router := server.NewRouter(server.DefaultConfig())

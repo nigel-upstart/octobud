@@ -15,22 +15,24 @@
 
 package update
 
-// ReleaseAsset represents a release asset from GitHub
-type ReleaseAsset struct {
-	Name               string `json:"name"`
-	BrowserDownloadURL string `json:"browser_download_url"`
-	Size               int64  `json:"size"`
-	ContentType        string `json:"content_type"`
-}
+import (
+	"context"
 
-// GitHubRelease represents a release from GitHub Releases API
-type GitHubRelease struct {
-	TagName     string         `json:"tag_name"`
-	Name        string         `json:"name"`
-	Body        string         `json:"body"`
-	Prerelease  bool           `json:"prerelease"`
-	PublishedAt string         `json:"published_at"`
-	Assets      []ReleaseAsset `json:"assets"`
+	"github.com/octobud-hq/octobud/backend/internal/github/types"
+)
+
+// Release is a published release, as the ReleaseSource returns it.
+type Release = types.Release
+
+// ReleaseAsset is a downloadable file attached to a release.
+type ReleaseAsset = types.ReleaseAsset
+
+// ReleaseSource is the update checker's port to Octobud's published
+// releases. The GitHub adapter (internal/github.ReleaseClient) implements it.
+type ReleaseSource interface {
+	// LatestRelease returns the newest release, or nil if there is none.
+	// includePrereleases makes prereleases count as the newest release.
+	LatestRelease(ctx context.Context, includePrereleases bool) (*Release, error)
 }
 
 // Info contains information about an available update

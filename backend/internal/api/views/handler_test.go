@@ -87,7 +87,7 @@ func TestHandler_handleListViews(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listViewsResponse
+				var response ListViewsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.GreaterOrEqual(t, len(response.Views), 1)
@@ -151,7 +151,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 	}{
 		{
 			name: "success creates view",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:        "Test View",
 				Description: stringPtr("Test description"),
 				Icon:        stringPtr("test-icon"),
@@ -174,7 +174,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 			},
 			expectedStatus: http.StatusCreated,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response viewEnvelope
+				var response ViewEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.View.ID)
@@ -195,7 +195,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 		},
 		{
 			name: "name required error returns 400",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:  "",
 				Query: "is:unread",
 			},
@@ -214,7 +214,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 		},
 		{
 			name: "already exists error returns 409",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:  "Test View",
 				Query: "is:unread",
 			},
@@ -233,7 +233,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 		},
 		{
 			name: "unique violation error (fallback) returns 409",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:  "Test View",
 				Query: "is:unread",
 			},
@@ -254,7 +254,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 		},
 		{
 			name: "invalid query error returns 400",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:  "Test View",
 				Query: "invalid:query:format",
 			},
@@ -273,7 +273,7 @@ func TestHandler_handleCreateView(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: createViewRequest{
+			requestBody: CreateViewRequest{
 				Name:  "Test View",
 				Query: "is:unread",
 			},
@@ -332,7 +332,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "success updates view",
 			viewID: "1",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Name: stringPtr("Updated View"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -350,7 +350,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response viewEnvelope
+				var response ViewEnvelope
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, "1", response.View.ID)
@@ -360,7 +360,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:        "invalid ID returns 404",
 			viewID:      "invalid",
-			requestBody: updateViewRequest{},
+			requestBody: UpdateViewRequest{},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
 				mockSvc.EXPECT().
 					UpdateView(gomock.Any(), "test-user-id", "invalid", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -384,7 +384,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "not found returns 404",
 			viewID: "999",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Name: stringPtr("Updated View"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -397,7 +397,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "already exists returns 409",
 			viewID: "1",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Name: stringPtr("Existing View"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -416,7 +416,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "unique violation error (fallback) returns 409",
 			viewID: "1",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Name: stringPtr("Existing View"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -437,7 +437,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "invalid query error returns 400",
 			viewID: "1",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Query: stringPtr("invalid:query:format"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -450,7 +450,7 @@ func TestHandler_handleUpdateView(t *testing.T) {
 		{
 			name:   "service error returns 500",
 			viewID: "1",
-			requestBody: updateViewRequest{
+			requestBody: UpdateViewRequest{
 				Name: stringPtr("Updated View"),
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService, _ string) {
@@ -628,7 +628,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 	}{
 		{
 			name: "success reorders views",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{"1", "2", "3"},
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService) {
@@ -668,7 +668,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response listViewsResponse
+				var response ListViewsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Len(t, response.Views, 3)
@@ -682,7 +682,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 		},
 		{
 			name: "empty viewIDs returns 400",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{},
 			},
 			setupMock:      func(*viewmocks.MockViewService) {},
@@ -696,7 +696,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 		},
 		{
 			name: "invalid view ID returns 404",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{"1", "invalid", "3"},
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService) {
@@ -708,7 +708,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 		},
 		{
 			name: "not found returns 404",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{"999"},
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService) {
@@ -720,7 +720,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 		},
 		{
 			name: "system view error returns 400",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{"1"},
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService) {
@@ -738,7 +738,7 @@ func TestHandler_handleReorderViews(t *testing.T) {
 		},
 		{
 			name: "service error returns 500",
-			requestBody: reorderViewsRequest{
+			requestBody: ReorderViewsRequest{
 				ViewIDs: []string{"1", "2"},
 			},
 			setupMock: func(mockSvc *viewmocks.MockViewService) {
@@ -848,7 +848,7 @@ func TestHandler_handleSetViewRepositoryDefault(t *testing.T) {
 		{
 			name:    "stores the selection",
 			viewKey: "inbox",
-			body:    setViewRepositoryDefaultRequest{RepositoryIDs: []int64{3, 4}},
+			body:    SetViewRepositoryDefaultRequest{RepositoryIDs: []int64{3, 4}},
 			setupMock: func(m *viewmocks.MockViewService) {
 				m.EXPECT().
 					SetViewRepositoryDefault(gomock.Any(), testUserID, "inbox", []int64{3, 4}).
@@ -860,7 +860,7 @@ func TestHandler_handleSetViewRepositoryDefault(t *testing.T) {
 		{
 			name:    "invalid key returns 400",
 			viewKey: "bad%20key",
-			body:    setViewRepositoryDefaultRequest{RepositoryIDs: []int64{3}},
+			body:    SetViewRepositoryDefaultRequest{RepositoryIDs: []int64{3}},
 			setupMock: func(m *viewmocks.MockViewService) {
 				m.EXPECT().
 					SetViewRepositoryDefault(gomock.Any(), testUserID, "bad key", []int64{3}).
@@ -911,7 +911,7 @@ func TestHandler_handleSetViewRepositoryDefault(t *testing.T) {
 
 			require.Equal(t, tt.expectedStatus, w.Code)
 			if tt.expectedIDs != nil {
-				var response viewRepositoryDefaultResponse
+				var response ViewRepositoryDefaultResponse
 				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 				require.Equal(t, tt.viewKey, response.ViewKey)
 				require.Equal(t, tt.expectedIDs, response.RepositoryIDs)

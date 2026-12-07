@@ -19,6 +19,15 @@ import { isValidFilterField as isValidField } from "$lib/constants/filterFields"
 
 export { isValidField };
 
+/** Detect an updated: qualifier without mistaking quoted search text for one. */
+export function hasUpdatedFilter(query: string): boolean {
+	const tokens = /"(?:\\.|[^"\\])*(?:"|$)|(?:^|[\s()])-?updated\s*:/gi;
+	for (const match of query.matchAll(tokens)) {
+		if (!match[0].startsWith('"')) return true;
+	}
+	return false;
+}
+
 export interface QueryTerm {
 	field: string;
 	values: string[];

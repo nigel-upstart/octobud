@@ -285,7 +285,8 @@
 							<div class="flex items-center gap-2">
 								<!-- Action type icon -->
 								<svg
-									class="h-4 w-4 flex-shrink-0 text-gray-600 dark:text-gray-400"
+									class="h-4 w-4 flex-shrink-0 {iconConfig.colorClass ??
+										'text-gray-600 dark:text-gray-400'}"
 									viewBox={iconConfig.viewBox}
 									fill={iconConfig.useStroke ? "none" : "currentColor"}
 									stroke={iconConfig.useStroke ? "currentColor" : "none"}

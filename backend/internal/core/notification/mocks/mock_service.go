@@ -520,33 +520,33 @@ func (m *MockBulkOperations) EXPECT() *MockBulkOperationsMockRecorder {
 }
 
 // BulkAssignTag mocks base method.
-func (m *MockBulkOperations) BulkAssignTag(ctx context.Context, userID string, notifications []db.Notification, tagID string) (int, error) {
+func (m *MockBulkOperations) BulkAssignTag(ctx context.Context, userID string, target models.BulkOperationTarget, tagID string) (int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkAssignTag", ctx, userID, notifications, tagID)
+	ret := m.ctrl.Call(m, "BulkAssignTag", ctx, userID, target, tagID)
 	ret0, _ := ret[0].(int)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkAssignTag indicates an expected call of BulkAssignTag.
-func (mr *MockBulkOperationsMockRecorder) BulkAssignTag(ctx, userID, notifications, tagID any) *gomock.Call {
+func (mr *MockBulkOperationsMockRecorder) BulkAssignTag(ctx, userID, target, tagID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkAssignTag", reflect.TypeOf((*MockBulkOperations)(nil).BulkAssignTag), ctx, userID, notifications, tagID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkAssignTag", reflect.TypeOf((*MockBulkOperations)(nil).BulkAssignTag), ctx, userID, target, tagID)
 }
 
 // BulkRemoveTag mocks base method.
-func (m *MockBulkOperations) BulkRemoveTag(ctx context.Context, userID string, notifications []db.Notification, tagID string) (int, error) {
+func (m *MockBulkOperations) BulkRemoveTag(ctx context.Context, userID string, target models.BulkOperationTarget, tagID string) (int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkRemoveTag", ctx, userID, notifications, tagID)
+	ret := m.ctrl.Call(m, "BulkRemoveTag", ctx, userID, target, tagID)
 	ret0, _ := ret[0].(int)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkRemoveTag indicates an expected call of BulkRemoveTag.
-func (mr *MockBulkOperationsMockRecorder) BulkRemoveTag(ctx, userID, notifications, tagID any) *gomock.Call {
+func (mr *MockBulkOperationsMockRecorder) BulkRemoveTag(ctx, userID, target, tagID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkRemoveTag", reflect.TypeOf((*MockBulkOperations)(nil).BulkRemoveTag), ctx, userID, notifications, tagID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkRemoveTag", reflect.TypeOf((*MockBulkOperations)(nil).BulkRemoveTag), ctx, userID, target, tagID)
 }
 
 // BulkUpdate mocks base method.
@@ -649,33 +649,33 @@ func (mr *MockNotificationServiceMockRecorder) BuildResponse(ctx, userID, notifi
 }
 
 // BulkAssignTag mocks base method.
-func (m *MockNotificationService) BulkAssignTag(ctx context.Context, userID string, notifications []db.Notification, tagID string) (int, error) {
+func (m *MockNotificationService) BulkAssignTag(ctx context.Context, userID string, target models.BulkOperationTarget, tagID string) (int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkAssignTag", ctx, userID, notifications, tagID)
+	ret := m.ctrl.Call(m, "BulkAssignTag", ctx, userID, target, tagID)
 	ret0, _ := ret[0].(int)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkAssignTag indicates an expected call of BulkAssignTag.
-func (mr *MockNotificationServiceMockRecorder) BulkAssignTag(ctx, userID, notifications, tagID any) *gomock.Call {
+func (mr *MockNotificationServiceMockRecorder) BulkAssignTag(ctx, userID, target, tagID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkAssignTag", reflect.TypeOf((*MockNotificationService)(nil).BulkAssignTag), ctx, userID, notifications, tagID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkAssignTag", reflect.TypeOf((*MockNotificationService)(nil).BulkAssignTag), ctx, userID, target, tagID)
 }
 
 // BulkRemoveTag mocks base method.
-func (m *MockNotificationService) BulkRemoveTag(ctx context.Context, userID string, notifications []db.Notification, tagID string) (int, error) {
+func (m *MockNotificationService) BulkRemoveTag(ctx context.Context, userID string, target models.BulkOperationTarget, tagID string) (int, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkRemoveTag", ctx, userID, notifications, tagID)
+	ret := m.ctrl.Call(m, "BulkRemoveTag", ctx, userID, target, tagID)
 	ret0, _ := ret[0].(int)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkRemoveTag indicates an expected call of BulkRemoveTag.
-func (mr *MockNotificationServiceMockRecorder) BulkRemoveTag(ctx, userID, notifications, tagID any) *gomock.Call {
+func (mr *MockNotificationServiceMockRecorder) BulkRemoveTag(ctx, userID, target, tagID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkRemoveTag", reflect.TypeOf((*MockNotificationService)(nil).BulkRemoveTag), ctx, userID, notifications, tagID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkRemoveTag", reflect.TypeOf((*MockNotificationService)(nil).BulkRemoveTag), ctx, userID, target, tagID)
 }
 
 // BulkUpdate mocks base method.

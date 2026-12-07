@@ -11,10 +11,10 @@ package mocks
 
 import (
 	context "context"
-	sql "database/sql"
 	reflect "reflect"
 
 	db "github.com/octobud-hq/octobud/backend/internal/db"
+	query "github.com/octobud-hq/octobud/backend/internal/query"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -88,18 +88,18 @@ func (mr *MockStoreMockRecorder) BulkArchiveNotifications(ctx, userID, githubIDs
 }
 
 // BulkArchiveNotificationsByQuery mocks base method.
-func (m *MockStore) BulkArchiveNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkArchiveNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkArchiveNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkArchiveNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkArchiveNotificationsByQuery indicates an expected call of BulkArchiveNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkArchiveNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkArchiveNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkArchiveNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkArchiveNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkArchiveNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkArchiveNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkMarkNotificationsRead mocks base method.
@@ -118,18 +118,18 @@ func (mr *MockStoreMockRecorder) BulkMarkNotificationsRead(ctx, userID, githubID
 }
 
 // BulkMarkNotificationsReadByQuery mocks base method.
-func (m *MockStore) BulkMarkNotificationsReadByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkMarkNotificationsReadByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkMarkNotificationsReadByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkMarkNotificationsReadByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkMarkNotificationsReadByQuery indicates an expected call of BulkMarkNotificationsReadByQuery.
-func (mr *MockStoreMockRecorder) BulkMarkNotificationsReadByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkMarkNotificationsReadByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMarkNotificationsReadByQuery", reflect.TypeOf((*MockStore)(nil).BulkMarkNotificationsReadByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMarkNotificationsReadByQuery", reflect.TypeOf((*MockStore)(nil).BulkMarkNotificationsReadByQuery), ctx, userID, q)
 }
 
 // BulkMarkNotificationsUnfiltered mocks base method.
@@ -163,18 +163,18 @@ func (mr *MockStoreMockRecorder) BulkMarkNotificationsUnread(ctx, userID, github
 }
 
 // BulkMarkNotificationsUnreadByQuery mocks base method.
-func (m *MockStore) BulkMarkNotificationsUnreadByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkMarkNotificationsUnreadByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkMarkNotificationsUnreadByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkMarkNotificationsUnreadByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkMarkNotificationsUnreadByQuery indicates an expected call of BulkMarkNotificationsUnreadByQuery.
-func (mr *MockStoreMockRecorder) BulkMarkNotificationsUnreadByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkMarkNotificationsUnreadByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMarkNotificationsUnreadByQuery", reflect.TypeOf((*MockStore)(nil).BulkMarkNotificationsUnreadByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMarkNotificationsUnreadByQuery", reflect.TypeOf((*MockStore)(nil).BulkMarkNotificationsUnreadByQuery), ctx, userID, q)
 }
 
 // BulkMuteNotifications mocks base method.
@@ -193,18 +193,18 @@ func (mr *MockStoreMockRecorder) BulkMuteNotifications(ctx, userID, githubIDs an
 }
 
 // BulkMuteNotificationsByQuery mocks base method.
-func (m *MockStore) BulkMuteNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkMuteNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkMuteNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkMuteNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkMuteNotificationsByQuery indicates an expected call of BulkMuteNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkMuteNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkMuteNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMuteNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkMuteNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkMuteNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkMuteNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkSnoozeNotifications mocks base method.
@@ -253,18 +253,18 @@ func (mr *MockStoreMockRecorder) BulkStarNotifications(ctx, userID, githubIDs an
 }
 
 // BulkStarNotificationsByQuery mocks base method.
-func (m *MockStore) BulkStarNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkStarNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkStarNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkStarNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkStarNotificationsByQuery indicates an expected call of BulkStarNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkStarNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkStarNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkStarNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkStarNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkStarNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkStarNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkUnarchiveNotifications mocks base method.
@@ -283,18 +283,18 @@ func (mr *MockStoreMockRecorder) BulkUnarchiveNotifications(ctx, userID, githubI
 }
 
 // BulkUnarchiveNotificationsByQuery mocks base method.
-func (m *MockStore) BulkUnarchiveNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkUnarchiveNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkUnarchiveNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkUnarchiveNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkUnarchiveNotificationsByQuery indicates an expected call of BulkUnarchiveNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkUnarchiveNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkUnarchiveNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnarchiveNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnarchiveNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnarchiveNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnarchiveNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkUnmuteNotifications mocks base method.
@@ -313,18 +313,18 @@ func (mr *MockStoreMockRecorder) BulkUnmuteNotifications(ctx, userID, githubIDs 
 }
 
 // BulkUnmuteNotificationsByQuery mocks base method.
-func (m *MockStore) BulkUnmuteNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkUnmuteNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkUnmuteNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkUnmuteNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkUnmuteNotificationsByQuery indicates an expected call of BulkUnmuteNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkUnmuteNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkUnmuteNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnmuteNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnmuteNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnmuteNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnmuteNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkUnsnoozeNotifications mocks base method.
@@ -343,18 +343,18 @@ func (mr *MockStoreMockRecorder) BulkUnsnoozeNotifications(ctx, userID, githubID
 }
 
 // BulkUnsnoozeNotificationsByQuery mocks base method.
-func (m *MockStore) BulkUnsnoozeNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkUnsnoozeNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkUnsnoozeNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkUnsnoozeNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkUnsnoozeNotificationsByQuery indicates an expected call of BulkUnsnoozeNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkUnsnoozeNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkUnsnoozeNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnsnoozeNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnsnoozeNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnsnoozeNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnsnoozeNotificationsByQuery), ctx, userID, q)
 }
 
 // BulkUnstarNotifications mocks base method.
@@ -373,18 +373,18 @@ func (mr *MockStoreMockRecorder) BulkUnstarNotifications(ctx, userID, githubIDs 
 }
 
 // BulkUnstarNotificationsByQuery mocks base method.
-func (m *MockStore) BulkUnstarNotificationsByQuery(ctx context.Context, userID string, query db.NotificationQuery) (int64, error) {
+func (m *MockStore) BulkUnstarNotificationsByQuery(ctx context.Context, userID string, q query.NotificationQuery) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BulkUnstarNotificationsByQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "BulkUnstarNotificationsByQuery", ctx, userID, q)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BulkUnstarNotificationsByQuery indicates an expected call of BulkUnstarNotificationsByQuery.
-func (mr *MockStoreMockRecorder) BulkUnstarNotificationsByQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) BulkUnstarNotificationsByQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnstarNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnstarNotificationsByQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BulkUnstarNotificationsByQuery", reflect.TypeOf((*MockStore)(nil).BulkUnstarNotificationsByQuery), ctx, userID, q)
 }
 
 // ClearUserGitHubToken mocks base method.
@@ -418,18 +418,18 @@ func (mr *MockStoreMockRecorder) CountEligibleForCleanup(ctx, userID, params any
 }
 
 // CountNotificationsByRepository mocks base method.
-func (m *MockStore) CountNotificationsByRepository(ctx context.Context, userID string, query db.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
+func (m *MockStore) CountNotificationsByRepository(ctx context.Context, userID string, q query.NotificationQuery) ([]db.RepositoryNotificationCount, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CountNotificationsByRepository", ctx, userID, query)
+	ret := m.ctrl.Call(m, "CountNotificationsByRepository", ctx, userID, q)
 	ret0, _ := ret[0].([]db.RepositoryNotificationCount)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CountNotificationsByRepository indicates an expected call of CountNotificationsByRepository.
-func (mr *MockStoreMockRecorder) CountNotificationsByRepository(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) CountNotificationsByRepository(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountNotificationsByRepository", reflect.TypeOf((*MockStore)(nil).CountNotificationsByRepository), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountNotificationsByRepository", reflect.TypeOf((*MockStore)(nil).CountNotificationsByRepository), ctx, userID, q)
 }
 
 // CreateRule mocks base method.
@@ -685,7 +685,7 @@ func (mr *MockStoreMockRecorder) GetRule(ctx, userID, id any) *gomock.Call {
 }
 
 // GetRulesByViewID mocks base method.
-func (m *MockStore) GetRulesByViewID(ctx context.Context, userID string, viewID sql.NullString) ([]db.Rule, error) {
+func (m *MockStore) GetRulesByViewID(ctx context.Context, userID string, viewID db.NullString) ([]db.Rule, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetRulesByViewID", ctx, userID, viewID)
 	ret0, _ := ret[0].([]db.Rule)
@@ -850,18 +850,18 @@ func (mr *MockStoreMockRecorder) ListNotificationsForEnrichment(ctx, userID, tar
 }
 
 // ListNotificationsFromQuery mocks base method.
-func (m *MockStore) ListNotificationsFromQuery(ctx context.Context, userID string, query db.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
+func (m *MockStore) ListNotificationsFromQuery(ctx context.Context, userID string, q query.NotificationQuery) (db.ListNotificationsFromQueryResult, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListNotificationsFromQuery", ctx, userID, query)
+	ret := m.ctrl.Call(m, "ListNotificationsFromQuery", ctx, userID, q)
 	ret0, _ := ret[0].(db.ListNotificationsFromQueryResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListNotificationsFromQuery indicates an expected call of ListNotificationsFromQuery.
-func (mr *MockStoreMockRecorder) ListNotificationsFromQuery(ctx, userID, query any) *gomock.Call {
+func (mr *MockStoreMockRecorder) ListNotificationsFromQuery(ctx, userID, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNotificationsFromQuery", reflect.TypeOf((*MockStore)(nil).ListNotificationsFromQuery), ctx, userID, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNotificationsFromQuery", reflect.TypeOf((*MockStore)(nil).ListNotificationsFromQuery), ctx, userID, q)
 }
 
 // ListRepositories mocks base method.
@@ -1188,6 +1188,21 @@ func (mr *MockStoreMockRecorder) UpdateNotificationSubject(ctx, userID, arg any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNotificationSubject", reflect.TypeOf((*MockStore)(nil).UpdateNotificationSubject), ctx, userID, arg)
 }
 
+// UpdatePullRequestLifecycle mocks base method.
+func (m *MockStore) UpdatePullRequestLifecycle(ctx context.Context, previous *db.Notification, state string, merged, draft bool) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdatePullRequestLifecycle", ctx, previous, state, merged, draft)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdatePullRequestLifecycle indicates an expected call of UpdatePullRequestLifecycle.
+func (mr *MockStoreMockRecorder) UpdatePullRequestLifecycle(ctx, previous, state, merged, draft any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdatePullRequestLifecycle", reflect.TypeOf((*MockStore)(nil).UpdatePullRequestLifecycle), ctx, previous, state, merged, draft)
+}
+
 // UpdateRule mocks base method.
 func (m *MockStore) UpdateRule(ctx context.Context, userID string, arg db.UpdateRuleParams) (db.Rule, error) {
 	m.ctrl.T.Helper()
@@ -1277,7 +1292,7 @@ func (mr *MockStoreMockRecorder) UpdateUserGitHubIdentity(ctx, arg any) *gomock.
 }
 
 // UpdateUserGitHubToken mocks base method.
-func (m *MockStore) UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted sql.NullString) (db.User, error) {
+func (m *MockStore) UpdateUserGitHubToken(ctx context.Context, githubTokenEncrypted db.NullString) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserGitHubToken", ctx, githubTokenEncrypted)
 	ret0, _ := ret[0].(db.User)
@@ -1292,7 +1307,7 @@ func (mr *MockStoreMockRecorder) UpdateUserGitHubToken(ctx, githubTokenEncrypted
 }
 
 // UpdateUserMutedUntil mocks base method.
-func (m *MockStore) UpdateUserMutedUntil(ctx context.Context, mutedUntil sql.NullTime) (db.User, error) {
+func (m *MockStore) UpdateUserMutedUntil(ctx context.Context, mutedUntil db.NullTime) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserMutedUntil", ctx, mutedUntil)
 	ret0, _ := ret[0].(db.User)
@@ -1307,7 +1322,7 @@ func (mr *MockStoreMockRecorder) UpdateUserMutedUntil(ctx, mutedUntil any) *gomo
 }
 
 // UpdateUserRetentionSettings mocks base method.
-func (m *MockStore) UpdateUserRetentionSettings(ctx context.Context, retentionSettings sql.NullString) (db.User, error) {
+func (m *MockStore) UpdateUserRetentionSettings(ctx context.Context, retentionSettings db.NullString) (db.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateUserRetentionSettings", ctx, retentionSettings)
 	ret0, _ := ret[0].(db.User)

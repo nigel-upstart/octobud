@@ -23,9 +23,10 @@
 		mailOpenIcon,
 		mailClosedIcon,
 	} from "$lib/utils/notificationHelpers";
+	import { tooltip } from "$lib/actions/tooltip";
 	import { getArchiveIcon } from "$lib/utils/archiveIcons";
 	import { inboxIconPath, inboxSlashPath } from "$lib/utils/inboxIcons";
-	import { getMuteIcon } from "$lib/utils/muteIcons";
+	import { getMuteIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 	import { resolveNotificationHtmlUrl } from "$lib/utils/githubUrls";
 	import SnoozeDropdown from "$lib/components/shared/SnoozeDropdown.svelte";
 	import TagDropdown from "$lib/components/shared/TagDropdown.svelte";
@@ -131,6 +132,11 @@
 		notification.subjectTitle,
 		notification.reason
 	);
+	$: prStatus = iconConfig.pullRequestStatus;
+	$: prStatusId = prStatus ? `notification-pr-status-${notification.id}` : undefined;
+	$: prStatusDescription = prStatus
+		? `Pull request: ${prStatus.label}. Check status unavailable in Octobud.`
+		: undefined;
 	$: statusBarColor = getStatusBarColor(notification.isRead);
 	$: reasonLabel = normalizeReason(notification.reason);
 
@@ -161,7 +167,7 @@
 	$: isMuted = notification.muted;
 	$: muteLabel = isMuted ? "Unmute" : "Mute";
 	$: archiveIcon = getArchiveIcon(isArchived);
-	$: muteIcon = getMuteIcon(isMuted);
+	$: muteActionIconPath = getMuteIconPath(isMuted);
 	$: subjectLink = resolveNotificationHtmlUrl(notification);
 	$: openSubjectLabel = subjectLink
 		? `Open ${iconConfig.label.toLowerCase()}`
@@ -322,7 +328,12 @@
 		: null;
 </script>
 
-<div class="group/row relative flex items-start gap-1">
+<div
+	class="group/row relative flex items-start gap-1"
+	data-pr-notification={notification.subjectType === "pull_request"
+		? notification.githubId
+		: undefined}
+>
 	<!-- Status Bar / Checkbox Area -->
 	{#if selectionEnabled}
 		<div
@@ -411,6 +422,7 @@
 		role="button"
 		tabindex="0"
 		aria-label={`Open details for ${notification.subjectTitle}`}
+		aria-describedby={prStatusId}
 		on:mousedown={handleMouseDown}
 		on:click={openDetails}
 		on:keydown={handleCardKeyDown}
@@ -418,9 +430,9 @@
 		<div class="min-w-0 flex-1 text-left space-y-1.5">
 			<!-- Top Row: Icon + Title -->
 			<div class="flex items-start gap-2">
-				<div class="flex-shrink-0 mt-0.5">
+				<div class="flex-shrink-0 mt-0.5" title={prStatusDescription}>
 					<svg
-						class="w-4 h-4 {iconConfig.colorClass} {iconOpacity}"
+						class="w-4 h-4 {iconConfig.colorClass} {prStatus ? '' : iconOpacity}"
 						viewBox="0 0 16 16"
 						fill="currentColor"
 						aria-hidden="true"
@@ -488,6 +500,16 @@
 						class={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${isUnread ? "bg-gray-200/80 text-gray-700 dark:bg-gray-800/80 dark:text-gray-400" : "bg-gray-300/60 text-gray-700 dark:bg-gray-800/50 dark:text-gray-500"}`}
 					>
 						#{notification.subjectNumber}
+					</span>
+				{/if}
+				{#if prStatus}
+					<span
+						id={prStatusId}
+						class="rounded-md bg-gray-200/60 px-1.5 py-0.5 text-[11px] font-medium dark:bg-gray-800 {prStatus.colorClass}"
+						title={prStatusDescription}
+					>
+						<span aria-hidden="true">{prStatus.label}</span>
+						<span class="sr-only">{prStatusDescription}</span>
 					</span>
 				{/if}
 				{#if notification?.authorLogin}
@@ -567,16 +589,16 @@
 					{#if isMuted}
 						<span title="Muted">
 							<svg
-								class="h-4 w-4 text-violet-400"
+								class="h-4 w-4 {muteIconColorClass}"
 								viewBox="0 0 24 24"
-								fill={muteIcon.useStroke ? "none" : "currentColor"}
-								stroke={muteIcon.useStroke ? "currentColor" : "none"}
-								stroke-width={muteIcon.useStroke ? "2" : undefined}
-								stroke-linecap={muteIcon.useStroke ? "round" : undefined}
-								stroke-linejoin={muteIcon.useStroke ? "round" : undefined}
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d={muteIcon.path} />
+								<path d={muteIconPath} />
 							</svg>
 						</span>
 					{/if}
@@ -590,7 +612,7 @@
 			isTagDropdownOpen
 				? 'opacity-100'
 				: $hoverActionsEnabled
-					? 'opacity-0 group-hover:opacity-100'
+					? 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
 					: 'invisible opacity-0 pointer-events-none'}"
 		>
 			<div class="{buttonGroupBg} rounded-full p-0.5 flex items-center gap-0.5 shadow-lg">
@@ -601,8 +623,8 @@
 						href={subjectLink}
 						target="_blank"
 						rel="noopener noreferrer"
-						title={openSubjectLabel}
 						aria-label={openSubjectLabel}
+						use:tooltip={openSubjectLabel}
 						on:click|stopPropagation
 					>
 						<svg
@@ -629,19 +651,21 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={handleMuteAction}
 					aria-label={muteLabel}
-					title={muteLabel}
+					use:tooltip={isMuted
+						? "Unmute — Show future updates again"
+						: "Mute — Hide this thread and future updates"}
 				>
 					<svg
-						class="h-5 w-5"
+						class="h-5 w-5 {isMuted ? '' : muteIconColorClass}"
 						viewBox="0 0 24 24"
-						fill={muteIcon.useStroke ? "none" : "currentColor"}
-						stroke={muteIcon.useStroke ? "currentColor" : "none"}
-						stroke-width={muteIcon.useStroke ? "2" : undefined}
-						stroke-linecap={muteIcon.useStroke ? "round" : undefined}
-						stroke-linejoin={muteIcon.useStroke ? "round" : undefined}
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d={muteIcon.path} />
+						<path d={muteActionIconPath} />
 					</svg>
 				</button>
 				<button
@@ -649,7 +673,9 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={() => void pageController.actions.archive(notification)}
 					aria-label={archiveLabel}
-					title={archiveLabel}
+					use:tooltip={isArchived
+						? "Unarchive — Remove from archive"
+						: "Archive — Dismiss until the next update"}
 				>
 					<svg
 						class="h-5 w-5"
@@ -672,7 +698,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={() => void pageController.actions.unfilter(notification)}
 						aria-label="Move to inbox"
-						title="Move to inbox"
+						use:tooltip={"Move to inbox"}
 					>
 						<svg
 							class="h-5 w-5"
@@ -695,7 +721,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={handleTagClick}
 						aria-label="Manage tags"
-						title="Manage tags"
+						use:tooltip={"Manage tags"}
 					>
 						{#if notification.tags && notification.tags.length > 0}
 							<!-- Filled icon when tags are assigned -->
@@ -732,7 +758,7 @@
 							? void pageController.actions.unstar(notification)
 							: void pageController.actions.star(notification)}
 					aria-label={notification.starred ? "Unstar" : "Star"}
-					title={notification.starred ? "Unstar" : "Star"}
+					use:tooltip={notification.starred ? "Unstar" : "Star"}
 				>
 					<svg
 						class="h-5 w-5"
@@ -754,7 +780,7 @@
 					class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 					on:click|stopPropagation={() => void pageController.actions.markRead(notification)}
 					aria-label={markReadLabel}
-					title={markReadLabel}
+					use:tooltip={markReadLabel}
 				>
 					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 						<path
@@ -775,7 +801,7 @@
 						class="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-gray-700 dark:text-gray-300 transition hover:bg-gray-200 dark:hover:bg-gray-700/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600/40 cursor-pointer"
 						on:click|stopPropagation={handleSnoozeClick}
 						aria-label="Snooze"
-						title="Snooze"
+						use:tooltip={"Snooze"}
 					>
 						<svg
 							class="h-5 w-5"

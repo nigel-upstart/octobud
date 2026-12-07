@@ -16,8 +16,8 @@
 package models
 
 import (
-	"database/sql"
 	"encoding/json"
+	"time"
 )
 
 // User represents a user in the system
@@ -29,7 +29,7 @@ type User struct {
 	SyncSettings      *SyncSettings
 	RetentionSettings *RetentionSettings
 	UpdateSettings    *UpdateSettings
-	MutedUntil        sql.NullTime // When notifications are muted until (null if not muted)
+	MutedUntil        *time.Time // When notifications are muted until (nil if not muted)
 }
 
 // SyncSettings represents the user's sync configuration

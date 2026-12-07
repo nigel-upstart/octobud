@@ -112,7 +112,7 @@ func (h *Handler) handleLogsDownload(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	for _, path := range files {
-		if err := addFileToZip(zw, path); err != nil {
+		if err = addFileToZip(zw, path); err != nil {
 			h.logger.Warn("failed to add file to log archive",
 				zap.String("path", path), zap.Error(err))
 			// Continue with remaining files — a partial archive is better than none.
@@ -128,7 +128,7 @@ func addFileToZip(zw *zip.Writer, path string) error {
 	if err != nil {
 		return err
 	}
-	//nolint:errcheck // read-only file close: failure has no actionable handling
+	// Read-only file close: failure has no actionable handling
 	defer f.Close()
 
 	info, err := f.Stat()
@@ -147,7 +147,7 @@ func addFileToZip(zw *zip.Writer, path string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(writer, f); err != nil {
+	if _, err = io.Copy(writer, f); err != nil {
 		return err
 	}
 	return nil

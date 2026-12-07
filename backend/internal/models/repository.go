@@ -18,8 +18,6 @@ package models
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
 // Repository represents repository data in domain models and API responses
@@ -54,36 +52,4 @@ type RepositoryCount struct {
 	Repository Repository `json:"repository"`
 	Total      int64      `json:"total"`
 	Unread     int64      `json:"unread"`
-}
-
-// RepositoryFromDB converts a db.Repository to a Repository
-func RepositoryFromDB(repository db.Repository) Repository {
-	var raw json.RawMessage
-	if repository.Raw.Valid {
-		raw = repository.Raw.RawMessage
-	}
-
-	return Repository{
-		ID:             repository.ID,
-		GithubID:       NullInt64Ptr(repository.GithubID),
-		NodeID:         NullStringPtr(repository.NodeID),
-		Name:           repository.Name,
-		FullName:       repository.FullName,
-		OwnerLogin:     NullStringPtr(repository.OwnerLogin),
-		OwnerID:        NullInt64Ptr(repository.OwnerID),
-		Private:        NullBoolPtr(repository.Private),
-		Description:    NullStringPtr(repository.Description),
-		HTMLURL:        NullStringPtr(repository.HTMLURL),
-		Fork:           NullBoolPtr(repository.Fork),
-		Visibility:     NullStringPtr(repository.Visibility),
-		DefaultBranch:  NullStringPtr(repository.DefaultBranch),
-		Archived:       NullBoolPtr(repository.Archived),
-		Disabled:       NullBoolPtr(repository.Disabled),
-		PushedAt:       NullTimePtr(repository.PushedAt),
-		CreatedAt:      NullTimePtr(repository.CreatedAt),
-		UpdatedAt:      NullTimePtr(repository.UpdatedAt),
-		Raw:            raw,
-		OwnerAvatarURL: NullStringPtr(repository.OwnerAvatarURL),
-		OwnerHTMLURL:   NullStringPtr(repository.OwnerHTMLURL),
-	}
 }

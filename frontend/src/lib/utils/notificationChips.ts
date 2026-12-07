@@ -14,6 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import octicons from "@primer/octicons";
+import { getPullRequestStatus, getSubjectStatus } from "./notificationSubjectStatus";
 
 export interface NotificationChipConfig {
 	path: string;
@@ -34,22 +35,6 @@ function getIconPath(iconName: string): string {
 }
 
 /**
- * Parse subject metadata from raw data
- */
-function parseSubjectMetadata(
-	raw: unknown
-): { state?: string; merged?: boolean; draft?: boolean } | null {
-	if (!raw || typeof raw !== "object") return null;
-	const data = raw as Record<string, unknown>;
-
-	const state = typeof data.state === "string" ? data.state : undefined;
-	const merged = typeof data.merged === "boolean" ? data.merged : undefined;
-	const draft = typeof data.draft === "boolean" ? data.draft : undefined;
-
-	return { state, merged, draft };
-}
-
-/**
  * Determines the appropriate GitHub-style chip configuration for a notification
  * based on its type and state (for PRs and Issues)
  * Returns null for non-PR/Issue notifications
@@ -58,66 +43,27 @@ export function getNotificationChip(
 	subjectType: string,
 	subjectRaw?: unknown,
 	subjectState?: string,
-	subjectMerged?: boolean
+	subjectMerged?: boolean,
+	subjectDraft?: boolean
 ): NotificationChipConfig | null {
 	const normalizedType = subjectType.toLowerCase().replace(/[-_\s]/g, "");
+	const subject = getSubjectStatus(subjectRaw, subjectState, subjectMerged, subjectDraft);
 
-	// Parse subject metadata to check state and merged/draft status
-	// Prefer extracted fields (subjectState, subjectMerged) over parsing from subjectRaw
-	const subject = parseSubjectMetadata(subjectRaw);
-	const state = subjectState ?? subject?.state;
-	const merged = subjectMerged ?? subject?.merged;
-
-	// Pull Request
-	// Logic: Open -> green PR chip, Closed and not merged -> red closed PR chip, Merged -> purple merge chip
 	if (normalizedType === "pullrequest" || normalizedType === "pr") {
-		// Merged PR (regardless of state)
-		if (merged === true) {
-			return {
-				path: getIconPath("git-merge"),
-				stateLabel: "Merged",
-				bgColorClass: "bg-purple-600 dark:bg-purple-600/90",
-				textColorClass: "text-purple-50 dark:text-purple-100",
-				iconColorClass: "text-purple-50 dark:text-purple-100",
-			};
-		}
-
-		// Closed and not merged -> red closed PR chip
-		if (state === "closed" && merged === false) {
-			return {
-				path: getIconPath("git-pull-request-closed"),
-				stateLabel: "Closed",
-				bgColorClass: "bg-red-600 dark:bg-red-600/90",
-				textColorClass: "text-red-50 dark:text-red-100",
-				iconColorClass: "text-red-50 dark:text-red-100",
-			};
-		}
-
-		// Draft PR
-		if (subject?.draft) {
-			return {
-				path: getIconPath("git-pull-request-draft"),
-				stateLabel: "Draft",
-				bgColorClass: "bg-gray-600 dark:bg-gray-600/90",
-				textColorClass: "text-gray-50 dark:text-gray-100",
-				iconColorClass: "text-gray-50 dark:text-gray-100",
-			};
-		}
-
-		// Default: Open PR
+		const status = getPullRequestStatus(subject);
 		return {
-			path: getIconPath("git-pull-request"),
-			stateLabel: "Open",
-			bgColorClass: "bg-green-600 dark:bg-green-600/90",
-			textColorClass: "text-green-50 dark:text-green-100",
-			iconColorClass: "text-green-50 dark:text-green-100",
+			path: getIconPath(status.iconName),
+			stateLabel: status.label,
+			bgColorClass: status.chipBackground,
+			textColorClass: "text-white",
+			iconColorClass: "text-white",
 		};
 	}
 
 	// Issue
 	if (normalizedType === "issue") {
 		// Closed Issue
-		if (state === "closed") {
+		if (subject.state === "closed") {
 			return {
 				path: getIconPath("issue-closed"),
 				stateLabel: "Closed",

@@ -18,8 +18,6 @@ package models
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/octobud-hq/octobud/backend/internal/db"
 )
 
 // Notification represents a notification with all enriched data (repository, tags, action hints)
@@ -82,55 +80,6 @@ type UserRef struct {
 // TeamRef represents a GitHub team reference (slug + optional ID).
 type TeamRef struct {
 	Slug string `json:"slug"`
-}
-
-// NotificationFromDB converts a db.Notification to a models.Notification (without enrichment)
-func NotificationFromDB(notification db.Notification) Notification {
-	var payload json.RawMessage
-	if notification.Payload.Valid {
-		payload = notification.Payload.RawMessage
-	}
-
-	var subjectRaw json.RawMessage
-	if notification.SubjectRaw.Valid {
-		subjectRaw = notification.SubjectRaw.RawMessage
-	}
-
-	return Notification{
-		ID:                      notification.ID,
-		GithubID:                notification.GithubID,
-		RepositoryID:            notification.RepositoryID,
-		PullRequestID:           NullInt64Ptr(notification.PullRequestID),
-		SubjectType:             notification.SubjectType,
-		SubjectTitle:            notification.SubjectTitle,
-		SubjectURL:              NullStringPtr(notification.SubjectURL),
-		SubjectLatestCommentURL: NullStringPtr(notification.SubjectLatestCommentURL),
-		Reason:                  NullStringPtr(notification.Reason),
-		Archived:                notification.Archived,
-		IsRead:                  notification.IsRead,
-		Muted:                   notification.Muted,
-		SnoozedUntil:            NullTimePtr(notification.SnoozedUntil),
-		SnoozedAt:               NullTimePtr(notification.SnoozedAt),
-		EffectiveSortDate:       notification.EffectiveSortDate,
-		Starred:                 notification.Starred,
-		Filtered:                notification.Filtered,
-		GithubUnread:            NullBoolPtr(notification.GithubUnread),
-		GithubUpdatedAt:         NullTimePtr(notification.GithubUpdatedAt),
-		GithubLastReadAt:        NullTimePtr(notification.GithubLastReadAt),
-		GithubURL:               NullStringPtr(notification.GithubURL),
-		GithubSubscriptionURL:   NullStringPtr(notification.GithubSubscriptionURL),
-		ImportedAt:              notification.ImportedAt,
-		Payload:                 payload,
-		AuthorLogin:             NullStringPtr(notification.AuthorLogin),
-		SubjectRaw:              subjectRaw,
-		SubjectFetchedAt:        NullTimePtr(notification.SubjectFetchedAt),
-		SubjectNumber:           NullInt32ToInt64Ptr(notification.SubjectNumber),
-		SubjectState:            NullStringPtr(notification.SubjectState),
-		SubjectMerged:           NullBoolPtr(notification.SubjectMerged),
-		SubjectDraft:            NullBoolPtr(notification.SubjectDraft),
-		SubjectStateReason:      NullStringPtr(notification.SubjectStateReason),
-		TimelineLastSeenAt:      NullTimePtr(notification.TimelineLastSeenAt),
-	}
 }
 
 // PollNotification contains only essential fields for polling. Any

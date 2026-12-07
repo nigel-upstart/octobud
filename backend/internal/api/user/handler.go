@@ -18,7 +18,6 @@ package user
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -33,21 +32,20 @@ import (
 	coregithub "github.com/octobud-hq/octobud/backend/internal/core/github"
 	"github.com/octobud-hq/octobud/backend/internal/core/syncstate"
 	"github.com/octobud-hq/octobud/backend/internal/core/update"
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/jobs"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 )
 
 // Handler handles user-related HTTP routes
 type Handler struct {
-	logger        *zap.Logger
-	authSvc       authsvc.AuthService
-	store         db.Store                   // For database operations
-	scheduler     jobs.Scheduler             // For queueing sync jobs
-	syncStateSvc  syncstate.SyncStateService // For sync state operations
-	tokenManager  TokenManagerInterface      // For GitHub token management
-	updateService *update.Service            // For update checking
-	osActionsSvc  osactions.Service          // For OS-specific actions (restart, browser tabs, etc.)
+	logger         *zap.Logger
+	authSvc        authsvc.AuthService
+	scheduler      jobs.Scheduler             // For queueing sync jobs
+	storageCleanup jobs.StorageCleanup        // For storage stats, retention and cleanup
+	syncStateSvc   syncstate.SyncStateService // For sync state operations
+	tokenManager   TokenManagerInterface      // For GitHub token management
+	updateService  *update.Service            // For update checking
+	osActionsSvc   osactions.Service          // For OS-specific actions (restart, browser tabs, etc.)
 }
 
 // New creates a new user handler
@@ -64,6 +62,12 @@ func New(
 // WithScheduler sets the scheduler for queueing jobs.
 func (h *Handler) WithScheduler(scheduler jobs.Scheduler) *Handler {
 	h.scheduler = scheduler
+	return h
+}
+
+// WithStorageCleanup sets the storage and retention use case.
+func (h *Handler) WithStorageCleanup(cleanup jobs.StorageCleanup) *Handler {
+	h.storageCleanup = cleanup
 	return h
 }
 
@@ -91,12 +95,6 @@ type TokenManagerInterface interface {
 // WithTokenManager sets the token manager for GitHub token operations
 func (h *Handler) WithTokenManager(tm TokenManagerInterface) *Handler {
 	h.tokenManager = tm
-	return h
-}
-
-// WithStore sets the database store for database operations
-func (h *Handler) WithStore(store db.Store) *Handler {
-	h.store = store
 	return h
 }
 
@@ -308,18 +306,13 @@ func (h *Handler) HandleClearGitHubToken(w http.ResponseWriter, r *http.Request)
 
 // HandleDeleteAllGitHubData handles DELETE /api/user/github-data
 func (h *Handler) HandleDeleteAllGitHubData(w http.ResponseWriter, r *http.Request) {
-	if h.store == nil {
-		helpers.WriteError(w, http.StatusInternalServerError, "Database store not configured")
-		return
-	}
-
 	ctx := r.Context()
 	userID, ok := helpers.RequireUserID(ctx, w, h.authSvc)
 	if !ok {
 		return
 	}
 
-	err := h.store.DeleteAllGitHubData(ctx, userID)
+	err := h.authSvc.DeleteAllGitHubData(ctx, userID)
 	if err != nil {
 		h.logger.Error("failed to delete all GitHub data", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to delete GitHub data")
@@ -331,7 +324,7 @@ func (h *Handler) HandleDeleteAllGitHubData(w http.ResponseWriter, r *http.Reque
 		zap.String("ip", getClientIP(r)),
 	)
 
-	helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "success"})
+	helpers.WriteJSON(w, http.StatusOK, StatusResponse{Status: "success"})
 }
 
 // getClientIP extracts the client IP address from the request
@@ -370,11 +363,11 @@ func (h *Handler) HandleGetMuteStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := MuteStatusResponse{
-		IsMuted: user.MutedUntil.Valid && user.MutedUntil.Time.After(time.Now()),
+		IsMuted: user.MutedUntil != nil && user.MutedUntil.After(time.Now()),
 	}
 
-	if user.MutedUntil.Valid && user.MutedUntil.Time.After(time.Now()) {
-		mutedUntilStr := user.MutedUntil.Time.Format(time.RFC3339)
+	if user.MutedUntil != nil && user.MutedUntil.After(time.Now()) {
+		mutedUntilStr := user.MutedUntil.Format(time.RFC3339)
 		response.MutedUntil = &mutedUntilStr
 	}
 
@@ -412,15 +405,18 @@ func (h *Handler) HandleSetMute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mutedUntilNullTime := sql.NullTime{Time: mutedUntil, Valid: true}
-	updatedUser, err := h.authSvc.UpdateUserMutedUntil(ctx, mutedUntilNullTime)
+	updatedUser, err := h.authSvc.UpdateUserMutedUntil(ctx, &mutedUntil)
 	if err != nil {
 		h.logger.Error("failed to update mute status", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to update mute status")
 		return
 	}
 
-	mutedUntilStr := updatedUser.MutedUntil.Time.Format(time.RFC3339)
+	var storedMutedUntil time.Time
+	if updatedUser.MutedUntil != nil {
+		storedMutedUntil = *updatedUser.MutedUntil
+	}
+	mutedUntilStr := storedMutedUntil.Format(time.RFC3339)
 	response := MuteStatusResponse{
 		MutedUntil: &mutedUntilStr,
 		IsMuted:    true,
@@ -433,8 +429,7 @@ func (h *Handler) HandleSetMute(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleClearMute(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	mutedUntilNullTime := sql.NullTime{Valid: false}
-	_, err := h.authSvc.UpdateUserMutedUntil(ctx, mutedUntilNullTime)
+	_, err := h.authSvc.UpdateUserMutedUntil(ctx, nil)
 	if err != nil {
 		h.logger.Error("failed to clear mute status", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to clear mute status")

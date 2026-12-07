@@ -21,9 +21,7 @@ import (
 	"runtime"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
-	"github.com/octobud-hq/octobud/backend/internal/github"
 	githubinterfaces "github.com/octobud-hq/octobud/backend/internal/github/interfaces"
-	"github.com/octobud-hq/octobud/backend/internal/xcrypto"
 )
 
 const darwinOS = "darwin"
@@ -41,20 +39,24 @@ type TokenProvider interface {
 // tokenProvider implements TokenProvider
 type tokenProvider struct {
 	store     db.Store
-	encryptor *xcrypto.Encryptor
-	keychain  xcrypto.Keychain
+	encryptor TokenCipher
+	keychain  Keychain
+	newClient ClientFactory
 }
 
-// NewTokenProvider creates a new TokenProvider
+// NewTokenProvider creates a new TokenProvider. newClient creates the
+// unauthenticated GitHub clients it configures.
 func NewTokenProvider(
 	store db.Store,
-	encryptor *xcrypto.Encryptor,
-	keychain xcrypto.Keychain,
+	encryptor TokenCipher,
+	keychain Keychain,
+	newClient ClientFactory,
 ) TokenProvider {
 	return &tokenProvider{
 		store:     store,
 		encryptor: encryptor,
 		keychain:  keychain,
+		newClient: newClient,
 	}
 }
 
@@ -80,8 +82,8 @@ func (p *tokenProvider) GetClientForUser(
 	var token string
 	if p.keychain != nil && runtime.GOOS == darwinOS {
 		if user.GithubUsername.Valid && user.GithubUsername.String != "" {
-			account := xcrypto.GetKeychainAccount(user.GithubUsername.String)
-			token, err = p.keychain.GetToken("io.octobud", account)
+			account := keychainAccount(user.GithubUsername.String)
+			token, err = p.keychain.GetToken(keychainService, account)
 			if err != nil {
 				// Keychain doesn't have token, fall back to SQLite
 				token = ""
@@ -107,8 +109,8 @@ func (p *tokenProvider) GetClientForUser(
 	}
 
 	// Create and configure GitHub client
-	client := github.NewClient()
-	if err := client.SetToken(ctx, token); err != nil {
+	client := p.newClient()
+	if err = client.SetToken(ctx, token); err != nil {
 		return nil, fmt.Errorf("failed to configure GitHub client: %w", err)
 	}
 

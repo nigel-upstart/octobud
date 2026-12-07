@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
@@ -44,7 +43,7 @@ func (s *Service) AssignTag(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)
@@ -53,7 +52,7 @@ func (s *Service) AssignTag(
 	// Verify the tag exists
 	tag, err := s.queries.GetTag(ctx, userID, tagID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrTagNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetTag, err)
@@ -68,6 +67,7 @@ func (s *Service) AssignTag(
 	if err != nil {
 		return db.Notification{}, errors.Join(ErrFailedToAssignTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
@@ -86,16 +86,17 @@ func (s *Service) AssignTagByName(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)
 	}
 
 	// Try to get existing tag by name
+	created := false
 	tag, err := s.queries.GetTagByName(ctx, userID, tagName)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			// Tag doesn't exist, create it with auto-generated slug and default color
 			slug := models.Slugify(tagName)
 			if slug == "" {
@@ -103,17 +104,18 @@ func (s *Service) AssignTagByName(
 			}
 
 			// Use indigo as default color
-			defaultColor := sql.NullString{String: "#6366f1", Valid: true}
+			defaultColor := db.NullString{String: "#6366f1", Valid: true}
 
 			tag, err = s.queries.UpsertTag(ctx, userID, db.UpsertTagParams{
 				Name:        tagName,
 				Slug:        slug,
 				Color:       defaultColor,
-				Description: sql.NullString{}, // Empty description
+				Description: db.NullString{}, // Empty description
 			})
 			if err != nil {
 				return db.Notification{}, errors.Join(ErrFailedToCreateTag, err)
 			}
+			created = true
 		} else {
 			return db.Notification{}, errors.Join(ErrFailedToGetTag, err)
 		}
@@ -126,8 +128,12 @@ func (s *Service) AssignTagByName(
 		EntityID:   notification.ID,
 	})
 	if err != nil {
+		if created {
+			s.changes.Changed() // The new tag exists even though assigning it failed.
+		}
 		return db.Notification{}, errors.Join(ErrFailedToAssignTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
@@ -146,7 +152,7 @@ func (s *Service) RemoveTag(
 	// Get the notification
 	notification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, db.ErrNotFound) {
 			return db.Notification{}, errors.Join(ErrNotificationNotFound, err)
 		}
 		return db.Notification{}, errors.Join(ErrFailedToGetNotification, err)
@@ -161,6 +167,7 @@ func (s *Service) RemoveTag(
 	if err != nil {
 		return db.Notification{}, errors.Join(ErrFailedToRemoveTag, err)
 	}
+	s.changes.Changed()
 
 	// Return the updated notification
 	updatedNotification, err := s.queries.GetNotificationByGithubID(ctx, userID, githubID)

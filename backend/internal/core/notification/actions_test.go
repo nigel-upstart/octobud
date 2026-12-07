@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -508,7 +507,7 @@ func TestService_UnsnoozeNotification(t *testing.T) {
 					UserID:       userID,
 					GithubID:     id,
 					RepositoryID: 10,
-					SnoozedUntil: sql.NullTime{Valid: false},
+					SnoozedUntil: db.NullTime{Valid: false},
 					ImportedAt:   now,
 				}
 				m.EXPECT().
@@ -815,7 +814,7 @@ func TestService_SnoozeNotification(t *testing.T) {
 					ID:           1,
 					UserID:       userID,
 					GithubID:     id,
-					SnoozedUntil: sql.NullTime{Time: snoozeUntil, Valid: true},
+					SnoozedUntil: db.NullTime{Time: snoozeUntil, Valid: true},
 					ImportedAt:   now,
 				}
 				m.EXPECT().
@@ -894,7 +893,7 @@ func TestService_UpdateTimelineLastSeenAt(t *testing.T) {
 					ID:       1,
 					UserID:   userID,
 					GithubID: id,
-					TimelineLastSeenAt: sql.NullTime{
+					TimelineLastSeenAt: db.NullTime{
 						Time:  time.Date(2024, 12, 31, 23, 59, 59, 0, time.UTC),
 						Valid: true,
 					},
@@ -929,11 +928,11 @@ func TestService_UpdateTimelineLastSeenAt(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, id string, ts string) {
 				m.EXPECT().
 					UpdateTimelineLastSeenAt(gomock.Any(), userID, id, ts).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
-				require.True(t, errors.Is(err, sql.ErrNoRows))
+				require.True(t, errors.Is(err, db.ErrNotFound))
 			},
 		},
 		{

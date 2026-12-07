@@ -22,9 +22,12 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"syscall"
+
+	"github.com/octobud-hq/octobud/backend/internal/version"
 )
 
 // appPath is the path to the installed Octobud application on macOS.
@@ -63,9 +66,8 @@ end tell`, appPath)
 	// Escape the script for shell execution - replace single quotes with a shell-safe escape sequence
 	escapedScript := strings.ReplaceAll(script, "'", "'\"'\"'")
 	shellCmd := fmt.Sprintf("osascript -e '%s' > /dev/null 2>&1 &", escapedScript)
-	//nolint:gosec,noctx
-	// G204: shellCmd is constructed from controlled input (hardcoded script template + appPath constant).
-	// noctx: We intentionally avoid context here so the restart process isn't canceled.
+	// shellCmd is constructed from controlled input (hardcoded script template + appPath constant).
+	// We intentionally avoid a context here so the restart process isn't canceled.
 	cmd := exec.Command("sh", "-c", shellCmd)
 
 	// Create a new process group so the shell (and its children) survive parent termination
@@ -146,7 +148,7 @@ func (s *service) activateSafariTab(
 		return "false"
 	`, escapedURL, navigateScript)
 
-	//nolint:gosec // G204: osascript is a standard macOS utility, the script variable is controlled
+	// osascript is a standard macOS utility; the script variable is controlled.
 	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	output, err := cmd.Output()
 	if err != nil {
@@ -203,7 +205,7 @@ func (s *service) activateChromeTab(
 		return "false"
 	`, escapedURL, navigateScript)
 
-	//nolint:gosec // G204: osascript is a standard macOS utility, the script variable is controlled
+	// osascript is a standard macOS utility; the script variable is controlled.
 	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	output, err := cmd.Output()
 	if err != nil {
@@ -214,10 +216,18 @@ func (s *service) activateChromeTab(
 	return result == "true", nil
 }
 
-// GetInstalledAppVersion reads the version from the installed app's Info.plist.
+// GetInstalledAppVersion reads the running app bundle's installed version.
+// Standalone builds must not compare themselves with an unrelated installed app.
 func (s *service) GetInstalledAppVersion(ctx context.Context) (string, error) {
-	plistPath := fmt.Sprintf("%s/Contents/Info.plist", appPath)
-	//nolint:gosec // G304: plistPath is constructed from a constant, not user input
+	executable, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("failed to locate running executable: %w", err)
+	}
+	plistPath := plistForExecutable(executable)
+	if plistPath == "" {
+		return version.Get(), nil
+	}
+	// The path is derived from the running executable, not user input.
 	data, err := os.ReadFile(plistPath)
 	if err != nil {
 		return "", fmt.Errorf("failed to read Info.plist: %w", err)
@@ -230,6 +240,18 @@ func (s *service) GetInstalledAppVersion(ctx context.Context) (string, error) {
 	}
 
 	return version, nil
+}
+
+// plistForExecutable finds the plist only for a standard .app executable layout.
+func plistForExecutable(executable string) string {
+	macOSDir := filepath.Dir(executable)
+	contentsDir := filepath.Dir(macOSDir)
+	bundleDir := filepath.Dir(contentsDir)
+	if filepath.Base(macOSDir) != "MacOS" || filepath.Base(contentsDir) != "Contents" ||
+		filepath.Ext(bundleDir) != ".app" {
+		return ""
+	}
+	return filepath.Join(contentsDir, "Info.plist")
 }
 
 // parsePlistVersion extracts CFBundleShortVersionString from plist XML

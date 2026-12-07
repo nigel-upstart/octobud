@@ -21,8 +21,8 @@ import (
 	"net/http"
 )
 
-// errorResponse is the response type for an error.
-type errorResponse struct {
+// ErrorResponse is the response type for an error.
+type ErrorResponse struct {
 	Error string `json:"error"`
 	// Code is a stable machine-readable identifier the frontend can match on
 	// instead of the human-readable Error string. Omitted when unset.
@@ -58,11 +58,11 @@ func WriteJSON(w http.ResponseWriter, status int, value any) {
 
 // WriteError writes an error response to the response writer.
 func WriteError(w http.ResponseWriter, status int, msg string) {
-	WriteJSON(w, status, errorResponse{Error: msg})
+	WriteJSON(w, status, ErrorResponse{Error: msg})
 }
 
 // WriteErrorWithCode writes an error response carrying a stable machine-readable
 // code. Use this for errors the frontend needs to react to programmatically.
 func WriteErrorWithCode(w http.ResponseWriter, status int, code, msg string) {
-	WriteJSON(w, status, errorResponse{Error: msg, Code: code})
+	WriteJSON(w, status, ErrorResponse{Error: msg, Code: code})
 }

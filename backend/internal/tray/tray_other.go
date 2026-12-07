@@ -55,5 +55,5 @@ func (t *Tray) SetLastSync(syncTime time.Time) {}
 // SetSyncing is a no-op on non-darwin platforms.
 func (t *Tray) SetSyncing(syncing bool) {}
 
-// SetNavigationBroadcaster is a no-op on non-darwin platforms.
-func (t *Tray) SetNavigationBroadcaster(broadcaster interface{}) {}
+// SetNavigator is a no-op on non-darwin platforms.
+func (t *Tray) SetNavigator(navigator Navigator) {}

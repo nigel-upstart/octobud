@@ -35,7 +35,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/octobud-hq/octobud/backend/assets"
-	"github.com/octobud-hq/octobud/backend/internal/api/navigation"
 	"github.com/octobud-hq/octobud/backend/internal/osactions"
 )
 
@@ -57,8 +56,8 @@ type Tray struct {
 	lastSync    time.Time
 	syncing     bool
 
-	// Navigation broadcaster for SSE events
-	navBroadcaster *navigation.Broadcaster
+	// Tells the GUI where to navigate (see Navigator).
+	navigator Navigator
 
 	// OS actions service for browser tab activation
 	osActionsSvc osactions.Service
@@ -200,11 +199,11 @@ func (t *Tray) SetOnQuit(onQuit func()) {
 	t.onQuit = onQuit
 }
 
-// SetNavigationBroadcaster sets the navigation broadcaster for sending navigation events.
-func (t *Tray) SetNavigationBroadcaster(broadcaster *navigation.Broadcaster) {
+// SetNavigator sets where the tray sends navigation events.
+func (t *Tray) SetNavigator(navigator Navigator) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.navBroadcaster = broadcaster
+	t.navigator = navigator
 }
 
 // SetUnreadCount updates the unread notification count displayed in the menu.
@@ -351,7 +350,7 @@ func (t *Tray) openBrowser(url string) {
 // broadcastNavigation sends a navigation event to connected frontend clients.
 func (t *Tray) broadcastNavigation(ctx context.Context, url string) {
 	t.mu.RLock()
-	broadcaster := t.navBroadcaster
+	broadcaster := t.navigator
 	t.mu.RUnlock()
 
 	if broadcaster == nil {
@@ -438,15 +437,15 @@ func (t *Tray) setMute(duration string) {
 		return
 	}
 	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.logger.Error("Error closing response body", zap.Error(err))
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			t.logger.Error("Error closing response body", zap.Error(closeErr))
 		}
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			body = []byte(fmt.Sprintf("failed to read body: %v", err))
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			body = []byte(fmt.Sprintf("failed to read body: %v", readErr))
 		}
 		t.logger.Error(
 			"Failed to set mute",
@@ -478,15 +477,15 @@ func (t *Tray) clearMute() {
 		return
 	}
 	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.logger.Error("Error closing response body", zap.Error(err))
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			t.logger.Error("Error closing response body", zap.Error(closeErr))
 		}
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			body = []byte(fmt.Sprintf("failed to read body: %v", err))
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			body = []byte(fmt.Sprintf("failed to read body: %v", readErr))
 		}
 		t.logger.Error(
 			"Failed to clear mute",
@@ -547,7 +546,7 @@ func (t *Tray) checkMuteStatus() {
 		IsMuted    bool   `json:"isMuted"`
 		MutedUntil string `json:"mutedUntil,omitempty"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&status); err != nil {
 		t.logger.Error("Failed to decode mute status", zap.Error(err))
 		return
 	}

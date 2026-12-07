@@ -54,6 +54,9 @@ octobud/
 │   │   ├── sync/     # Sync service
 │   │   └── query/    # Query language parser
 │   └── web/          # Embedded frontend assets
+├── api/              # OpenAPI contract (generated from backend/internal/api/contract)
+├── clients/
+│   └── tui/          # Terminal inbox, its own Go module (cmd/octobud-tui)
 ├── frontend/         # Svelte 5 + SvelteKit frontend
 │   └── src/
 │       ├── lib/      # Components and utilities
@@ -107,16 +110,18 @@ Open http://localhost:5173 and connect your GitHub account. Choose either OAuth 
 | `make setup` | First-time setup (install tools, deps) |
 | `make install-tools` | Install Go tools (goose, sqlc, mockgen) |
 | `make frontend-install` | Install frontend npm dependencies |
-| `make generate` | Generate code (sqlc queries, mocks) |
+| `make generate` | Generate code (sqlc queries, mocks, API contract and types) |
+| `make generate-api` | Regenerate `api/openapi.json` and the GUI/TUI API types after changing API handlers |
 | `make backend-dev` | Run backend locally (for development) |
 | `make frontend-dev` | Run frontend dev server locally |
 | `make dev` | Run backend locally (alias) |
 | `make build` | Build desktop app binary (macOS) |
+| `make build-tui` | Build the terminal inbox into `bin/octobud-tui` |
 | `make build-macos` | Build signed macOS .app + .pkg installer |
 | `make run` | Build and run locally |
-| `make format` | Format all code (backend and frontend) |
-| `make lint` | Lint all code (backend and frontend) |
-| `make test` | Run all tests (backend and frontend) |
+| `make format` | Format all code (backend, frontend and terminal inbox) |
+| `make lint` | Lint all code (backend, frontend and terminal inbox); Go code with `gofmt -s`, `go vet` and `strictvet` |
+| `make test` | Run all tests (backend, frontend and terminal inbox) |
 | `make test-integration` | Run integration tests |
 | `make clean` | Remove built binaries |
 
@@ -190,6 +195,11 @@ make lint      # Check for issues
 ### Go (Backend)
 
 - Follow standard Go conventions
+- `make lint` checks Go code with official tooling only: `gofmt -s`, `go vet`,
+  and `strictvet` (`tools/strictvet`: `go vet`'s analyzers plus stricter
+  official passes such as strict `shadow`, `nilness` and `unusedwrite`) on
+  non-test code. Fix findings in the code; there are no `//nolint`
+  suppressions. See [ADR 0001](adr/0001-hexagonal-architecture.md#formatting-and-vetting).
 - Use meaningful variable and function names
 - Add comments for exported functions
 - Handle errors explicitly
@@ -213,9 +223,10 @@ make lint      # Check for issues
 Run all tests from the project root:
 
 ```bash
-make test             # Run all tests (backend + frontend)
+make test             # Run all tests (backend + frontend + terminal inbox)
 make test-backend     # Backend only
 make test-frontend    # Frontend only
+make test-tui         # Terminal inbox only (clients/tui)
 make test-integration # Integration tests
 ```
 

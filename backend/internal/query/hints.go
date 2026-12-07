@@ -18,7 +18,6 @@ package query
 import (
 	"time"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/models"
 	"github.com/octobud-hq/octobud/backend/internal/query/eval"
 )
@@ -26,8 +25,8 @@ import (
 // ComputeActionHints determines which actions would dismiss the notification from the current query
 // Uses unified query semantics that apply business rules based on query content
 func ComputeActionHints(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	queryStr string,
 ) *models.ActionHints {
 	evaluator, err := NewEvaluator(queryStr)
@@ -43,8 +42,8 @@ func ComputeActionHints(
 // using a pre-created evaluator. This is more efficient when computing hints for multiple
 // notifications with the same query.
 func ComputeActionHintsWithEvaluator(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	evaluator *eval.Evaluator,
 ) *models.ActionHints {
 	dismissedOn := []string{}
@@ -72,14 +71,14 @@ func ComputeActionHintsWithEvaluator(
 	}
 
 	// Snooze - test if snoozing would dismiss (only if not currently snoozed)
-	if !notif.SnoozedUntil.Valid || notif.SnoozedUntil.Time.Before(time.Now()) {
+	if notif.SnoozedUntil == nil || notif.SnoozedUntil.Before(time.Now()) {
 		if wouldDismissOnAction(notif, repo, evaluator, "snooze") {
 			dismissedOn = append(dismissedOn, "snooze")
 		}
 	}
 
 	// Unsnooze - test if unsnoozing would dismiss (only if currently snoozed)
-	if notif.SnoozedUntil.Valid && notif.SnoozedUntil.Time.After(time.Now()) {
+	if notif.SnoozedUntil != nil && notif.SnoozedUntil.After(time.Now()) {
 		if wouldDismissOnAction(notif, repo, evaluator, "unsnooze") {
 			dismissedOn = append(dismissedOn, "unsnooze")
 		}
@@ -107,8 +106,8 @@ func ComputeActionHintsWithEvaluator(
 
 // wouldDismissOnAction tests if performing an action would dismiss the notification
 func wouldDismissOnAction(
-	notif *db.Notification,
-	repo *db.Repository,
+	notif *models.Notification,
+	repo *models.Repository,
 	evaluator *eval.Evaluator,
 	action string,
 ) bool {
@@ -126,10 +125,10 @@ func wouldDismissOnAction(
 		clone.Muted = false
 	case "snooze":
 		// Simulate snoozing (set to future time)
-		clone.SnoozedUntil.Valid = true
-		clone.SnoozedUntil.Time = time.Now().Add(24 * time.Hour)
+		snoozedUntil := time.Now().Add(24 * time.Hour)
+		clone.SnoozedUntil = &snoozedUntil
 	case "unsnooze":
-		clone.SnoozedUntil.Valid = false
+		clone.SnoozedUntil = nil
 	case "filter":
 		clone.Filtered = true
 	case "unfilter":

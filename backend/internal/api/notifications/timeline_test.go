@@ -17,108 +17,174 @@ package notifications
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-	"go.uber.org/zap"
 
+	"github.com/octobud-hq/octobud/backend/internal/api/helpers"
 	"github.com/octobud-hq/octobud/backend/internal/core/timeline"
-	githubmocks "github.com/octobud-hq/octobud/backend/internal/github/mocks"
-	"github.com/octobud-hq/octobud/backend/internal/github/types"
+	timelinemocks "github.com/octobud-hq/octobud/backend/internal/core/timeline/mocks"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
-func TestFetchAndFilterTimelineEvents(t *testing.T) {
-	ctx := context.Background()
-	now := time.Now()
-	service := timeline.NewService(zap.NewNop())
+func setupTimelineHandler(t *testing.T) (*Handler, *timelinemocks.MockTimelineService) {
+	ctrl := gomock.NewController(t)
+	h, _, _, auth := setupTestHandler(ctrl)
+	auth.EXPECT().GetUser(gomock.Any()).
+		Return(&models.User{GithubUserID: "test-user-id"}, nil).AnyTimes()
+	svc := timelinemocks.NewMockTimelineService(ctrl)
+	h.timeline = svc
+	return h, svc
+}
 
-	subjectType := "issue"
+func getThread(
+	h *Handler,
+	handler func(*Handler, http.ResponseWriter, *http.Request),
+	target string,
+) *httptest.ResponseRecorder {
+	req := createRequest(http.MethodGet, target, nil)
+	rctx := chi.NewRouteContext()
+	rctx.URLParams.Add("githubID", "12345")
+	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	req = req.WithContext(helpers.ContextWithUserID(req.Context(), "test-user-id"))
+	w := httptest.NewRecorder()
+	handler(h, w, req)
+	return w
+}
 
-	t.Run("returns all events from single page", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		client := githubmocks.NewMockClient(ctrl)
-		subjectInfo := &types.SubjectInfo{Owner: "o", Repo: "r", Number: 1}
+func TestHandleGetNotificationTimeline(t *testing.T) {
+	h, svc := setupTimelineHandler(t)
+	created := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	// Paging is clamped: per_page at most 100, both at least 1.
+	svc.EXPECT().NotificationTimeline(gomock.Any(), "test-user-id", "12345", 100, 1).
+		Return(&models.TimelineResult{
+			Items: []models.TimelineItem{{
+				Event: "commented", ID: 7, Body: "hi", AuthorLogin: "alice", CreatedAt: &created,
+				LabelName: "bug", LabelColor: "red",
+			}},
+			Total: 1, Page: 1, PerPage: 100, HasMore: true,
+		}, nil)
+	w := getThread(h, (*Handler).handleGetNotificationTimeline,
+		"/notifications/12345/timeline?per_page=500&page=0")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"items":[{"type":"commented","id":7,"body":"hi",
+		"author":{"login":"alice","avatarUrl":""},"createdAt":"2025-01-02T03:04:05Z",
+		"htmlUrl":"","label":{"name":"bug","color":"red"}}],
+		"total":1,"page":1,"perPage":100,"hasMore":true}`, w.Body.String())
 
-		events := []types.TimelineEvent{
-			{Event: "commented", CreatedAt: &now},
-			{Event: "reviewed", CreatedAt: &now},
-			{Event: "committed", CreatedAt: &now},
-		}
-		// Single page: page 1 discovers lastPage=1 and returns data in one call
-		client.EXPECT().
-			FetchTimeline(ctx, "o", "r", 1, 30, 1).
-			Return(events, 1, nil).
-			Times(1)
+	svc.EXPECT().NotificationTimeline(gomock.Any(), "test-user-id", "12345", 5, 1).
+		Return(&models.TimelineResult{Items: []models.TimelineItem{}, Page: 1, PerPage: 5}, nil)
+	w = getThread(h, (*Handler).handleGetNotificationTimeline, "/notifications/12345/timeline")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"items":[],"total":0,"page":1,"perPage":5,"hasMore":false}`,
+		w.Body.String())
+}
 
-		result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(result.Items) != 3 {
-			t.Errorf("expected 3 items, got %d", len(result.Items))
-		}
-	})
+func TestTimelineErrors(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		err     error
+		status  int
+		message string
+	}{
+		{"not found", fmt.Errorf("%w: %w", timeline.ErrLoadNotification, models.ErrNotFound),
+			http.StatusNotFound, "notification not found"},
+		{"load failed", fmt.Errorf("%w: disk", timeline.ErrLoadNotification),
+			http.StatusInternalServerError, "failed to fetch notification"},
+		{"invalid subject", fmt.Errorf("%w: no number", timeline.ErrInvalidSubject),
+			http.StatusBadRequest, "invalid notification subject"},
+		{"no GitHub", timeline.ErrGitHubUnavailable,
+			http.StatusInternalServerError, "GitHub client not configured"},
+		{"forbidden", fmt.Errorf("%w: status 403", timeline.ErrForbidden),
+			http.StatusForbidden, "permission denied to fetch %s"},
+		{"GitHub failed", errors.New("API rate limit exceeded"),
+			http.StatusInternalServerError, "failed to fetch %s"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h, svc := setupTimelineHandler(t)
+			svc.EXPECT().NotificationTimeline(gomock.Any(), "test-user-id", "12345", 5, 1).
+				Return(nil, tt.err)
+			svc.EXPECT().ReviewComments(gomock.Any(), "test-user-id", "12345").Return(nil, tt.err)
+			svc.EXPECT().CommitAuthors(gomock.Any(), "test-user-id", "12345").Return(nil, tt.err)
+			for what, handler := range map[string]func(*Handler, http.ResponseWriter, *http.Request){
+				"timeline":        (*Handler).handleGetNotificationTimeline,
+				"review comments": (*Handler).handleGetReviewComments,
+				"PR commits":      (*Handler).handleGetPRCommits,
+			} {
+				w := getThread(h, handler, "/notifications/12345/x")
+				require.Equal(t, tt.status, w.Code, what)
+				var response helpers.ErrorResponse
+				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+				message := tt.message
+				if tt.name == "forbidden" || tt.name == "GitHub failed" {
+					message = fmt.Sprintf(tt.message, what)
+				}
+				require.Equal(t, message, response.Error, what)
+			}
+		})
+	}
+}
 
-	t.Run("fetches pages backwards when multi-page", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		client := githubmocks.NewMockClient(ctrl)
-		subjectInfo := &types.SubjectInfo{Owner: "o", Repo: "r", Number: 1}
+func TestHandleGetReviewComments(t *testing.T) {
+	h, svc := setupTimelineHandler(t)
+	created := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	svc.EXPECT().ReviewComments(gomock.Any(), "test-user-id", "12345").
+		Return(map[string][]models.ReviewComment{"100": {{
+			ID: "1", Body: "parent", Path: "file.go", DiffHunk: "@@", AuthorLogin: "alice",
+			AuthorAvatarURL: "a.png", CreatedAt: &created, HTMLURL: "u1",
+			Replies: []models.ReviewComment{{ID: "2", Body: "reply", Path: "file.go",
+				Outdated: true, AuthorLogin: "bob", HTMLURL: "u2"}},
+		}}}, nil)
+	w := getThread(h, (*Handler).handleGetReviewComments, "/notifications/12345/review-comments")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"reviewComments":{"100":[{"id":"1","body":"parent","path":"file.go",
+		"diffHunk":"@@","outdated":false,"author":{"login":"alice","avatarUrl":"a.png"},
+		"createdAt":"2025-01-02T03:04:05Z","htmlUrl":"u1",
+		"replies":[{"id":"2","body":"reply","path":"file.go","outdated":true,
+			"author":{"login":"bob","avatarUrl":""},"htmlUrl":"u2"}]}]}}`, w.Body.String())
 
-		page1Events := []types.TimelineEvent{
-			{Event: "commented", CreatedAt: &now},
-		}
-		page2Events := []types.TimelineEvent{
-			{Event: "committed", CreatedAt: &now},
-			{Event: "merged", CreatedAt: &now},
-		}
+	svc.EXPECT().ReviewComments(gomock.Any(), "test-user-id", "12345").
+		Return(map[string][]models.ReviewComment{}, nil)
+	w = getThread(h, (*Handler).handleGetReviewComments, "/notifications/12345/review-comments")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"reviewComments":{}}`, w.Body.String())
+}
 
-		// Page 1 probe returns page1Events and lastPage=2
-		call1 := client.EXPECT().
-			FetchTimeline(ctx, "o", "r", 1, 30, 1).
-			Return(page1Events, 2, nil).
-			Times(1)
-		// Fetch page 2 (newest)
-		client.EXPECT().
-			FetchTimeline(ctx, "o", "r", 1, 30, 2).
-			Return(page2Events, 2, nil).
-			Times(1).
-			After(call1)
-		// Page 1 is reused from probe — no second fetch
+func TestHandleGetPRCommits(t *testing.T) {
+	h, svc := setupTimelineHandler(t)
+	svc.EXPECT().CommitAuthors(gomock.Any(), "test-user-id", "12345").
+		Return(map[string]models.CommitAuthor{
+			"abc1234": {Login: "alice", AvatarURL: "https://avatars.githubusercontent.com/u/1"},
+		}, nil)
+	w := getThread(h, (*Handler).handleGetPRCommits, "/notifications/12345/pr-commits")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"commits":{"abc1234":{"login":"alice",
+		"avatarUrl":"https://avatars.githubusercontent.com/u/1"}}}`, w.Body.String())
 
-		result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(result.Items) != 3 {
-			t.Errorf("expected 3 items, got %d", len(result.Items))
-		}
-	})
+	svc.EXPECT().CommitAuthors(gomock.Any(), "test-user-id", "12345").
+		Return(map[string]models.CommitAuthor{}, nil)
+	w = getThread(h, (*Handler).handleGetPRCommits, "/notifications/12345/pr-commits")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.JSONEq(t, `{"commits":{}}`, w.Body.String())
+}
 
-	t.Run("skips events without timestamps", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		client := githubmocks.NewMockClient(ctrl)
-		subjectInfo := &types.SubjectInfo{Owner: "o", Repo: "r", Number: 1}
-
-		events := []types.TimelineEvent{
-			{Event: "commented", CreatedAt: &now},
-			{Event: "labeled"}, // No timestamp
-			{Event: "committed", CreatedAt: &now},
-		}
-		client.EXPECT().
-			FetchTimeline(ctx, "o", "r", 1, 30, 1).
-			Return(events, 1, nil).
-			Times(1)
-
-		result, err := service.FetchFilteredTimeline(ctx, client, subjectInfo, subjectType, 10, 1)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(result.Items) != 2 {
-			t.Errorf("expected 2 items, got %d", len(result.Items))
-		}
-	})
+func TestThreadHandlersWithoutService(t *testing.T) {
+	h, _ := setupTimelineHandler(t)
+	h.timeline = nil
+	for _, handler := range []func(*Handler, http.ResponseWriter, *http.Request){
+		(*Handler).handleGetNotificationTimeline,
+		(*Handler).handleGetReviewComments,
+		(*Handler).handleGetPRCommits,
+	} {
+		require.Equal(t, http.StatusInternalServerError,
+			getThread(h, handler, "/notifications/12345/x").Code)
+	}
 }

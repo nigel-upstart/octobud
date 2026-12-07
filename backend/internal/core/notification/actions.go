@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -35,7 +34,7 @@ func (s *Service) MarkNotificationRead(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.MarkNotificationRead(ctx, userID, githubID)
+	return s.published(s.queries.MarkNotificationRead(ctx, userID, githubID))
 }
 
 // MarkNotificationUnread marks a notification as unread.
@@ -43,7 +42,7 @@ func (s *Service) MarkNotificationUnread(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.MarkNotificationUnread(ctx, userID, githubID)
+	return s.published(s.queries.MarkNotificationUnread(ctx, userID, githubID))
 }
 
 // ArchiveNotification archives a notification.
@@ -51,7 +50,7 @@ func (s *Service) ArchiveNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.ArchiveNotification(ctx, userID, githubID)
+	return s.published(s.queries.ArchiveNotification(ctx, userID, githubID))
 }
 
 // UnarchiveNotification unarchives a notification.
@@ -59,7 +58,7 @@ func (s *Service) UnarchiveNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.UnarchiveNotification(ctx, userID, githubID)
+	return s.published(s.queries.UnarchiveNotification(ctx, userID, githubID))
 }
 
 // MuteNotification mutes a notification.
@@ -67,7 +66,7 @@ func (s *Service) MuteNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.MuteNotification(ctx, userID, githubID)
+	return s.published(s.queries.MuteNotification(ctx, userID, githubID))
 }
 
 // UnmuteNotification unmutes a notification.
@@ -75,7 +74,7 @@ func (s *Service) UnmuteNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.UnmuteNotification(ctx, userID, githubID)
+	return s.published(s.queries.UnmuteNotification(ctx, userID, githubID))
 }
 
 // SnoozeNotification snoozes a notification until a specified time.
@@ -89,10 +88,10 @@ func (s *Service) SnoozeNotification(
 		return db.Notification{}, errors.Join(ErrInvalidSnoozedUntilFormat, err)
 	}
 
-	return s.queries.SnoozeNotification(ctx, userID, db.SnoozeNotificationParams{
+	return s.published(s.queries.SnoozeNotification(ctx, userID, db.SnoozeNotificationParams{
 		GithubID:     githubID,
-		SnoozedUntil: sql.NullTime{Time: t, Valid: true},
-	})
+		SnoozedUntil: db.NullTime{Time: t, Valid: true},
+	}))
 }
 
 // UnsnoozeNotification clears the snooze on a notification.
@@ -100,7 +99,7 @@ func (s *Service) UnsnoozeNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.UnsnoozeNotification(ctx, userID, githubID)
+	return s.published(s.queries.UnsnoozeNotification(ctx, userID, githubID))
 }
 
 // StarNotification stars a notification.
@@ -108,7 +107,7 @@ func (s *Service) StarNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.StarNotification(ctx, userID, githubID)
+	return s.published(s.queries.StarNotification(ctx, userID, githubID))
 }
 
 // UnstarNotification unstars a notification.
@@ -116,7 +115,7 @@ func (s *Service) UnstarNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.UnstarNotification(ctx, userID, githubID)
+	return s.published(s.queries.UnstarNotification(ctx, userID, githubID))
 }
 
 // UnfilterNotification unfilters a notification (moves it to inbox).
@@ -124,7 +123,7 @@ func (s *Service) UnfilterNotification(
 	ctx context.Context,
 	userID, githubID string,
 ) (db.Notification, error) {
-	return s.queries.MarkNotificationUnfiltered(ctx, userID, githubID)
+	return s.published(s.queries.MarkNotificationUnfiltered(ctx, userID, githubID))
 }
 
 // UpdateTimelineLastSeenAt updates the timeline last seen timestamp for a notification.
@@ -135,5 +134,5 @@ func (s *Service) UpdateTimelineLastSeenAt(
 	if _, err := time.Parse(time.RFC3339, timestamp); err != nil {
 		return db.Notification{}, errors.Join(ErrInvalidTimelineTimestampFmt, err)
 	}
-	return s.queries.UpdateTimelineLastSeenAt(ctx, userID, githubID, timestamp)
+	return s.published(s.queries.UpdateTimelineLastSeenAt(ctx, userID, githubID, timestamp))
 }

@@ -17,7 +17,6 @@ package notification
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 
@@ -26,6 +25,7 @@ import (
 
 	"github.com/octobud-hq/octobud/backend/internal/db"
 	"github.com/octobud-hq/octobud/backend/internal/db/mocks"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 func TestService_AssignTag(t *testing.T) {
@@ -79,7 +79,7 @@ func TestService_AssignTag(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, githubID string, _ string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, githubID).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -97,7 +97,7 @@ func TestService_AssignTag(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTag(gomock.Any(), userID, tagID).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -270,7 +270,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 				m.EXPECT().
 					UpsertTag(gomock.Any(), userID, gomock.Any()).
 					Return(newTag, nil)
@@ -298,7 +298,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -335,7 +335,7 @@ func TestService_AssignTagByName(t *testing.T) {
 					Return(notification, nil)
 				m.EXPECT().
 					GetTagByName(gomock.Any(), userID, tagName).
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, db.ErrNotFound)
 				dbError := errors.New("database error")
 				m.EXPECT().
 					UpsertTag(gomock.Any(), userID, gomock.Any()).
@@ -512,7 +512,7 @@ func TestService_RemoveTag(t *testing.T) {
 			setupMock: func(m *mocks.MockStore, userID, githubID string, _ string) {
 				m.EXPECT().
 					GetNotificationByGithubID(gomock.Any(), userID, githubID).
-					Return(db.Notification{}, sql.ErrNoRows)
+					Return(db.Notification{}, db.ErrNotFound)
 			},
 			expectErr: true,
 			checkErr: func(t *testing.T, err error) {
@@ -607,9 +607,7 @@ func TestService_BulkAssignTag(t *testing.T) {
 		notifications []db.Notification
 		tagID         string
 		setupMock     func(*mocks.MockStore, string, []db.Notification, string)
-		expectErr     bool
 		expectedCount int
-		checkErr      func(*testing.T, error)
 	}{
 		{
 			name: "success assigns tag to notifications",
@@ -622,7 +620,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					AssignTagToEntity(gomock.Any(), userID, gomock.Any()).
 					Return(db.TagAssignment{}, nil)
 			},
-			expectErr:     false,
 			expectedCount: 1,
 		},
 		{
@@ -638,7 +635,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					AssignTagToEntity(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(db.TagAssignment{}, duplicateError)
 			},
-			expectErr:     false,
 			expectedCount: 1, // Should count as success since tag was already assigned
 		},
 		{
@@ -653,7 +649,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					AssignTagToEntity(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(db.TagAssignment{}, errors.New("other database error"))
 			},
-			expectErr:     false,
 			expectedCount: 0,
 		},
 		{
@@ -668,7 +663,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					AssignTagToEntity(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(db.TagAssignment{}, duplicateError)
 			},
-			expectErr:     false,
 			expectedCount: 1, // Duplicate key is treated as success
 		},
 		{
@@ -707,7 +701,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					}).
 					Return(db.TagAssignment{}, errors.New("other error"))
 			},
-			expectErr:     false,
 			expectedCount: 2, // First two succeed, third is skipped
 		},
 		{
@@ -735,7 +728,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					}).
 					Return(db.TagAssignment{}, nil)
 			},
-			expectErr:     false,
 			expectedCount: 2, // Both succeed
 		},
 		{
@@ -751,7 +743,6 @@ func TestService_BulkAssignTag(t *testing.T) {
 					AssignTagToEntity(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(db.TagAssignment{}, uniqueError)
 			},
-			expectErr:     false,
 			expectedCount: 1, // Should count as success
 		},
 	}
@@ -767,17 +758,54 @@ func TestService_BulkAssignTag(t *testing.T) {
 			service := NewService(mockQuerier)
 
 			ctx := context.Background()
-			count, err := service.BulkAssignTag(ctx, testUserID, tt.notifications, tt.tagID)
-
-			if tt.expectErr {
-				require.Error(t, err)
-				if tt.checkErr != nil {
-					tt.checkErr(t, err)
-				}
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tt.expectedCount, count)
-			}
+			count := service.assignTag(ctx, testUserID, tt.notifications, tt.tagID)
+			require.Equal(t, tt.expectedCount, count)
 		})
 	}
+}
+
+// Bulk tag changes resolve their targets: notifications by GitHub ID
+// (skipping missing ones) or by query.
+func TestService_BulkTagTargets(t *testing.T) {
+	ctx := context.Background()
+	const userID = "test-user-id"
+	tagged := func(id int64) db.AssignTagToEntityParams {
+		return db.AssignTagToEntityParams{TagID: "10", EntityType: "notification", EntityID: id}
+	}
+
+	t.Run("by ID", func(t *testing.T) {
+		store := mocks.NewMockStore(gomock.NewController(t))
+		store.EXPECT().GetNotificationByGithubID(gomock.Any(), userID, "a").
+			Return(db.Notification{ID: 1, GithubID: "a"}, nil)
+		store.EXPECT().GetNotificationByGithubID(gomock.Any(), userID, "missing").
+			Return(db.Notification{}, db.ErrNotFound)
+		store.EXPECT().AssignTagToEntity(gomock.Any(), userID, tagged(1)).
+			Return(db.TagAssignment{}, nil)
+		count, err := NewService(store).BulkAssignTag(ctx, userID,
+			models.BulkOperationTarget{IDs: []string{"a", "missing"}}, "10")
+		require.NoError(t, err)
+		require.Equal(t, 1, count)
+	})
+
+	t.Run("by query", func(t *testing.T) {
+		store := mocks.NewMockStore(gomock.NewController(t))
+		store.EXPECT().ListNotificationsFromQuery(gomock.Any(), userID, gomock.Any()).
+			Return(db.ListNotificationsFromQueryResult{
+				Notifications: []db.Notification{{ID: 1}, {ID: 2}},
+			}, nil)
+		store.EXPECT().RemoveTagAssignment(gomock.Any(), userID, gomock.Any()).
+			Return(nil).Times(2)
+		count, err := NewService(store).BulkRemoveTag(ctx, userID,
+			models.BulkOperationTarget{Query: "is:unread", RepositoryIDs: []int64{3}}, "10")
+		require.NoError(t, err)
+		require.Equal(t, 2, count)
+	})
+
+	t.Run("listing fails", func(t *testing.T) {
+		store := mocks.NewMockStore(gomock.NewController(t))
+		store.EXPECT().ListNotificationsFromQuery(gomock.Any(), userID, gomock.Any()).
+			Return(db.ListNotificationsFromQueryResult{}, errors.New("disk"))
+		_, err := NewService(store).BulkAssignTag(ctx, userID, models.BulkOperationTarget{}, "10")
+		require.ErrorIs(t, err, ErrFailedToListNotifications)
+	})
 }

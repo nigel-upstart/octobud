@@ -18,17 +18,17 @@ package query
 import (
 	"testing"
 
-	"github.com/octobud-hq/octobud/backend/internal/db"
+	"github.com/octobud-hq/octobud/backend/internal/models"
 )
 
 func TestEvaluatorBasic(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		Archived: false,
 		IsRead:   false,
 		Muted:    false,
 	}
 
-	repo := &db.Repository{
+	repo := &models.Repository{
 		FullName: "owner/repo",
 	}
 
@@ -64,13 +64,13 @@ func TestEvaluatorBasic(t *testing.T) {
 }
 
 func TestActionHintsBasic(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		Archived: false,
 		IsRead:   false,
 		Muted:    false,
 	}
 
-	repo := &db.Repository{
+	repo := &models.Repository{
 		FullName: "owner/repo",
 	}
 
@@ -92,12 +92,12 @@ func TestActionHintsBasic(t *testing.T) {
 }
 
 func TestFreeTextSearch(t *testing.T) {
-	notif := &db.Notification{
+	notif := &models.Notification{
 		SubjectTitle: "Fix bug in authentication",
 		SubjectType:  "PullRequest",
 	}
 
-	repo := &db.Repository{
+	repo := &models.Repository{
 		FullName: "myorg/myrepo",
 	}
 

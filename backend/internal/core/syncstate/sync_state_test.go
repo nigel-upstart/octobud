@@ -17,7 +17,6 @@ package syncstate
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -44,8 +43,8 @@ func TestService_GetSyncState(t *testing.T) {
 				now := time.Now().UTC()
 				expectedState := db.GetSyncStateRow{
 					ID:                   1,
-					LastSuccessfulPoll:   sql.NullTime{Time: now, Valid: true},
-					LatestNotificationAt: sql.NullTime{Time: now, Valid: true},
+					LastSuccessfulPoll:   db.NullTime{Time: now, Valid: true},
+					LatestNotificationAt: db.NullTime{Time: now, Valid: true},
 					UpdatedAt:            now,
 				}
 				m.EXPECT().
@@ -54,8 +53,8 @@ func TestService_GetSyncState(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -63,12 +62,12 @@ func TestService_GetSyncState(t *testing.T) {
 			setupMock: func(m *mocks.MockStore) {
 				m.EXPECT().
 					GetSyncState(gomock.Any(), "test-user-id").
-					Return(db.GetSyncStateRow{}, sql.ErrNoRows)
+					Return(db.GetSyncStateRow{}, db.ErrNotFound)
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.False(t, state.LastSuccessfulPoll.Valid)
-				require.False(t, state.LatestNotificationAt.Valid)
+				require.Nil(t, state.LastSuccessfulPoll)
+				require.Nil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -142,8 +141,8 @@ func TestService_UpsertSyncState(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
 			},
 		},
 		{
@@ -246,10 +245,10 @@ func TestService_UpsertSyncStateWithInitialSync(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
-				require.True(t, state.InitialSyncCompletedAt.Valid)
-				require.True(t, state.OldestNotificationSyncedAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
+				require.NotNil(t, state.InitialSyncCompletedAt)
+				require.NotNil(t, state.OldestNotificationSyncedAt)
 			},
 		},
 		{
@@ -276,10 +275,10 @@ func TestService_UpsertSyncStateWithInitialSync(t *testing.T) {
 			},
 			expectErr: false,
 			checkResult: func(t *testing.T, state models.SyncState) {
-				require.True(t, state.LastSuccessfulPoll.Valid)
-				require.True(t, state.LatestNotificationAt.Valid)
-				require.False(t, state.InitialSyncCompletedAt.Valid)
-				require.False(t, state.OldestNotificationSyncedAt.Valid)
+				require.NotNil(t, state.LastSuccessfulPoll)
+				require.NotNil(t, state.LatestNotificationAt)
+				require.Nil(t, state.InitialSyncCompletedAt)
+				require.Nil(t, state.OldestNotificationSyncedAt)
 			},
 		},
 		{

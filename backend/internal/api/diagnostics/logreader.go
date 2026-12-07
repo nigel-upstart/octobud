@@ -171,7 +171,7 @@ func openLogFile(path string) (*os.File, error) {
 	if info.Mode()&os.ModeSymlink != 0 {
 		return nil, fmt.Errorf("refusing to open symlink: %s", path)
 	}
-	//nolint:gosec // G304: path comes from collectLogFiles enumeration; symlinks rejected via Lstat above
+	// The path comes from collectLogFiles enumeration; symlinks rejected via Lstat above
 	return os.Open(path)
 }
 
@@ -189,7 +189,7 @@ func readJSONLinesReverse(
 	if err != nil {
 		return nil, err
 	}
-	//nolint:errcheck // read-only file close: failure has no actionable handling
+	// Read-only file close: failure has no actionable handling
 	defer f.Close()
 
 	var reader io.Reader = f
@@ -198,7 +198,7 @@ func readJSONLinesReverse(
 		if gzErr != nil {
 			return nil, gzErr
 		}
-		//nolint:errcheck // read-only gzip close: failure has no actionable handling
+		// Read-only gzip close: failure has no actionable handling
 		defer gz.Close()
 		reader = gz
 	}
@@ -230,7 +230,7 @@ func readJSONLinesReverse(
 		copy(ring, ring[1:])
 		ring[len(ring)-1] = entry
 	}
-	if err := scanner.Err(); err != nil && !errors.Is(err, io.EOF) {
+	if err = scanner.Err(); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
 

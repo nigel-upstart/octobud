@@ -22,10 +22,11 @@ import type { QueryStore } from "../../stores/queryStore";
 import type { RepositoryFilterStore } from "../../stores/repositoryFilterStore";
 import type { RepositoryPinsStore } from "../../stores/repositoryPinsStore";
 import type { ControllerOptions } from "../interfaces/common";
+import type { ListRefreshOptions } from "../interfaces/viewActions";
 import type { DebounceManager } from "./debounceManager";
 
 export interface SharedHelpers {
-	refresh: () => Promise<void>;
+	refresh: (options?: ListRefreshOptions) => Promise<void>;
 	/** Refetch per-repository counts for the current query (ignores the repository filter). */
 	refreshRepositoryCounts: () => Promise<void>;
 	syncQueryToUrl: () => Promise<void>;
@@ -49,11 +50,14 @@ export function createSharedHelpers(
 	// Sequence number so an older counts response never overwrites a newer one.
 	let repositoryCountsRequest = 0;
 	/**
-	 * Refresh notifications from API
+	 * Refresh notifications from API. Background changes must not clobber a navigation
+	 * or an optimistic update that landed while the request was in flight.
 	 */
-	async function refresh(): Promise<void> {
-		paginationStore.setLoading(true);
+	async function refresh({ background = false, signal }: ListRefreshOptions = {}): Promise<void> {
+		if (signal?.aborted || (background && get(paginationStore.isLoading))) return;
+		if (!background) paginationStore.setLoading(true);
 		try {
+			const pageData = get(notificationStore.pageData);
 			const currentPage = get(paginationStore.page);
 			const currentQuery = get(queryStore.quickQuery);
 			const repositoryIds = repositoryFilterStore
@@ -63,20 +67,32 @@ export function createSharedHelpers(
 			const response = await fetchNotifications({
 				page: currentPage,
 				...(repositoryIds.length > 0 ? { repositoryIds } : {}),
+				...(signal ? { signal } : {}),
 				filters: {
 					query: currentQuery || undefined,
 					filters: [],
 				},
 			});
 
+			if (signal?.aborted) return;
+			if (
+				background &&
+				(get(paginationStore.isLoading) ||
+					pageData !== get(notificationStore.pageData) ||
+					currentPage !== get(paginationStore.page) ||
+					currentQuery !== get(queryStore.quickQuery) ||
+					(repositoryFilterStore &&
+						repositoryIds !== get(repositoryFilterStore.selectedRepositoryIds)))
+			)
+				return;
 			notificationStore.setPageData(response);
 			paginationStore.setTotal(response.total);
 			paginationStore.setPageSize(response.pageSize);
 			options.onAfterRefresh?.();
 		} catch (error) {
-			console.error("Failed to refresh notifications", error);
+			if (!signal?.aborted) console.error("Failed to refresh notifications", error);
 		} finally {
-			paginationStore.setLoading(false);
+			if (!background) paginationStore.setLoading(false);
 		}
 	}
 

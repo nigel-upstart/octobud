@@ -15,10 +15,6 @@
 
 package models
 
-import (
-	"github.com/octobud-hq/octobud/backend/internal/db"
-)
-
 // View represents a view with unread count
 type View struct {
 	ID           string  `json:"id"`
@@ -43,25 +39,6 @@ type SystemView struct {
 	Icon        string `json:"icon"`
 	Query       string `json:"query"`
 	UnreadCount int64  `json:"unreadCount"`
-}
-
-// ViewFromDB converts a db.View to a View
-func ViewFromDB(view db.View) View {
-	query := ""
-	if view.Query.Valid {
-		query = view.Query.String
-	}
-
-	return View{
-		ID:           view.ID, // Now a UUID string
-		Name:         view.Name,
-		Slug:         view.Slug,
-		Description:  NullStringPtr(view.Description),
-		Icon:         NullStringPtr(view.Icon),
-		IsDefault:    view.IsDefault,
-		Query:        query,
-		DisplayOrder: int(view.DisplayOrder),
-	}
 }
 
 // TagViewKey is the view_repository_defaults key for a tag's view. It uses the immutable

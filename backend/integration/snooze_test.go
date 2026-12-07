@@ -29,6 +29,52 @@ import (
 	"github.com/octobud-hq/octobud/backend/integration/testserver"
 )
 
+func TestSnooze_MovesToLastPageUntilWakeUp(t *testing.T) {
+	RunWithBackends(t, func(t *testing.T, ts *testserver.TestServer, c *client.Client) {
+		ctx := context.Background()
+		repo := fixtures.NewRepository().Build(t, ctx, ts.Store, ts.UserID)
+		now := time.Now().UTC()
+		otherSnoozed := fixtures.NewNotification(repo.ID).
+			WithSnoozedUntil(now.Add(4*time.Hour)).
+			Build(t, ctx, ts.Store, ts.UserID)
+		// Give the existing snooze an earlier snoozed_at without depending on clock ticks.
+		_, err := ts.DB.ExecContext(ctx, "UPDATE notifications SET snoozed_at = ? WHERE id = ?",
+			now.Add(-time.Hour).Format(time.RFC3339), otherSnoozed.ID)
+		require.NoError(t, err)
+
+		target := fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-2*time.Hour)).
+			Build(t, ctx, ts.Store, ts.UserID)
+		other := fixtures.NewNotification(repo.ID).
+			WithGithubUpdatedAt(now.Add(-3*time.Hour)).
+			Build(t, ctx, ts.Store, ts.UserID)
+
+		assertPage := func(query string, page int, githubID string) {
+			t.Helper()
+			result := c.ListNotifications(t, query, page, 1)
+			require.Len(t, result.Notifications, 1)
+			require.Equal(t, githubID, result.Notifications[0].GithubID)
+		}
+		assertPage("in:anywhere", 1, target.GithubID)
+
+		c.SnoozeNotification(t, target.GithubID, now.Add(time.Hour))
+		assertPage("in:anywhere", 1, other.GithubID)
+		assertPage("in:anywhere", 2, otherSnoozed.GithubID)
+		assertPage("in:anywhere", 3, target.GithubID)
+		require.Equal(t, int64(1), c.ListNotifications(t, "in:inbox", 1, 1).Total)
+
+		// Model an elapsed deadline without manually unsnoozing or waiting on a wall clock.
+		wake := now.Add(-time.Hour).Format(time.RFC3339)
+		_, err = ts.DB.ExecContext(ctx, "UPDATE notifications SET snoozed_until = ?, effective_sort_date = ? WHERE id = ?",
+			wake, wake, target.ID)
+		require.NoError(t, err)
+
+		assertPage("in:anywhere", 1, target.GithubID)
+		assertPage("in:inbox", 1, target.GithubID)
+		assertPage("in:snoozed", 1, otherSnoozed.GithubID)
+	})
+}
+
 func TestSnooze_SetsEffectiveSortDate(t *testing.T) {
 	RunWithBackends(t, func(t *testing.T, ts *testserver.TestServer, c *client.Client) {
 		ctx := context.Background()

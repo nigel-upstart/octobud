@@ -17,7 +17,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -47,7 +46,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "success with githubIDs",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				GithubIDs: []string{"id1", "id2"},
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -57,7 +56,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -66,7 +65,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "success with query",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				Query: "is:unread",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -76,7 +75,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 5, response.Count)
@@ -92,7 +91,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "empty githubIDs and empty query uses query path",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				GithubIDs: []string{},
 				Query:     "",
 			},
@@ -104,7 +103,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 0, response.Count)
@@ -113,7 +112,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "both githubIDs and query returns 400",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				GithubIDs: []string{"id1"},
 				Query:     "is:unread",
 			},
@@ -123,7 +122,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "no notification ids error returns 400",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				GithubIDs: []string{"id1"},
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -136,7 +135,7 @@ func TestHandler_handleBulkOperation(t *testing.T) {
 		{
 			name:      "service error returns 500",
 			operation: BulkOpMarkRead,
-			requestBody: bulkMarkNotificationsRequest{
+			requestBody: BulkNotificationsRequest{
 				GithubIDs: []string{"id1"},
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
@@ -186,7 +185,7 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 	}{
 		{
 			name: "success with githubIDs",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				GithubIDs: []string{"id1", "id2"},
 				TagID:     "1",
 			},
@@ -195,18 +194,13 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 					GetTag(gomock.Any(), "test-user-id", "1").
 					Return(db.Tag{ID: "1", Name: "test"}, nil)
 				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "id1").
-					Return(db.Notification{GithubID: "id1"}, nil)
-				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "id2").
-					Return(db.Notification{GithubID: "id2"}, nil)
-				mockSvc.EXPECT().
-					BulkAssignTag(gomock.Any(), "test-user-id", gomock.Any(), "1").
+					BulkAssignTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{IDs: []string{"id1", "id2"}}, "1").
 					Return(2, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -214,7 +208,7 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 		},
 		{
 			name: "success with query",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				Query: "is:unread",
 				TagID: "1",
 			},
@@ -223,18 +217,13 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 					GetTag(gomock.Any(), "test-user-id", "1").
 					Return(db.Tag{ID: "1", Name: "test"}, nil)
 				mockSvc.EXPECT().
-					ListNotificationsFromQueryString(gomock.Any(), "test-user-id", "is:unread", gomock.Nil(), int32(999999)).
-					Return([]db.Notification{
-						{GithubID: "id1"},
-						{GithubID: "id2"},
-					}, nil)
-				mockSvc.EXPECT().
-					BulkAssignTag(gomock.Any(), "test-user-id", gomock.Any(), "1").
+					BulkAssignTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{Query: "is:unread"}, "1").
 					Return(2, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -242,23 +231,23 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 		},
 		{
 			name:           "missing tagId returns 400",
-			requestBody:    bulkTagNotificationsRequest{TagID: ""},
+			requestBody:    BulkTagNotificationsRequest{TagID: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService, *tagmocks.MockTagService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
 			name:        "tag not found returns 404",
-			requestBody: bulkTagNotificationsRequest{TagID: "999", GithubIDs: []string{"id1"}},
+			requestBody: BulkTagNotificationsRequest{TagID: "999", GithubIDs: []string{"id1"}},
 			setupMock: func(_ *notificationmocks.MockNotificationService, mockTagSvc *tagmocks.MockTagService) {
 				mockTagSvc.EXPECT().
 					GetTag(gomock.Any(), "test-user-id", "999").
-					Return(db.Tag{}, sql.ErrNoRows)
+					Return(db.Tag{}, models.ErrNotFound)
 			},
 			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name: "no notifications found returns 0 count",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				GithubIDs: []string{"not-found"},
 				TagID:     "1",
 			},
@@ -267,12 +256,13 @@ func TestHandler_handleBulkAssignTag(t *testing.T) {
 					GetTag(gomock.Any(), "test-user-id", "1").
 					Return(db.Tag{ID: "1", Name: "test"}, nil)
 				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					BulkAssignTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{IDs: []string{"not-found"}}, "1").
+					Return(0, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 0, response.Count)
@@ -318,24 +308,19 @@ func TestHandler_handleBulkRemoveTag(t *testing.T) {
 	}{
 		{
 			name: "success with githubIDs",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				GithubIDs: []string{"id1", "id2"},
 				TagID:     "1",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "id1").
-					Return(db.Notification{GithubID: "id1"}, nil)
-				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "id2").
-					Return(db.Notification{GithubID: "id2"}, nil)
-				mockSvc.EXPECT().
-					BulkRemoveTag(gomock.Any(), "test-user-id", gomock.Any(), "1").
+					BulkRemoveTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{IDs: []string{"id1", "id2"}}, "1").
 					Return(2, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -343,24 +328,19 @@ func TestHandler_handleBulkRemoveTag(t *testing.T) {
 		},
 		{
 			name: "success with query",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				Query: "is:unread",
 				TagID: "1",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
-					ListNotificationsFromQueryString(gomock.Any(), "test-user-id", "is:unread", gomock.Nil(), int32(999999)).
-					Return([]db.Notification{
-						{GithubID: "id1"},
-						{GithubID: "id2"},
-					}, nil)
-				mockSvc.EXPECT().
-					BulkRemoveTag(gomock.Any(), "test-user-id", gomock.Any(), "1").
+					BulkRemoveTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{Query: "is:unread"}, "1").
 					Return(2, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 2, response.Count)
@@ -368,24 +348,38 @@ func TestHandler_handleBulkRemoveTag(t *testing.T) {
 		},
 		{
 			name:           "missing tagId returns 400",
-			requestBody:    bulkTagNotificationsRequest{TagID: ""},
+			requestBody:    BulkTagNotificationsRequest{TagID: ""},
 			setupMock:      func(*notificationmocks.MockNotificationService) {},
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
+			name:        "listing the query fails returns 500",
+			requestBody: BulkTagNotificationsRequest{Query: "is:unread", TagID: "1"},
+			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
+				mockSvc.EXPECT().
+					BulkRemoveTag(gomock.Any(), "test-user-id", gomock.Any(), "1").
+					Return(0, errors.Join(notification.ErrFailedToListNotifications, errors.New("disk")))
+			},
+			expectedStatus: http.StatusInternalServerError,
+			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
+				require.Contains(t, w.Body.String(), "failed to list notifications")
+			},
+		},
+		{
 			name: "no notifications found returns 0 count",
-			requestBody: bulkTagNotificationsRequest{
+			requestBody: BulkTagNotificationsRequest{
 				GithubIDs: []string{"not-found"},
 				TagID:     "1",
 			},
 			setupMock: func(mockSvc *notificationmocks.MockNotificationService) {
 				mockSvc.EXPECT().
-					GetByGithubID(gomock.Any(), "test-user-id", "not-found").
-					Return(db.Notification{}, sql.ErrNoRows)
+					BulkRemoveTag(gomock.Any(), "test-user-id",
+						models.BulkOperationTarget{IDs: []string{"not-found"}}, "1").
+					Return(0, nil)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: func(t *testing.T, w *httptest.ResponseRecorder) {
-				var response bulkNotificationsResponse
+				var response BulkNotificationsResponse
 				err := json.Unmarshal(w.Body.Bytes(), &response)
 				require.NoError(t, err)
 				require.Equal(t, 0, response.Count)
@@ -449,7 +443,7 @@ func TestHandler_handleBulkOperation_PassesRepositoryIDs(t *testing.T) {
 	req := createRequest(
 		http.MethodPost,
 		"/notifications/bulk/archive",
-		bulkMarkNotificationsRequest{
+		BulkNotificationsRequest{
 			Query:         "in:inbox",
 			RepositoryIDs: []int64{3, 0, 4, 3}, // normalized to [3, 4], matching the list endpoint
 		},
@@ -460,7 +454,7 @@ func TestHandler_handleBulkOperation_PassesRepositoryIDs(t *testing.T) {
 	handler.handleBulkArchiveNotifications(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
-	var response bulkNotificationsResponse
+	var response BulkNotificationsResponse
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 	require.Equal(t, 12, response.Count)
 }

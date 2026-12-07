@@ -15,11 +15,17 @@
 
 import octicons from "@primer/octicons";
 import { formatSubjectTypeLabel } from "./notificationHelpers";
+import {
+	getPullRequestStatus,
+	getSubjectStatus,
+	type PullRequestStatus,
+} from "./notificationSubjectStatus";
 
 export interface NotificationIconConfig {
 	path: string;
 	colorClass: string;
 	label: string;
+	pullRequestStatus?: PullRequestStatus;
 }
 
 // Helper to get the SVG paths from an octicon (returns the full path HTML)
@@ -58,14 +64,7 @@ export function getNotificationIcon(
 ): NotificationIconConfig {
 	const normalizedType = subjectType.toLowerCase().replace(/[-_\s]/g, "");
 
-	// Parse subject metadata to check state and merged status
-	// Prefer extracted fields (subjectState, subjectMerged, subjectDraft) over parsing from subjectRaw.
-	// The list API omits subjectRaw for payload-size reasons, so extracted fields are the only
-	// signal available for list rows — without this fallback, draft PRs render as open PRs.
-	const subject = parseSubjectMetadata(subjectRaw);
-	const state = subjectState ?? subject?.state;
-	const merged = subjectMerged ?? subject?.merged;
-	const draft = subjectDraft ?? subject?.draft;
+	const subject = getSubjectStatus(subjectRaw, subjectState, subjectMerged, subjectDraft);
 
 	// Helper to get color class based on read status
 	// In light mode, keep same color for read/unread (no opacity changes)
@@ -85,59 +84,19 @@ export function getNotificationIcon(
 		return fullColor;
 	};
 
-	// Pull Request
-	// Logic: Open -> green PR icon, Closed and not merged -> red closed PR icon, Merged -> purple merge icon
 	if (normalizedType === "pullrequest" || normalizedType === "pr") {
-		// Merged PR (regardless of state)
-		if (merged === true) {
-			return {
-				path: getIconPath("git-merge"),
-				colorClass: getColorClass(
-					"text-purple-500 dark:text-purple-400",
-					"text-purple-400/60 dark:text-purple-400/50"
-				),
-				label: "Merged PR",
-			};
-		}
-
-		// Closed and not merged -> red closed PR icon
-		if (state === "closed" && merged === false) {
-			return {
-				path: getIconPath("git-pull-request-closed"),
-				colorClass: getColorClass(
-					"text-red-500 dark:text-red-400",
-					"text-red-400/60 dark:text-red-400/50"
-				),
-				label: "Closed PR",
-			};
-		}
-
-		// Draft PR (gray)
-		if (draft) {
-			return {
-				path: getIconPath("git-pull-request-draft"),
-				colorClass: getColorClass(
-					"text-gray-500 dark:text-gray-400",
-					"text-gray-400/60 dark:text-gray-400/50"
-				),
-				label: "Draft PR",
-			};
-		}
-
-		// Default: Open PR (green)
+		const pullRequestStatus = getPullRequestStatus(subject);
 		return {
-			path: getIconPath("git-pull-request"),
-			colorClass: getColorClass(
-				"text-green-500 dark:text-green-400",
-				"text-green-400/60 dark:text-green-400/50"
-			),
-			label: "Open PR",
+			path: getIconPath(pullRequestStatus.iconName),
+			colorClass: pullRequestStatus.colorClass,
+			label: "Pull Request",
+			pullRequestStatus,
 		};
 	}
 
 	// Issue
 	if (normalizedType === "issue") {
-		if (state === "closed") {
+		if (subject.state === "closed") {
 			return {
 				path: getIconPath("issue-closed"),
 				colorClass: getColorClass(
@@ -266,22 +225,6 @@ export function getNotificationIcon(
 		colorClass: "text-gray-500 dark:text-gray-400",
 		label: "Notification",
 	};
-}
-
-/**
- * Parse subject metadata from raw data
- */
-function parseSubjectMetadata(
-	raw: unknown
-): { state?: string; merged?: boolean; draft?: boolean } | null {
-	if (!raw || typeof raw !== "object") return null;
-	const data = raw as Record<string, unknown>;
-
-	const state = typeof data.state === "string" ? data.state : undefined;
-	const merged = typeof data.merged === "boolean" ? data.merged : undefined;
-	const draft = typeof data.draft === "boolean" ? data.draft : undefined;
-
-	return { state, merged, draft };
 }
 
 /**

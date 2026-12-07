@@ -127,8 +127,8 @@ export function createViewActionController(
 		keyboardStore.focusAt(index);
 	}
 
-	async function refresh(): Promise<void> {
-		return sharedHelpers.refresh();
+	async function refresh(options?: Parameters<SharedHelpers["refresh"]>[0]): Promise<void> {
+		return options ? sharedHelpers.refresh(options) : sharedHelpers.refresh();
 	}
 
 	async function refreshViewCounts(): Promise<void> {

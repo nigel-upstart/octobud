@@ -16,6 +16,14 @@ Octobud comes with several default views:
 - **Archived** - Archived notifications
 - **Everything** - Everything, including muted notifications
 
+Active snoozes are hidden from Inbox. In feeds that include them, like Everything,
+they move to the bottom. When a snooze expires, the notification returns to the
+normal feed order using its wake-up time.
+
+The snooze menu defaults to **1 hour**, **4 hours**, and **Tomorrow (8 AM local
+time)**. Change the three shortcuts in **Settings → Preferences**. **Custom date**
+is always available.
+
 ### Create a View from the Search Bar
 
 The easiest way to create a view:

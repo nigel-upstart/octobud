@@ -15,7 +15,7 @@
 
 import type { UndoableActionType } from "./types";
 import { archiveIconPaths, unarchiveIconPath } from "$lib/utils/archiveIcons";
-import { bellOffIconPath, bellOnIconPath } from "$lib/utils/muteIcons";
+import { bellOnIconPath, muteIconColorClass, muteIconPath } from "$lib/utils/muteIcons";
 import { mailOpenIcon, mailClosedIcon } from "$lib/utils/notificationHelpers";
 
 export interface ActionIconConfig {
@@ -23,6 +23,7 @@ export interface ActionIconConfig {
 	viewBox: string;
 	useStroke: boolean;
 	strokeWidth?: string;
+	colorClass?: string;
 	fillRule?: "evenodd" | "nonzero";
 	clipRule?: "evenodd" | "nonzero";
 }
@@ -59,7 +60,8 @@ export function getActionIconConfig(actionType: UndoableActionType): ActionIconC
 			};
 		case "mute":
 			return {
-				paths: [bellOffIconPath],
+				paths: [muteIconPath],
+				colorClass: muteIconColorClass,
 				viewBox: "0 0 24 24",
 				useStroke: true,
 				strokeWidth: "1.5",

@@ -20,10 +20,6 @@ jobs:
         with:
           go-version: '1.26'
 
-      - name: Install Go tools
-        working-directory: ./backend
-        run: make install-tools
-
       - name: Check formatting
         working-directory: ./backend
         run: |
@@ -83,6 +79,28 @@ jobs:
         env:
           CGO_ENABLED: 1
         run: go test -tags=test,integration -v ./integration/...
+
+  tui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache-dependency-path: |
+            clients/tui/go.sum
+            clients/tui/tools/go.sum
+            tools/strictvet/go.sum
+
+      # gofmt -s, go vet and strictvet on non-test code.
+      - name: Lint
+        run: make lint-tui
+
+      - name: Run tests
+        working-directory: ./clients/tui
+        run: go test -race ./...
 
   frontend-format:
     runs-on: ubuntu-latest

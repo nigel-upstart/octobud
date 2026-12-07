@@ -38,6 +38,17 @@ func NewHandler(logger *zap.Logger, broadcaster *Broadcaster) *Handler {
 	}
 }
 
+// ConnectedEvent is the data of the "connected" event sent when a client subscribes.
+type ConnectedEvent struct {
+	Message string `json:"message"`
+}
+
+// PingEvent is the data of the periodic "ping" keepalive event.
+type PingEvent struct {
+	// Timestamp is the server time in Unix seconds.
+	Timestamp int64 `json:"timestamp"`
+}
+
 // Register registers navigation routes on the provided router.
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/navigation-events", h.handleSSE)
@@ -61,8 +72,8 @@ func (h *Handler) handleSSE(w http.ResponseWriter, r *http.Request) {
 	defer h.broadcaster.Unsubscribe(eventCh)
 
 	// Send initial connection message
-	err := h.sendEvent(w, "connected", map[string]interface{}{
-		"message": "Connected to navigation events",
+	err := h.sendEvent(w, "connected", ConnectedEvent{
+		Message: "Connected to navigation events",
 	})
 	if err != nil {
 		h.logger.Error("Failed to send initial connected event", zap.Error(err))
@@ -88,7 +99,7 @@ func (h *Handler) handleSSE(w http.ResponseWriter, r *http.Request) {
 			default:
 			}
 
-			err := h.sendEvent(w, "navigate", event)
+			err = h.sendEvent(w, "navigate", event)
 			if err != nil {
 				h.logger.Error(
 					"Failed to send navigation event",
@@ -116,8 +127,8 @@ func (h *Handler) handleSSE(w http.ResponseWriter, r *http.Request) {
 			default:
 			}
 
-			err := h.sendEvent(w, "ping", map[string]interface{}{
-				"timestamp": time.Now().Unix(),
+			err = h.sendEvent(w, "ping", PingEvent{
+				Timestamp: time.Now().Unix(),
 			})
 			if err != nil {
 				h.logger.Warn("Failed to send keepalive ping", zap.Error(err))

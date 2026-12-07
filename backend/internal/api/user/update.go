@@ -62,7 +62,7 @@ func (h *Handler) HandleUpdateUpdateSettings(w http.ResponseWriter, r *http.Requ
 	}
 
 	var req UpdateSettingsRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err = json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.logger.Debug("failed to decode update settings request", zap.Error(err))
 		helpers.WriteError(w, http.StatusBadRequest, "Invalid request body")
 		return
@@ -97,7 +97,7 @@ func (h *Handler) HandleUpdateUpdateSettings(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Save updated settings
-	if err := h.authSvc.UpdateUserUpdateSettings(ctx, currentSettings); err != nil {
+	if err = h.authSvc.UpdateUserUpdateSettings(ctx, currentSettings); err != nil {
 		h.logger.Error("failed to update update settings", zap.Error(err))
 		helpers.WriteError(w, http.StatusInternalServerError, "Failed to update settings")
 		return
@@ -185,7 +185,7 @@ func (h *Handler) HandleCheckForUpdates(w http.ResponseWriter, r *http.Request) 
 	if info == nil {
 		// Update last checked time
 		settings.LastCheckedAt = time.Now().Format(time.RFC3339)
-		if err := h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
+		if err = h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
 			h.logger.Warn("failed to update last checked time", zap.Error(err))
 		}
 
@@ -198,7 +198,7 @@ func (h *Handler) HandleCheckForUpdates(w http.ResponseWriter, r *http.Request) 
 
 	// Update last checked time
 	settings.LastCheckedAt = time.Now().Format(time.RFC3339)
-	if err := h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
+	if err = h.authSvc.UpdateUserUpdateSettings(ctx, settings); err != nil {
 		h.logger.Warn("failed to update last checked time", zap.Error(err))
 	}
 
