@@ -292,7 +292,11 @@ func (m *model) previewLines() []string {
 	)
 	if n.Type == typePullRequest {
 		add(m.reviewerLine(n), lipgloss.NewStyle())
-		add(m.checkLine(n), lipgloss.NewStyle())
+		checks := m.checkLine(n)
+		if n.MergeConflict {
+			checks += " · " + m.styles.failure.Bold(true).Render("Merge conflicts need resolution")
+		}
+		add(checks, lipgloss.NewStyle())
 	}
 	author := ""
 	if n.Author != "" {

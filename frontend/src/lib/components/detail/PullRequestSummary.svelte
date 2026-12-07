@@ -15,6 +15,7 @@
 	let activeId: string | undefined;
 	let checks: CheckSummary | undefined;
 	let comments: CommentSummary | undefined;
+	let hasMergeConflicts = false;
 	let controller: AbortController | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	$: sortedReviewers = [...reviewers].sort((a, b) => a.login.localeCompare(b.login));
@@ -27,6 +28,7 @@
 		activeId = id;
 		checks = undefined;
 		comments = undefined;
+		hasMergeConflicts = false;
 		if (!id) return;
 		controller = new AbortController();
 		void refresh(id, controller.signal);
@@ -37,11 +39,16 @@
 		try {
 			const result = await refreshPullRequestLifecycles([id], signal);
 			if (signal.aborted) return;
-			checks = result.statuses[id]?.checks;
-			comments = result.statuses[id]?.comments;
+			const status = result.statuses[id];
+			checks = status?.checks;
+			comments = status?.comments;
+			hasMergeConflicts = status?.hasMergeConflicts ?? false;
 			if (result.retryAfterMs) delay = Math.max(2_000, result.retryAfterMs);
 		} catch {
-			if (!signal.aborted) checks = undefined;
+			if (!signal.aborted) {
+				checks = undefined;
+				hasMergeConflicts = false;
+			}
 		}
 		if (!signal.aborted) timer = setTimeout(() => void refresh(id, signal), delay);
 	}
@@ -97,5 +104,9 @@
 				title="GitHub omitted or paginated some checks; these counts cover only the observed checks."
 				>Partial counts</span
 			>{/if}
+		{#if hasMergeConflicts}
+			<span class="font-medium text-red-700 dark:text-red-300">Merge conflicts need resolution</span
+			>
+		{/if}
 	</div>
 </div>

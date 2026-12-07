@@ -61,7 +61,7 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 			variables[number] = refs[i].Number
 			declarations = append(declarations, "$"+number+": Int!")
 			fmt.Fprintf(&fields, ` p%d: pullRequest(number:$%s) {
-				state isDraft
+				state isDraft mergeable
 				commits(last:1) {
 					nodes {
 						commit {
@@ -127,9 +127,10 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 
 	var response struct {
 		Data map[string]map[string]*struct {
-			State   string `json:"state"`
-			Draft   *bool  `json:"isDraft"`
-			Commits struct {
+			State     string `json:"state"`
+			Draft     *bool  `json:"isDraft"`
+			Mergeable string `json:"mergeable"`
+			Commits   struct {
 				Nodes []struct {
 					Commit struct {
 						StatusCheckRollup *checkRollup `json:"statusCheckRollup"`
@@ -178,9 +179,10 @@ func (c *clientImpl) FetchPullRequestLifecycles(
 					state = "closed" // Match the REST fields used by views and filters.
 				}
 				status := types.PullRequestLifecycle{
-					State:  state,
-					Merged: pr.State == "MERGED",
-					Draft:  *pr.Draft,
+					State:             state,
+					Merged:            pr.State == "MERGED",
+					Draft:             *pr.Draft,
+					HasMergeConflicts: pr.State == pullRequestOpen && pr.Mergeable == "CONFLICTING",
 				}
 				if len(pr.Commits.Nodes) == 1 {
 					if rollup := pr.Commits.Nodes[0].Commit.StatusCheckRollup; rollup != nil {

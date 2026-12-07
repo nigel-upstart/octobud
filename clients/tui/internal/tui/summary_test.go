@@ -33,6 +33,7 @@ func TestPreviewSummary(t *testing.T) {
 	for _, text := range []string{"Reviewers:", "@zoe ✓ approved", "@alex ✗ changes requested", "@sam ○ awaiting response", "@cam ◇ commented", "7 comments / 2 unresolved", "Checks: 4/10 passed · 2 running · 3 failed · 1 waiting"} {
 		require.Contains(t, body, text)
 	}
+	require.NotContains(t, body, "Merge conflicts need resolution")
 	n.Checks = &checkSummary{Failed: 3, Total: 3}
 	require.Equal(t, "Checks: 3 failed", ansi.Strip(m.checkLine(n)))
 	n.Checks = &checkSummary{Partial: true}
@@ -51,6 +52,18 @@ func TestPreviewSummary(t *testing.T) {
 		),
 		"1 comments / 1 unresolved (partial)",
 	)
+}
+
+func TestPreviewMergeConflicts(t *testing.T) {
+	m := newModel(t.Context(), nil, nil)
+	m.width, m.height, m.previewFocus = 80, 24, true
+	n := notification{GitHubID: "1", Type: typePullRequest}
+	m.page.Items = []notification{n}
+	m.detail = n
+	n.MergeConflict = true
+	m.Update(statusesMsg{seq: m.listSeq, items: []notification{n}})
+	body := strings.Join(strings.Fields(ansi.Strip(m.View().Content)), " ")
+	require.Contains(t, body, "Checks: unknown · Merge conflicts need resolution")
 }
 
 func TestUnresolvedThreadsAreBold(t *testing.T) {

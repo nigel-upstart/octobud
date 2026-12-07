@@ -357,6 +357,7 @@ func (m *model) applyDetail(msg detailMsg) {
 		n := m.selected()
 		m.detail.State, m.detail.Merged, m.detail.Draft = n.State, n.Merged, n.Draft
 		m.detail.ChecksState, m.detail.Checks, m.detail.Comments = n.ChecksState, n.Checks, n.Comments
+		m.detail.MergeConflict = n.MergeConflict
 	}
 }
 
@@ -418,6 +419,7 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 				n := m.selected()
 				m.detail.State, m.detail.Merged, m.detail.Draft = n.State, n.Merged, n.Draft
 				m.detail.ChecksState, m.detail.Checks, m.detail.Comments = n.ChecksState, n.Checks, n.Comments
+				m.detail.MergeConflict = n.MergeConflict
 			}
 		}
 	case detailMsg:

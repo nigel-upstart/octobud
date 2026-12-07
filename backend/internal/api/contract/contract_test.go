@@ -349,7 +349,7 @@ func TestPullRequestLifecycleContract(t *testing.T) {
 	ref := types.PullRequestRef{Owner: "octo", Repo: "hello", Number: 7}
 	s.gh.EXPECT().FetchPullRequestLifecycles(gomock.Any(), []types.PullRequestRef{ref}).
 		Return(map[types.PullRequestRef]types.PullRequestLifecycle{ref: {
-			State: "open", ChecksState: "failure",
+			State: "open", ChecksState: "failure", HasMergeConflicts: true,
 			Checks:   &types.CheckSummary{Passed: 3, Failed: 1, Total: 4},
 			Comments: &types.CommentSummary{Total: 2, Unresolved: 1},
 		}}, nil)
@@ -358,7 +358,7 @@ func TestPullRequestLifecycleContract(t *testing.T) {
 		map[string]any{"githubIds": []string{prID, issueID}}, http.StatusOK)
 	require.JSONEq(t, `{"statuses":{"thread-1":{"state":"open","merged":false,"draft":false,
 		"checksState":"failure","checks":{"passed":3,"running":0,"failed":1,"waiting":0,"total":4},
-		"comments":{"total":2,"unresolved":1}}}}`, string(body))
+		"comments":{"total":2,"unresolved":1},"hasMergeConflicts":true}}}`, string(body))
 	s.call(t, http.MethodPost, "/api/notifications/pull-request-lifecycle", nil,
 		map[string]any{"githubIds": []string{}}, http.StatusBadRequest)
 }

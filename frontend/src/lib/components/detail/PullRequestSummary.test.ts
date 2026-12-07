@@ -36,9 +36,21 @@ describe("PullRequestSummary", () => {
 		expect(screen.getByText("3 failed")).toBeInTheDocument();
 		expect(screen.queryByText(/waiting$/)).not.toBeInTheDocument();
 		expect(screen.getByText("6 comments / 2 unresolved")).toBeInTheDocument();
+		expect(screen.queryByText("Merge conflicts need resolution")).not.toBeInTheDocument();
 		view.unmount();
 	});
-	it("doesn't let a late response replace the next PR's checks", async () => {
+	it("shows confirmed conflicts after Checks even without check counts", async () => {
+		request.mockResolvedValue({
+			statuses: { "1": { state: "open", merged: false, draft: false, hasMergeConflicts: true } },
+		});
+		const view = render(PullRequestSummary, { githubId: "1" });
+		const warning = await screen.findByText("Merge conflicts need resolution");
+		expect(warning.parentElement).toHaveTextContent(
+			/Checks:\s*Unknown\s*Merge conflicts need resolution/
+		);
+		view.unmount();
+	});
+	it("doesn't let a late response replace the next PR's checks or conflict status", async () => {
 		let resolve!: (v: Awaited<ReturnType<typeof refreshPullRequestLifecycles>>) => void;
 		request.mockImplementationOnce(
 			() =>
@@ -69,12 +81,14 @@ describe("PullRequestSummary", () => {
 					state: "open",
 					merged: false,
 					draft: false,
+					hasMergeConflicts: true,
 					checks: { passed: 8, running: 0, failed: 0, waiting: 0, total: 8 },
 				},
 			},
 		});
 		await Promise.resolve();
 		expect(screen.queryByText("8/8 passed")).not.toBeInTheDocument();
+		expect(screen.queryByText("Merge conflicts need resolution")).not.toBeInTheDocument();
 		expect(request.mock.calls[0][1].aborted).toBe(true);
 		view.unmount();
 	});
