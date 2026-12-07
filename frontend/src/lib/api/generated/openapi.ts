@@ -1823,6 +1823,7 @@ export interface components {
 			checksState?: string;
 			comments?: components["schemas"]["TypesCommentSummary"];
 			draft: boolean;
+			hasMergeConflicts?: boolean;
 			merged: boolean;
 			state: string;
 		};

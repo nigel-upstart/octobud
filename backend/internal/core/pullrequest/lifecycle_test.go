@@ -381,6 +381,31 @@ func TestLifecycleRefreshDoesNotOverlap(t *testing.T) {
 	require.Equal(t, 1, github.callCount())
 }
 
+func TestLifecycleMergeConflictsCachedWithoutWrite(t *testing.T) {
+	s, store, github, c := newLifecycleTest(pullRequestNotification("11", "42"))
+	conflicting := types.PullRequestLifecycle{State: "open", HasMergeConflicts: true}
+	github.returns(map[types.PullRequestRef]types.PullRequestLifecycle{ref42: conflicting}, nil)
+	changes := &changetest.Recorder{}
+	s.WithChanges(changes)
+
+	for range 2 {
+		got, err := s.Refresh(t.Context(), "user", []string{"11"})
+		require.NoError(t, err)
+		require.Equal(t, conflicting, got.Statuses["11"])
+		require.False(t, got.Changed)
+	}
+	require.Equal(t, 1, github.callCount(), "the second refresh uses the cache")
+
+	c.advance(lifecycleFreshFor)
+	github.returns(nil, nil)
+	got, err := s.Refresh(t.Context(), "user", []string{"11"})
+	require.NoError(t, err)
+	require.Equal(t, types.PullRequestLifecycle{State: "open"}, got.Statuses["11"],
+		"the expired conflict warning goes away even if GitHub omits the PR")
+	require.Empty(t, store.updated(), "merge conflicts aren't persisted")
+	require.Zero(t, changes.Count(), "nothing saved, nothing published")
+}
+
 // Many concurrent callers (run with -race): GitHub is asked once, every
 // caller gets a result, and exactly one reports the change.
 func TestLifecycleRefreshConcurrentCallers(t *testing.T) {

@@ -50,4 +50,6 @@ type PullRequestLifecycle struct {
 	ChecksState string          `json:"checksState,omitempty"`
 	Checks      *CheckSummary   `json:"checks,omitempty"`
 	Comments    *CommentSummary `json:"comments,omitempty"`
+	// HasMergeConflicts is set only when GitHub confirms conflicts on an open PR.
+	HasMergeConflicts bool `json:"hasMergeConflicts,omitempty"`
 }

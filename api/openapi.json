@@ -1661,6 +1661,9 @@
           "draft": {
             "type": "boolean"
           },
+          "hasMergeConflicts": {
+            "type": "boolean"
+          },
           "merged": {
             "type": "boolean"
           },

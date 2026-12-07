@@ -208,12 +208,13 @@ type TypesCommentSummary struct {
 
 // TypesPullRequestLifecycle defines model for TypesPullRequestLifecycle.
 type TypesPullRequestLifecycle struct {
-	Checks      *TypesCheckSummary   `json:"checks,omitempty"`
-	ChecksState *string              `json:"checksState,omitempty"`
-	Comments    *TypesCommentSummary `json:"comments,omitempty"`
-	Draft       bool                 `json:"draft"`
-	Merged      bool                 `json:"merged"`
-	State       string               `json:"state"`
+	Checks            *TypesCheckSummary   `json:"checks,omitempty"`
+	ChecksState       *string              `json:"checksState,omitempty"`
+	Comments          *TypesCommentSummary `json:"comments,omitempty"`
+	Draft             bool                 `json:"draft"`
+	HasMergeConflicts *bool                `json:"hasMergeConflicts,omitempty"`
+	Merged            bool                 `json:"merged"`
+	State             string               `json:"state"`
 }
 
 // ViewsCreateViewRequest defines model for ViewsCreateViewRequest.

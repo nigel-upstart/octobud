@@ -89,7 +89,7 @@ func TestStatusEnrichment(t *testing.T) {
 			}
 			_, _ = w.Write(
 				[]byte(
-					`{"statuses":{"1":{"state":"open","draft":false,"merged":false,"checksState":"FAILURE","checks":{"passed":2,"running":2,"failed":3,"waiting":1,"total":8},"comments":{"total":4,"unresolved":2}}}}`,
+					`{"statuses":{"1":{"state":"open","draft":false,"merged":false,"checksState":"FAILURE","hasMergeConflicts":true,"checks":{"passed":2,"running":2,"failed":3,"waiting":1,"total":8},"comments":{"total":4,"unresolved":2}}}}`,
 				),
 			)
 		}))
@@ -110,6 +110,7 @@ func TestStatusEnrichment(t *testing.T) {
 			require.Empty(t, items[0].ChecksState)
 			require.Nil(t, items[0].Checks, "unavailable checks stay unknown")
 		}
+		require.Equal(t, available, items[0].MergeConflict)
 		require.Equal(t, statusUnknown, items[1].statusKind())
 	}
 }

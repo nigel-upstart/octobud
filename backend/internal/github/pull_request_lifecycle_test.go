@@ -75,13 +75,42 @@ func TestFetchPullRequestCheckRollup(t *testing.T) {
 	}
 }
 
+func TestFetchPullRequestMergeConflicts(t *testing.T) {
+	for _, tc := range []struct {
+		name, state, mergeable string
+		want                   bool
+	}{
+		{"conflicting", "OPEN", `"CONFLICTING"`, true},
+		{"mergeable", "OPEN", `"MERGEABLE"`, false},
+		{"unknown", "OPEN", `"UNKNOWN"`, false},
+		{"unavailable", "OPEN", "null", false},
+		{"closed", "CLOSED", `"CONFLICTING"`, false},
+		{"merged", "MERGED", `"CONFLICTING"`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &clientImpl{httpClient: &http.Client{
+				Transport: lifecycleTransport(func(r *http.Request) (*http.Response, error) {
+					payload := `{"data":{"r0":{"p0":{"state":"` + tc.state +
+						`","isDraft":false,"mergeable":` + tc.mergeable + `}}}}`
+					return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(payload))}, nil
+				}),
+			}}
+			ref := types.PullRequestRef{Owner: "owner", Repo: "repo", Number: 1}
+			result, err := c.FetchPullRequestLifecycles(t.Context(), []types.PullRequestRef{ref})
+			require.NoError(t, err)
+			require.Contains(t, result, ref)
+			require.Equal(t, tc.want, result[ref].HasMergeConflicts)
+		})
+	}
+}
+
 // Verify the generated batch's nesting, not just the response from a mock that
 // would accept malformed GraphQL. These fields must be PR siblings, not commits fields.
 func assertLifecycleQueryNesting(t *testing.T, query string) {
 	t.Helper()
 	depth, fields := 0, 0
 	for i, char := range query {
-		for _, field := range []string{"commits(last:1)", "comments {", "reviewThreads(first:100)"} {
+		for _, field := range []string{"mergeable", "commits(last:1)", "comments {", "reviewThreads(first:100)"} {
 			if strings.HasPrefix(query[i:], field) {
 				require.Equal(t, 3, depth, "%s must be directly inside pullRequest", field)
 				fields++
@@ -96,7 +125,7 @@ func assertLifecycleQueryNesting(t *testing.T, query string) {
 		}
 	}
 	require.Zero(t, depth, "GraphQL query has unclosed selections")
-	require.Equal(t, 3*strings.Count(query, ": pullRequest("), fields)
+	require.Equal(t, 4*strings.Count(query, ": pullRequest("), fields)
 }
 
 func TestFetchPullRequestLifecyclesKeepsPartialResults(t *testing.T) {

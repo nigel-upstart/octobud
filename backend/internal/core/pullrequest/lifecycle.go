@@ -70,11 +70,10 @@ type lifecycleKey struct {
 	githubID string
 }
 
-// LifecycleService refreshes the status (open, merged, draft, checks,
-// comments) of the pull requests behind notifications. It is shared by every
-// client and tab: one refresh runs at a time, GitHub is asked at most once per
-// lifecycleMinGap, and each status is rechecked at most once per
-// lifecycleFreshFor, so a scroll storm can't run overlapping GitHub queries.
+// LifecycleService refreshes PR status and preview metadata for notifications.
+// It is shared by every client and tab: one refresh runs at a time, GitHub is
+// asked at most once per lifecycleMinGap, and each status is rechecked at most
+// once per lifecycleFreshFor, so scrolling can't run overlapping GitHub queries.
 type LifecycleService struct {
 	store   NotificationStore
 	github  LifecycleFetcher
@@ -89,6 +88,7 @@ type LifecycleService struct {
 	checkStates      map[lifecycleKey]string
 	checkSummaries   map[lifecycleKey]*types.CheckSummary
 	commentSummaries map[lifecycleKey]*types.CommentSummary
+	mergeConflicts   map[lifecycleKey]bool
 	nextRequest      time.Time
 }
 
@@ -112,6 +112,7 @@ func NewLifecycleService(
 		checkStates:      make(map[lifecycleKey]string),
 		checkSummaries:   make(map[lifecycleKey]*types.CheckSummary),
 		commentSummaries: make(map[lifecycleKey]*types.CommentSummary),
+		mergeConflicts:   make(map[lifecycleKey]bool),
 	}
 }
 
@@ -155,6 +156,7 @@ func (s *LifecycleService) Refresh(
 			delete(s.checkStates, key)
 			delete(s.checkSummaries, key)
 			delete(s.commentSummaries, key)
+			delete(s.mergeConflicts, key)
 		}
 	}
 
@@ -184,6 +186,7 @@ func (s *LifecycleService) Refresh(
 				cached.ChecksState = s.checkStates[key]
 				cached.Checks = s.checkSummaries[key]
 				cached.Comments = s.commentSummaries[key]
+				cached.HasMergeConflicts = cached.State == "open" && s.mergeConflicts[key]
 				result.Statuses[id] = cached
 			}
 			continue
@@ -223,11 +226,9 @@ func (s *LifecycleService) Refresh(
 		key := lifecycleKey{userID: userID, githubID: previous.GithubID}
 		if found {
 			cached, complete := storedLifecycle(previous)
-			// Check rollups are short-lived response metadata, not persisted lifecycle fields.
-			cached.ChecksState = fresh.ChecksState
-			cached.Checks = fresh.Checks
-			cached.Comments = fresh.Comments
-			if !complete || cached != fresh {
+			// Only the lifecycle fields are persisted, not the short-lived response metadata.
+			if !complete || cached.State != fresh.State ||
+				cached.Merged != fresh.Merged || cached.Draft != fresh.Draft {
 				updated, updateErr := s.store.UpdatePullRequestLifecycle(
 					ctx,
 					previous,
@@ -251,6 +252,7 @@ func (s *LifecycleService) Refresh(
 				s.checkStates[key] = fresh.ChecksState
 				s.checkSummaries[key] = fresh.Checks
 				s.commentSummaries[key] = fresh.Comments
+				s.mergeConflicts[key] = fresh.HasMergeConflicts
 			}
 		}
 	}

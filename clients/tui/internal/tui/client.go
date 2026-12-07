@@ -73,6 +73,7 @@ type notification struct {
 	Starred       bool
 	Archived      bool
 	Muted         bool
+	MergeConflict bool
 	ChecksState   string
 	Checks        *checkSummary
 	Comments      *commentSummary
@@ -365,6 +366,7 @@ func (c *client) enrichStatuses(ctx context.Context, items []notification) {
 	for i := range items {
 		if status, ok := statuses[items[i].GitHubID]; ok {
 			items[i].State, items[i].Merged, items[i].Draft = status.State, status.Merged, status.Draft
+			items[i].MergeConflict = value(status.HasMergeConflicts)
 			items[i].ChecksState = value(status.ChecksState)
 			items[i].Checks = fromCheckSummary(status.Checks)
 			items[i].Comments = fromCommentSummary(status.Comments)
