@@ -191,8 +191,11 @@ func TestPatterns(t *testing.T) {
 		pkg  string
 		want bool
 	}{
-		{"internal/api", true}, {"internal/api/views", true}, {"internal/apiary", false},
-		{"internal/github", false}, {"internal/github/types", false},
+		{"internal/api", true},
+		{"internal/api/views", true},
+		{"internal/apiary", false},
+		{"internal/github", false},
+		{"internal/github/types", false},
 	} {
 		if got := matches(
 			tc.pkg,

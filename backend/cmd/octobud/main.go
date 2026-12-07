@@ -108,13 +108,13 @@ func main() {
 	}
 
 	// Create data directory if it doesn't exist
-	if err := os.MkdirAll(*dataDir, 0700); err != nil {
+	if err := os.MkdirAll(*dataDir, 0o700); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)
 	}
 
 	// Set up file logging with rotation
 	logDir := filepath.Join(*dataDir, "logs")
-	if err := os.MkdirAll(logDir, 0700); err != nil {
+	if err := os.MkdirAll(logDir, 0o700); err != nil {
 		log.Fatalf("Failed to create log directory: %v", err)
 	}
 	logPath := filepath.Join(logDir, "octobud.log")

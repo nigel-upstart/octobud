@@ -93,24 +93,38 @@ func TestHandlerPullRequestActionErrors(t *testing.T) {
 		status  int
 		message string
 	}{
-		{"unavailable", pullrequest.ErrActionsUnavailable, http.StatusServiceUnavailable,
-			"GitHub pull request actions unavailable"},
-		{"not found", fmt.Errorf("load: %w", models.ErrNotFound), http.StatusNotFound,
-			"notification not found"},
-		{"not a pull request", pullrequest.ErrNotPullRequest, http.StatusBadRequest,
-			"notification is not a pull request"},
+		{
+			"unavailable", pullrequest.ErrActionsUnavailable, http.StatusServiceUnavailable,
+			"GitHub pull request actions unavailable",
+		},
+		{
+			"not found", fmt.Errorf("load: %w", models.ErrNotFound), http.StatusNotFound,
+			"notification not found",
+		},
+		{
+			"not a pull request", pullrequest.ErrNotPullRequest, http.StatusBadRequest,
+			"notification is not a pull request",
+		},
 		// The service keeps GitHub's message on declined changes.
-		{"already ready",
+		{
+			"already ready",
 			fmt.Errorf("%w: pull request is already ready for review", models.ErrDraftStateUnchanged),
-			http.StatusConflict, "pull request is already ready for review"},
-		{"merge queue", fmt.Errorf("%w: %w", pullrequest.ErrGitHubActionFailed,
-			models.ErrMergeQueueUnavailable),
-			http.StatusConflict, ""},
-		{"GitHub failed", fmt.Errorf("%w: %w", pullrequest.ErrGitHubActionFailed,
-			errors.New("boom")), http.StatusBadGateway,
-			"GitHub could not complete the pull request action"},
-		{"store failed", errors.New("disk"), http.StatusInternalServerError,
-			"failed to load notification"},
+			http.StatusConflict, "pull request is already ready for review",
+		},
+		{
+			"merge queue", fmt.Errorf("%w: %w", pullrequest.ErrGitHubActionFailed,
+				models.ErrMergeQueueUnavailable),
+			http.StatusConflict, "",
+		},
+		{
+			"GitHub failed", fmt.Errorf("%w: %w", pullrequest.ErrGitHubActionFailed,
+				errors.New("boom")), http.StatusBadGateway,
+			"GitHub could not complete the pull request action",
+		},
+		{
+			"store failed", errors.New("disk"), http.StatusInternalServerError,
+			"failed to load notification",
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h, actions := setupPullRequestActions(t)

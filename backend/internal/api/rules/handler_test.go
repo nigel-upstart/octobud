@@ -682,7 +682,6 @@ func TestHandler_handleReorderRules(t *testing.T) {
 					panic("failed to marshal RuleActions in test setup: " + err.Error())
 				}
 				m.EXPECT().ListRules(gomock.Any(), "test-user-id").Return([]db.Rule{
-
 					{
 						ID:           "1",
 						Name:         "Rule 1",

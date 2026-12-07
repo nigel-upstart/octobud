@@ -191,8 +191,10 @@ func TestLifecycleRefreshWithoutGitHub(t *testing.T) {
 
 func TestLifecycleCheckRollupCachedWithoutWrite(t *testing.T) {
 	s, store, github, c := newLifecycleTest(pullRequestNotification("11", "42"))
-	failed := types.PullRequestLifecycle{State: "open", ChecksState: "FAILURE",
-		Checks: &types.CheckSummary{Passed: 2, Failed: 1, Total: 3}}
+	failed := types.PullRequestLifecycle{
+		State: "open", ChecksState: "FAILURE",
+		Checks: &types.CheckSummary{Passed: 2, Failed: 1, Total: 3},
+	}
 	github.returns(map[types.PullRequestRef]types.PullRequestLifecycle{ref42: failed}, nil)
 	changes := &changetest.Recorder{}
 	s.WithChanges(changes)

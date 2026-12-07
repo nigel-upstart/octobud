@@ -143,5 +143,5 @@ func TestLoadOrGenerateKey(t *testing.T) {
 	keyFile := filepath.Join(tmpDir, KeyFileName)
 	info, err := os.Stat(keyFile)
 	require.NoError(t, err)
-	require.Equal(t, os.FileMode(0600), info.Mode().Perm())
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }

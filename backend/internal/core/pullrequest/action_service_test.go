@@ -81,39 +81,53 @@ func TestActionsReportResultsAndRecordConfirmedChanges(t *testing.T) {
 		// saved is the stored state afterwards, or "" when nothing is saved.
 		saved string
 	}{
-		{name: "approve", result: "approved",
+		{
+			name: "approve", result: "approved",
 			run: func(s *ActionService) (string, error) {
 				return s.Approve(context.Background(), "user", "id")
-			}},
-		{name: "auto-merge", merge: models.PullRequestMergeResult{AutoMergeEnabled: true},
+			},
+		},
+		{
+			name: "auto-merge", merge: models.PullRequestMergeResult{AutoMergeEnabled: true},
 			result: "auto_merge_enabled",
 			run: func(s *ActionService) (string, error) {
 				return s.Merge(context.Background(), "user", "id")
-			}},
-		{name: "queued", merge: models.PullRequestMergeResult{Queued: true}, result: "queued",
+			},
+		},
+		{
+			name: "queued", merge: models.PullRequestMergeResult{Queued: true}, result: "queued",
 			run: func(s *ActionService) (string, error) {
 				return s.Merge(context.Background(), "user", "id")
-			}},
-		{name: "already queued", merge: models.PullRequestMergeResult{AlreadyQueued: true},
+			},
+		},
+		{
+			name: "already queued", merge: models.PullRequestMergeResult{AlreadyQueued: true},
 			result: "already_queued",
 			run: func(s *ActionService) (string, error) {
 				return s.Merge(context.Background(), "user", "id")
-			}},
+			},
+		},
 		// Only a synchronous merge is recorded; queued/auto-merge finish later.
-		{name: "merged", merge: models.PullRequestMergeResult{Merged: true}, result: "merged",
+		{
+			name: "merged", merge: models.PullRequestMergeResult{Merged: true}, result: "merged",
 			saved: "closed merged=true draft=true",
 			run: func(s *ActionService) (string, error) {
 				return s.Merge(context.Background(), "user", "id")
-			}},
+			},
+		},
 		// The new draft flag is saved right away for draft: filters.
-		{name: "ready", result: "ready_for_review", saved: "open merged=false draft=false",
+		{
+			name: "ready", result: "ready_for_review", saved: "open merged=false draft=false",
 			run: func(s *ActionService) (string, error) {
 				return s.SetDraft(context.Background(), "user", "id", false)
-			}},
-		{name: "draft", result: "converted_to_draft", saved: "open merged=false draft=true",
+			},
+		},
+		{
+			name: "draft", result: "converted_to_draft", saved: "open merged=false draft=true",
 			run: func(s *ActionService) (string, error) {
 				return s.SetDraft(context.Background(), "user", "id", true)
-			}},
+			},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newFakeStore(actionNotification(tt.name != "ready" && tt.name != "draft"))

@@ -95,18 +95,30 @@ func TestTimelineErrors(t *testing.T) {
 		status  int
 		message string
 	}{
-		{"not found", fmt.Errorf("%w: %w", timeline.ErrLoadNotification, models.ErrNotFound),
-			http.StatusNotFound, "notification not found"},
-		{"load failed", fmt.Errorf("%w: disk", timeline.ErrLoadNotification),
-			http.StatusInternalServerError, "failed to fetch notification"},
-		{"invalid subject", fmt.Errorf("%w: no number", timeline.ErrInvalidSubject),
-			http.StatusBadRequest, "invalid notification subject"},
-		{"no GitHub", timeline.ErrGitHubUnavailable,
-			http.StatusInternalServerError, "GitHub client not configured"},
-		{"forbidden", fmt.Errorf("%w: status 403", timeline.ErrForbidden),
-			http.StatusForbidden, "permission denied to fetch %s"},
-		{"GitHub failed", errors.New("API rate limit exceeded"),
-			http.StatusInternalServerError, "failed to fetch %s"},
+		{
+			"not found", fmt.Errorf("%w: %w", timeline.ErrLoadNotification, models.ErrNotFound),
+			http.StatusNotFound, "notification not found",
+		},
+		{
+			"load failed", fmt.Errorf("%w: disk", timeline.ErrLoadNotification),
+			http.StatusInternalServerError, "failed to fetch notification",
+		},
+		{
+			"invalid subject", fmt.Errorf("%w: no number", timeline.ErrInvalidSubject),
+			http.StatusBadRequest, "invalid notification subject",
+		},
+		{
+			"no GitHub", timeline.ErrGitHubUnavailable,
+			http.StatusInternalServerError, "GitHub client not configured",
+		},
+		{
+			"forbidden", fmt.Errorf("%w: status 403", timeline.ErrForbidden),
+			http.StatusForbidden, "permission denied to fetch %s",
+		},
+		{
+			"GitHub failed", errors.New("API rate limit exceeded"),
+			http.StatusInternalServerError, "failed to fetch %s",
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h, svc := setupTimelineHandler(t)
@@ -140,8 +152,10 @@ func TestHandleGetReviewComments(t *testing.T) {
 		Return(map[string][]models.ReviewComment{"100": {{
 			ID: "1", Body: "parent", Path: "file.go", DiffHunk: "@@", AuthorLogin: "alice",
 			AuthorAvatarURL: "a.png", CreatedAt: &created, HTMLURL: "u1",
-			Replies: []models.ReviewComment{{ID: "2", Body: "reply", Path: "file.go",
-				Outdated: true, AuthorLogin: "bob", HTMLURL: "u2"}},
+			Replies: []models.ReviewComment{{
+				ID: "2", Body: "reply", Path: "file.go",
+				Outdated: true, AuthorLogin: "bob", HTMLURL: "u2",
+			}},
 		}}}, nil)
 	w := getThread(h, (*Handler).handleGetReviewComments, "/notifications/12345/review-comments")
 	require.Equal(t, http.StatusOK, w.Code)
