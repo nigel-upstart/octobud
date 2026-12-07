@@ -20,21 +20,7 @@ jobs:
         with:
           go-version: '1.26'
 
-      - name: Check formatting
-        working-directory: ./backend
-        run: |
-          # Run format to auto-fix any formatting issues
-          make format
-          # Check if any files were modified
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Error: The following files need formatting:"
-            git status --porcelain
-            echo ""
-            echo "Run 'make format' locally to fix these issues."
-            exit 1
-          fi
-
-      - name: Check linting
+      - name: Check formatting and linting
         working-directory: ./backend
         run: make lint
 
@@ -94,7 +80,7 @@ jobs:
             clients/tui/tools/go.sum
             tools/strictvet/go.sum
 
-      # gofmt -s, go vet and strictvet on non-test code.
+      # gofumpt, go vet and strictvet on non-test code.
       - name: Lint
         run: make lint-tui
 

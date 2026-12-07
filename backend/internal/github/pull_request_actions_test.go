@@ -100,21 +100,35 @@ func TestMergeQueuePolicy(t *testing.T) {
 		name, metadata, mutation, response, result string
 		wantError                                  bool
 	}{
-		{"eligible", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
-			"EnqueuePullRequest", `{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"id":"ENTRY"}}}}`, "queued", false},
-		{"already queued", `"isMergeQueueEnabled":true,"isInMergeQueue":true,"mergeStateStatus":"CLEAN"`,
-			"", "", "already_queued", false},
-		{"pending requirements", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
-			"QueueWhenReady", `{"data":{"enablePullRequestAutoMerge":{"pullRequest":{"id":"PR_1"}}}}`, "auto_merge_enabled", false},
-		{"queue rejection", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
-			"EnqueuePullRequest", `{"errors":[{"message":"Head changed"}]}`, "", true},
-		{"unconfirmed entry", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
-			"EnqueuePullRequest", `{"data":{"enqueuePullRequest":null}}`, "", true},
+		{
+			"eligible", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
+			"EnqueuePullRequest", `{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"id":"ENTRY"}}}}`, "queued", false,
+		},
+		{
+			"already queued", `"isMergeQueueEnabled":true,"isInMergeQueue":true,"mergeStateStatus":"CLEAN"`,
+			"", "", "already_queued", false,
+		},
+		{
+			"pending requirements", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
+			"QueueWhenReady", `{"data":{"enablePullRequestAutoMerge":{"pullRequest":{"id":"PR_1"}}}}`, "auto_merge_enabled", false,
+		},
+		{
+			"queue rejection", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
+			"EnqueuePullRequest", `{"errors":[{"message":"Head changed"}]}`, "", true,
+		},
+		{
+			"unconfirmed entry", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"CLEAN"`,
+			"EnqueuePullRequest", `{"data":{"enqueuePullRequest":null}}`, "", true,
+		},
 		{"unknown policy", `"isInMergeQueue":false`, "", "", "", true},
-		{"pending rejected", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
-			"QueueWhenReady", `{"errors":[{"message":"Insufficient permissions"}]}`, "", true},
-		{"pending unconfirmed", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
-			"QueueWhenReady", `{"data":{"enablePullRequestAutoMerge":null}}`, "", true},
+		{
+			"pending rejected", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
+			"QueueWhenReady", `{"errors":[{"message":"Insufficient permissions"}]}`, "", true,
+		},
+		{
+			"pending unconfirmed", `"isMergeQueueEnabled":true,"isInMergeQueue":false,"mergeStateStatus":"BLOCKED"`,
+			"QueueWhenReady", `{"data":{"enablePullRequestAutoMerge":null}}`, "", true,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0

@@ -53,7 +53,6 @@ func (s *Service) calculateViewUnreadCount(
 
 	// Use unified BuildQuery which applies business rules based on query content
 	dbQuery, err := query.BuildQuery(queryStr, 1, 0)
-
 	if err != nil {
 		return 0, errors.Join(ErrFailedToBuildQuery, err)
 	}

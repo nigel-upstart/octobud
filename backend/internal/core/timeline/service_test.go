@@ -168,14 +168,20 @@ func TestReviewComments(t *testing.T) {
 		s, client := newTestService(t)
 		client.EXPECT().FetchPullRequestComments(gomock.Any(), "owner", "repo", 42, 100, 1).
 			Return([]types.PullRequestComment{
-				{ID: 1, PullRequestReviewID: 100, Body: "comment on review 100", Path: "file.go",
+				{
+					ID: 1, PullRequestReviewID: 100, Body: "comment on review 100", Path: "file.go",
 					DiffHunk: "@@ -1,3 +1,3 @@", Position: &pos,
 					User: types.SimpleUser{Login: "alice", AvatarURL: "a.png"}, CreatedAt: &now,
-					HTMLURL: "https://github.com/c/1"},
-				{ID: 2, PullRequestReviewID: 100, Body: "another on review 100", Path: "file2.go",
-					Position: &pos, User: types.SimpleUser{Login: "alice"}, CreatedAt: &now},
-				{ID: 3, PullRequestReviewID: 200, Body: "comment on review 200", Path: "main.go",
-					Position: nil, User: types.SimpleUser{Login: "bob"}, CreatedAt: &now},
+					HTMLURL: "https://github.com/c/1",
+				},
+				{
+					ID: 2, PullRequestReviewID: 100, Body: "another on review 100", Path: "file2.go",
+					Position: &pos, User: types.SimpleUser{Login: "alice"}, CreatedAt: &now,
+				},
+				{
+					ID: 3, PullRequestReviewID: 200, Body: "comment on review 200", Path: "main.go",
+					Position: nil, User: types.SimpleUser{Login: "bob"}, CreatedAt: &now,
+				},
 			}, nil)
 		comments, err := s.ReviewComments(ctx, "user", "pr")
 		require.NoError(t, err)
@@ -195,8 +201,10 @@ func TestReviewComments(t *testing.T) {
 		client.EXPECT().FetchPullRequestComments(gomock.Any(), "owner", "repo", 42, 100, 1).
 			Return([]types.PullRequestComment{
 				{ID: 1, PullRequestReviewID: 100, Body: "parent comment", Position: &pos},
-				{ID: 2, PullRequestReviewID: 100, InReplyToID: &parentID,
-					Body: "same-review reply", Position: &pos},
+				{
+					ID: 2, PullRequestReviewID: 100, InReplyToID: &parentID,
+					Body: "same-review reply", Position: &pos,
+				},
 				{ID: 3, PullRequestReviewID: 200, InReplyToID: &parentID, // different review
 					Body: "cross-review reply", Position: &pos},
 			}, nil)

@@ -393,6 +393,7 @@ func TestIntegration_RealWorldQueries(t *testing.T) {
 		})
 	}
 }
+
 func TestIntegration_APIUsagePatterns(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -497,6 +498,7 @@ func TestIntegration_EverythingView(t *testing.T) {
 		t.Errorf("WHERE should contain is_read check: %s", where)
 	}
 }
+
 func TestIntegration_SystemViews(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -1029,7 +1031,6 @@ func TestIntegration_InboxQueryExact(t *testing.T) {
 			name:  "explicit in:inbox - no additional defaults",
 			input: "in:inbox repo:cli",
 			wantWhere: []string{
-
 				"((n.archived = 0 AND (n.snoozed_until IS NULL OR n.snoozed_until <= strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) AND n.muted = 0 AND n.filtered = 0) AND r.full_name LIKE ?)",
 			},
 		},
@@ -1037,7 +1038,6 @@ func TestIntegration_InboxQueryExact(t *testing.T) {
 			name:  "tag query with in:anywhere -is:muted",
 			input: "tags:urgent in:anywhere -is:muted is:unread",
 			wantWhere: []string{
-
 				"(((EXISTS (SELECT 1 FROM tag_assignments ta JOIN tags t ON t.id = ta.tag_id WHERE ta.entity_type = 'notification' AND ta.entity_id = n.id AND (t.slug LIKE ?)) AND 1) AND NOT (n.muted = 1)) AND n.is_read = 0)",
 			},
 		},

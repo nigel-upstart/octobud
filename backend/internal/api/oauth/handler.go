@@ -125,7 +125,6 @@ func (h *Handler) handlePollForToken(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	tokenResp, err := h.oauthClient.PollForAccessToken(ctx, req.DeviceCode)
-
 	if err != nil {
 		// Handle expected polling states
 		switch {

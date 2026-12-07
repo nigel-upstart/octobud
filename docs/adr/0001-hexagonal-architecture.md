@@ -107,13 +107,12 @@ backend module or any of its packages (tests included) depend on it.
 
 ### Formatting and vetting
 
-Go code is checked only with official Go tooling. golangci-lint and its
-third-party formatters (`gofumpt`, `goimports`, `golines`) were removed, and
-so were the `//nolint` directives they read. `make format` and `make lint`
-run the checks for the backend and for the TUI module (`make lint-tui`), and
-CI fails on any finding:
+Go vetting uses official Go analyzers without `golangci-lint` or `//nolint`
+suppressions. `make lint` runs these checks for the backend and TUI modules,
+and CI fails on any finding:
 
-- **`gofmt -s`** for formatting.
+- **`gofumpt`** for formatting, pinned for both modules and used by
+  `make format` as well as `make lint`.
 - **`go vet`** with its default analyzers, on all code: tests and the
   build-tagged integration tests included.
 - **`strictvet`** on non-test code (`-test=false`), including the

@@ -80,7 +80,7 @@ func LoadOrGenerateKey(dataDir string) ([]byte, error) {
 	}
 
 	// Save to file with restricted permissions
-	if err = os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0600); err != nil {
+	if err = os.WriteFile(keyFile, []byte(hex.EncodeToString(key)), 0o600); err != nil {
 		return nil, fmt.Errorf("failed to save key: %w", err)
 	}
 

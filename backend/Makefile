@@ -7,6 +7,8 @@ SQLC := $(GO_TOOL_BIN)/sqlc
 MOCKGEN := $(GO_TOOL_BIN)/mockgen
 GOOSE := $(GO_TOOL_BIN)/goose
 
+include ../tools/gofumpt.mk
+
 .PHONY: install-tools dev test test-integration lint format generate-sqlc generate-mocks generate-api generate
 
 # Pinned tool versions - update these when upgrading tools
@@ -39,14 +41,13 @@ test-integration:
 # golang.org/x/tools version it pins doesn't touch this module's dependencies.
 STRICTVET := $(CURDIR)/bin/strictvet
 
-# Lint with the Go toolchain's own tools: gofmt (simplified), go vet
-# (including the build-tagged integration tests), and strictvet (go vet's
-# analyzers plus stricter official passes) on non-test code.
+# Check formatting with gofumpt and run go vet (including the build-tagged
+# integration tests) and strictvet on non-test code.
 lint:
 	@mkdir -p web/dist
 	@touch web/dist/.gitkeep
-	@echo "Checking gofmt -s..."
-	@unformatted="$$(gofmt -s -l .)"; \
+	@echo "Checking gofumpt..."
+	@unformatted="$$($(GOFUMPT) -l .)" || exit $$?; \
 	if [ -n "$$unformatted" ]; then \
 		echo "These files need formatting (run 'make format'):"; \
 		echo "$$unformatted"; \
@@ -62,8 +63,8 @@ lint:
 	@echo "✓ Linting complete"
 
 format:
-	@echo "Formatting with gofmt -s..."
-	gofmt -s -w .
+	@echo "Formatting with gofumpt..."
+	$(GOFUMPT) -w .
 	@echo "✓ Formatting complete"
 
 generate-sqlc:

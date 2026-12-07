@@ -635,7 +635,6 @@ func TestHandler_handleReorderViews(t *testing.T) {
 				mockSvc.EXPECT().
 					ReorderViews(gomock.Any(), "test-user-id", []string{"1", "2", "3"}).
 					Return([]models.View{
-
 						{
 							ID:           "1",
 							Name:         "View 1",

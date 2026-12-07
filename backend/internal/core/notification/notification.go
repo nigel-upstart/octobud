@@ -65,7 +65,6 @@ func (s *Service) ListNotifications(
 
 	// Use unified BuildQuery which applies business rules based on query content
 	dbQuery, err := query.BuildQueryWithOptions(opts.Query, limit, offset, opts.IncludeSubject)
-
 	if err != nil {
 		// Wrap query errors in a high-level error type
 		return models.ListDetailsResult{}, errors.Join(ErrInvalidQuery, err)

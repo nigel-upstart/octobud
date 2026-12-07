@@ -29,8 +29,10 @@ func TestPlistForExecutable(t *testing.T) {
 		want       string
 	}{
 		{"/Applications/Octobud.app/Contents/MacOS/octobud", "/Applications/Octobud.app/Contents/Info.plist"},
-		{"/Users/test/Applications/Octobud Preview.app/Contents/MacOS/octobud",
-			"/Users/test/Applications/Octobud Preview.app/Contents/Info.plist"},
+		{
+			"/Users/test/Applications/Octobud Preview.app/Contents/MacOS/octobud",
+			"/Users/test/Applications/Octobud Preview.app/Contents/Info.plist",
+		},
 		{"/Users/test/repos/octobud/bin/octobud", ""},
 		{"/tmp/Contents/MacOS/octobud", ""},
 		{"/tmp/Octobud.app/Contents/Resources/octobud", ""},

@@ -1,4 +1,5 @@
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+include $(ROOT_DIR)tools/gofumpt.mk
 
 .PHONY: help setup install-tools backend-install-tools frontend-install backend-dev frontend-dev dev format format-backend format-frontend format-tui lint lint-backend lint-frontend lint-tui test test-backend test-frontend test-tui test-integration clean generate generate-api build build-tui run tray-icon build-macos build-macos-unsigned
 
@@ -103,7 +104,7 @@ format-frontend:
 
 format-tui:
 	@echo "Formatting terminal client..."
-	cd clients/tui && gofmt -s -w .
+	cd clients/tui && $(GOFUMPT) -w .
 
 lint: lint-backend lint-frontend lint-tui
 	@echo ""
@@ -119,11 +120,11 @@ lint-frontend:
 	@cd frontend && npm run lint || (echo "⚠ ESLint found issues" && exit 1)
 	@echo "✓ Frontend linting complete"
 
-# The terminal client is its own Go module, checked like the backend: gofmt -s,
+# The terminal client is its own Go module, checked like the backend: gofumpt,
 # go vet, and strictvet (tools/strictvet) on non-test code.
 lint-tui:
 	@echo "Linting terminal client..."
-	@cd clients/tui && unformatted="$$(gofmt -s -l .)"; \
+	@cd clients/tui && unformatted="$$($(GOFUMPT) -l .)" || exit $$?; \
 	if [ -n "$$unformatted" ]; then \
 		echo "These files need formatting (run 'make format-tui'):"; \
 		echo "$$unformatted"; \

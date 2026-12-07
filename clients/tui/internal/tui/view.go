@@ -536,7 +536,7 @@ func (n notification) inboxState() string {
 	if n.Read {
 		state = "read"
 	}
-	var flags = []string{state}
+	flags := []string{state}
 	if n.Starred {
 		flags = append(flags, "starred")
 	}
