@@ -47,6 +47,11 @@ Octobud builds on GitHub's notification system and provides a smart, dedicated i
 
 ![Smart Notification Inbox](docs/media/hero_split.gif)
 
+## TUI Mode
+
+<img width="1475" height="897" alt="image" src="https://github.com/user-attachments/assets/876136af-dbdc-4bd0-a769-bcd376c80a47" />
+
+
 #### ⚡ Super Fast Loading
 Issue, PR, and Discussion data is stored locally for instant lookup and filtering
 
