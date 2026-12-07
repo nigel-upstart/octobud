@@ -19,21 +19,16 @@
   <a href="#contributing">Contributing</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/octobud-hq/octobud/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Latest%20Release-blue?style=for-the-badge" alt="Download Latest Release">
-  </a>
-</p>
 
 <p align="center">
-  <a href="https://github.com/octobud-hq/octobud/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/octobud-hq/octobud/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License"></a>
-  <a href="https://github.com/octobud-hq/octobud"><img src="https://img.shields.io/github/stars/octobud-hq/octobud?style=social" alt="GitHub Stars"></a>
 </p>
 
 ---
 
-Octobud is a Mac desktop application that helps you manage the flood of GitHub notifications with filtering, custom views, keyboard shortcuts, and automation rules.
+**This is a modified version of the Upstream Octobud App**. Please see [the original on Github here](https://github.com/octobud-hq/octobud). 
+
+This fork of Octobud is a Mac desktop and TUI application that helps you manage the flood of GitHub notifications with filtering, custom views, keyboard shortcuts, and automation rules.
 
 Built with **Go** and **Svelte 5**. Runs as a single binary with SQLite - no external dependencies required. On macOS, Octobud runs as a menu bar app that opens your browser to a local web interface.
 
@@ -78,27 +73,20 @@ Star, Snooze, Archive, Tag, and Mute notifications
 
 ## Quick Start
 
-### macOS
+### (Build from Source)
 
-**[Download Latest Release](https://github.com/octobud-hq/octobud/releases/latest)** - Download the `.pkg` installer for your Mac (Apple Silicon or Intel). Octobud will appear in your menu bar and open automatically in your browser.
-
-### Linux & Windows (Build from Source)
-
-Official releases with embedded assets are currently only available for macOS. For Linux and Windows, you must build from source (see below). The app will be accessible at `http://localhost:8808` in your browser. Note: Menu bar integration and auto-start are not available on these platforms.
-
-**Note:** Keychain support is not yet implemented on Linux and Windows. Your GitHub OAuth token or PAT will be encrypted at rest, but because the encryption key will be stored in plain text, anyone with access to your machine can still get your token. 
+The app will be accessible at `http://localhost:8808` in your browser. Note: Menu bar integration and auto-start are not available on these platforms.
 
 ### Build from Source
 
 **Prerequisites:** [Go 1.26+](https://go.dev/dl/) and [Node.js 24+](https://nodejs.org/)
 
 ```bash
-git clone https://github.com/octobud-hq/octobud.git && cd octobud
 make build
 ./bin/octobud
 ```
 
-🎉 That's it! On macOS, Octobud will appear in your menu bar and open in your browser. On Linux and Windows, open `http://localhost:8808` manually. Connect your GitHub account using either **OAuth** or a **Personal Access Token (PAT)**. Both methods work equally well - choose OAuth for convenience, or PAT if your organization disables OAuth apps or you have multiple GitHub orgs. See the [OAuth Setup Guide](docs/guides/oauth-setup.md) or [Personal Access Token Setup Guide](docs/guides/personal-access-token-setup.md) for detailed instructions.
+🎉 That's it! Open `http://localhost:8808` manually. Connect your GitHub account using either **OAuth** or a **Personal Access Token (PAT)**. Both methods work equally well - choose OAuth for convenience, or PAT if your organization disables OAuth apps or you have multiple GitHub orgs. See the [OAuth Setup Guide](docs/guides/oauth-setup.md) or [Personal Access Token Setup Guide](docs/guides/personal-access-token-setup.md) for detailed instructions.
 
 <details>
 <summary><strong>More options</strong></summary>
@@ -230,17 +218,9 @@ If you ran Octobud with `--data-dir`, also remove that custom directory.
 - [Architecture](docs/ARCHITECTURE.md) - Technical architecture overview
 - [Migration Guide](docs/MIGRATION.md) - Upgrading and database migrations
 
-## Roadmap
-
-See [ROADMAP.md](ROADMAP.md) for planned features.
-
 ## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](docs/CONTRIBUTING.md) for guidelines.
-
-- 🐛 [Report bugs](https://github.com/octobud-hq/octobud/issues/new?template=bug_report.md)
-- 💡 [Request features](https://github.com/octobud-hq/octobud/issues/new?template=feature_request.md)
-- 📖 [Improve documentation](https://github.com/octobud-hq/octobud/issues/new?template=docs.md)
 
 ## Security
 
